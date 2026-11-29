@@ -13,7 +13,7 @@ class MedicalMasterParameter extends Migration
      */
     public function up()
     {
-       Schema::create('medical_master_parameter', function (Blueprint $table) {
+        Schema::create('medical_master_parameter', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('master_pemeriksaan_id'); // Relasi ke master pemeriksaan utama (Hematologi Rutin)
             $table->unsignedBigInteger('parent_id')->nullable()->index(); // Jika diisi ID parameter induk, berarti ini adalah sub-parameter

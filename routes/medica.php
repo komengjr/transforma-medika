@@ -50,8 +50,10 @@ Route::prefix('{akses}/{id}/application')->group(function () {
     Route::get('hasil-lab/pengiriman-hasil', [LaboratoriumController::class, 'pengiriman_hasil_laboratorium'])->name('pengiriman_hasil_laboratorium');
     Route::get('pendaftaran-lab/registrasi', [LaboratoriumController::class, 'pendaftaran_lab_registrasi'])->name('pendaftaran_lab_registrasi');
     Route::get('interface-lab/data-result', [LaboratoriumController::class, 'interfave_lab_data_result'])->name('interfave_lab_data_result');
+    Route::get('interface-lab/running-interface', [LaboratoriumController::class, 'interfave_lab_ruunning_instrument'])->name('interfave_lab_ruunning_instrument');
     Route::get('master-laboratorium/parameter-pemeriksaan', [LaboratoriumController::class, 'master_lab_parameter_pemeriksaan'])->name('master_lab_parameter_pemeriksaan');
     Route::get('master-laboratorium/master-qc-laboratorium', [LaboratoriumController::class, 'master_lab_quality_control'])->name('master_lab_quality_control');
+    Route::get('master-laboratorium/setting-instrument', [LaboratoriumController::class, 'master_lab_setting_instrument'])->name('master_lab_setting_instrument');
     // RADIOLOGI
     Route::get('menu-radiologi/data-registrasi-radiologi', [RadiologiController::class, 'data_registrasi_radiologi'])->name('data_registrasi_radiologi');
     Route::get('menu-radiologi/radiologi-handling', [RadiologiController::class, 'menu_radiologi_handling'])->name('menu_radiologi_handling');
@@ -329,6 +331,19 @@ Route::prefix('master-data')->group(function () {
     Route::post('penjamin-price/generate-default', [MasterDataController::class, 'generateDefaultHarga'])->name('penjamin-price.generate-default');
     Route::post('penjamin-price/copy-from-sub', [MasterDataController::class, 'copyFromSubPenjamin'])->name('penjamin-price.copy-from-sub');
     Route::get('get-all-sub-penjamin-except/{id}', [MasterDataController::class, 'getAllSubPenjaminExcept']);
+
+    Route::get('master-data-patient/get-data', [MasterMedController::class, 'master_medical_patient_get_data'])->name('master_medical_patient_get_data');
+    Route::post('master-data-patient/add', [MasterMedController::class, 'master_data_patient_add'])->name('master_data_patient_add');
+    Route::post('master-data-patient/save', [MasterMedController::class, 'master_data_patient_save'])->name('master_data_patient_save');
+    Route::post('master-data-patient/edit', [MasterMedController::class, 'master_medical_patient_edit'])->name('master_medical_patient_edit');
+    Route::post('master-data-patient/update', [MasterMedController::class, 'master_medical_patient_update'])->name('master_medical_patient_update');
+    Route::post('master-data-patient/history', [MasterMedController::class, 'master_medical_patient_history'])->name('master_medical_patient_history');
+
+    Route::get('master-member-patient/get-data', [MasterMedController::class, 'master_member_patient_get_data'])->name('master_member_patient_get_data');
+
+    Route::get('/master-alat-pemeriksaan/parameters/{pemeriksaanId}', [LaboratoriumController::class, 'master_alat_pemeriksaan_parameters'])->name('master_alat_pemeriksaan_parameters');
+    Route::post('/master-alat-pemeriksaan/save', [LaboratoriumController::class, 'master_alat_pemeriksaan_save'])->name('master_alat_pemeriksaan_save');
+    Route::post('/master-alat-pemeriksaan/delete/{id}', [LaboratoriumController::class, 'master_alat_pemeriksaan_delete'])->name('master_alat_pemeriksaan_delete');
 });
 Route::get('/poliklinik/data-pasien-json', [PoliklinikController::class, 'getDataPasienPoliJson'])->name('poliklinik.data.json');
 
@@ -489,6 +504,10 @@ Route::prefix('lab-qc')->group(function () {
     Route::get('/ajax/logs', [LaboratoriumController::class, 'getLogsAjax'])->name('lab_qc.ajax.logs');
     Route::get('/ajax/report', [LaboratoriumController::class, 'getReportAjax'])->name('lab_qc.ajax.report');
     Route::get('/ajax/parameters', [LaboratoriumController::class, 'getParametersAjax'])->name('lab_qc.ajax.parameters');
+});
+Route::prefix('lab')->group(function () {
+    Route::post('running-interface/toggle-alat', [LaboratoriumController::class, 'running_interface_toggle_alat'])->name('running_interface_toggle_alat');
+    Route::post('running-interface/poll', [LaboratoriumController::class, 'running_interface_poll'])->name('running_interface_poll');
 });
 Route::post('/laboratorium/dokumentasi-hasil/search', [LaboratoriumController::class, 'dokumentasi_hasil_laboratorium_search'])
     ->name('dokumentasi_hasil_laboratorium_search');

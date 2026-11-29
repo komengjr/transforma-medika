@@ -48,12 +48,11 @@
         color: #ffffff;
     }
 
-    /* Result Table Hierarchy & Controls */
     .res-group-main td {
         background-color: rgba(79, 70, 229, 0.14) !important;
         color: var(--bs-body-color) !important;
         font-weight: 700 !important;
-        font-size: 0.8rem !important;
+        font-size: 0.82rem !important;
     }
 
     .res-group-sub td {
@@ -67,12 +66,10 @@
     .res-table .form-select {
         min-height: 32px !important;
         height: 32px !important;
-        padding-top: 4px !important;
-        padding-bottom: 4px !important;
-        padding-left: 8px !important;
-        padding-right: 8px !important;
+        padding: 4px 8px !important;
         font-size: 0.78rem !important;
         border-radius: 8px !important;
+        border: 1px solid var(--ent-grid-border) !important;
     }
 
     .res-unit-addon {
@@ -108,6 +105,28 @@
     }
 </style>
 
+@php
+    $fotoRaw = $data->master_patient_foto ?? '';
+    $fotoSrc = asset('img/pasien.png');
+
+    if (!empty($fotoRaw)) {
+        if (str_starts_with($fotoRaw, 'data:image')) {
+            $fotoSrc = $fotoRaw;
+        } elseif (str_starts_with($fotoRaw, 'http://') || str_starts_with($fotoRaw, 'https://')) {
+            $fotoSrc = $fotoRaw;
+        } else {
+            $mime = str_starts_with($fotoRaw, 'iVBORw0KGgo') ? 'image/png' : 'image/jpeg';
+            $fotoSrc = 'data:' . $mime . ';base64,' . $fotoRaw;
+        }
+    }
+
+    $namaLengkap = trim(
+        ($data->master_patient_awalan ?? '') . ' ' .
+        ($data->master_patient_name ?? '-') . ' ' .
+        ($data->master_patient_akhiran ?? '')
+    );
+@endphp
+
 <div class="card res-detail-card mb-4">
     <!-- CARD HEADER -->
     <div class="ent-card-header py-3 px-3 px-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -131,17 +150,11 @@
 
     <!-- CARD BODY -->
     <div class="card-body p-3 p-md-4 ent-table-surface">
-
         <div class="row g-3 g-md-4 align-items-center">
-
             <!-- KIRI: Foto Pasien -->
             <div class="col-md-3 col-lg-2 text-center">
                 <div class="res-patient-avatar mx-auto mb-2">
-                    @if (empty($data->master_patient_profile ?? null))
-                        <img src="{{ asset('img/pasien.png') }}" class="w-100 h-100 object-fit-cover" alt="Foto Pasien">
-                    @else
-                        <img src="{{ Storage::url($data->master_patient_profile) }}" class="w-100 h-100 object-fit-cover" alt="Foto Pasien">
-                    @endif
+                    <img src="{{ $fotoSrc }}" class="w-100 h-100 object-fit-cover" alt="Foto Pasien">
                 </div>
                 <span class="code-chip">{{ $data->master_patient_code ?? '-' }}</span>
             </div>
@@ -149,10 +162,10 @@
             <!-- KANAN: Detail Informasi Pasien -->
             <div class="col-md-9 col-lg-10">
                 <div class="mb-3">
-                    <h5 class="mb-1 fw-bold">{{ $data->master_patient_name ?? '-' }}</h5>
+                    <h5 class="mb-1 fw-bold">{{ $namaLengkap }}</h5>
                     <div class="small d-flex align-items-center gap-1.5 flex-wrap">
                         <i class="fas fa-id-badge text-primary"></i>
-                        <span class="opacity-75 fw-semibold">NIK:</span>
+                        <span class="opacity-75 fw-semibold">NIK / No. ID:</span>
                         <strong style="font-family: 'JetBrains Mono', monospace;">{{ $data->master_patient_nik ?? '-' }}</strong>
                     </div>
                 </div>
@@ -171,11 +184,11 @@
                             <span class="ent-field-label">Jenis Kelamin</span>
                             <div class="fw-bold small d-flex align-items-center gap-1.5">
                                 @if(strtolower($data->master_patient_jk ?? '') == 'l' || strtolower($data->master_patient_jk ?? '') == 'laki-laki')
-                                    <i class="fas fa-mars text-primary"></i> <span>Laki-laki</span>
+                                <i class="fas fa-mars text-primary"></i> <span>Laki-laki</span>
                                 @elseif(strtolower($data->master_patient_jk ?? '') == 'p' || strtolower($data->master_patient_jk ?? '') == 'perempuan')
-                                    <i class="fas fa-venus text-danger"></i> <span>Perempuan</span>
+                                <i class="fas fa-venus text-danger"></i> <span>Perempuan</span>
                                 @else
-                                    <i class="fas fa-genderless opacity-75"></i> <span>{{ $data->master_patient_jk ?? '-' }}</span>
+                                <i class="fas fa-genderless opacity-75"></i> <span>{{ $data->master_patient_jk ?? '-' }}</span>
                                 @endif
                             </div>
                         </div>
@@ -198,7 +211,6 @@
                     </div>
                 </div>
             </div>
-
         </div>
 
         <div class="mt-4">
@@ -211,133 +223,97 @@
                         <thead>
                             <tr>
                                 <th>Nama Pemeriksaan</th>
-                                <th style="width: 25%;">Hasil (Unit)</th>
-                                <th style="width: 18%;" class="text-center">Flag</th>
-                                <th style="width: 20%;">Nilai Normal</th>
-                                <th style="width: 17%;">Metode</th>
+                                <th style="width: 24%;">Hasil (Unit)</th>
+                                <th style="width: 16%;" class="text-center">Flag</th>
+                                <th style="width: 18%;">Nilai Normal</th>
+                                <th style="width: 20%;">Metode / Catatan</th>
                             </tr>
                         </thead>
-                        <tbody class="ent-table-surface">
-                            @forelse ($pemeriksaan ?? [] as $pem)
+                        <tbody>
+                            @forelse ($pemeriksaan as $pem)
+                                @php
+                                    $detailId = (int) $pem->detail_id;
+                                @endphp
                                 <!-- HEADER UTAMA PEMERIKSAAN -->
-                                <tr class="res-group-main">
+                                <tr class="res-group-main" data-detail-id="{{ $detailId }}">
                                     <td colspan="5" class="py-2 px-3">
-                                        <i class="fas fa-flask me-1.5 text-primary"></i> {{ $pem->t_pemeriksaan_list_name ?? '-' }}
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <span>
+                                                <i class="fas fa-flask me-1 text-primary"></i> {{ $pem->t_pemeriksaan_list_name }}
+                                            </span>
+                                            @if(!empty($pem->order_lab_list_code))
+                                                <span class="code-chip">{{ $pem->order_lab_list_code }}</span>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
 
                                 @php
-                                    $parameters = DB::table('medical_master_parameter')
-                                        ->where('master_pemeriksaan_id', $pem->t_pemeriksaan_list_code)
-                                        ->whereNull('parent_id')
-                                        ->orderBy('urutan', 'ASC')
-                                        ->get();
+                                    $paramList = $parametersByPemeriksaan[$pem->t_pemeriksaan_list_code] ?? collect();
                                 @endphp
 
-                                @foreach ($parameters as $param)
-                                    @if($param->is_group == 1)
-                                        <!-- KELOMPOK / SUB-HEADER -->
+                                @foreach ($paramList as $item)
+                                    @php
+                                        $param = $item->param;
+                                        $paramId = (int) $param->id;
+                                        $isChild = $item->is_child;
+                                        $isGroup = (bool) ($param->is_group ?? false);
+
+                                        $kodeAlat = $param->nama_parameter;
+                                        $labelTampil = !empty($param->label) ? $param->label : $param->nama_parameter;
+                                        $rowKey = $detailId . '_' . $paramId;
+
+                                        $nilaiObj = $existingResults[$detailId][$paramId] ?? null;
+                                        $nilaiHasil = $nilaiObj && $nilaiObj->hasil !== null ? (string) $nilaiObj->hasil : '';
+                                        $hasValue = $nilaiHasil !== '';
+                                        $currentFlag = $nilaiObj && !empty($nilaiObj->flag) ? strtoupper($nilaiObj->flag) : ($hasValue ? 'N' : '*');
+                                        $currentCatatan = $nilaiObj->catatan ?? '';
+                                    @endphp
+
+                                    @if($isGroup)
+                                        <!-- KELOMPOK PARAMETER (is_group = true) -->
                                         <tr class="res-group-sub">
                                             <td colspan="5" class="ps-3 py-2">
-                                                <i class="fas fa-folder-open text-warning me-1.5"></i> {{ $param->nama_parameter }}
+                                                <i class="fas fa-folder-open text-primary me-1"></i> {{ $labelTampil }}
+                                                <span class="text-muted fw-normal ms-2" style="font-size: 0.72rem;">({{ $kodeAlat }})</span>
                                             </td>
                                         </tr>
-
-                                        @php
-                                            $subParameters = DB::table('medical_master_parameter')
-                                                ->where('parent_id', $param->id)
-                                                ->orderBy('urutan', 'ASC')
-                                                ->get();
-                                        @endphp
-
-                                        @foreach ($subParameters as $sub)
-                                            @php
-                                                $nilai = DB::table('medical_transaksi_hasil')
-                                                    ->where('detail_id', $pem->detail_id)
-                                                    ->where('parameter_id', $sub->id)
-                                                    ->first();
-
-                                                $hasValue = $nilai && !empty($nilai->hasil);
-                                                $currentFlag = $nilai ? $nilai->flag : '*';
-                                            @endphp
-                                            <tr>
-                                                <td class="ps-4">
-                                                    <i class="fas fa-level-up-alt fa-rotate-90 opacity-60 me-2"></i>
-                                                    <span class="fw-semibold">{{ $sub->nama_parameter }}</span>
-                                                </td>
-                                                <td>
-                                                    <div class="input-group has-validation">
-                                                        <input type="text"
-                                                            class="form-control form-control-sm input-hasil ent-input {{ $hasValue ? 'res-filled' : '' }}"
-                                                            data-code="{{ $sub->id }}"
-                                                            name="hasil[{{ $pem->detail_id }}][{{ $sub->id }}]"
-                                                            value="{{ $hasValue ? $nilai->hasil : '' }}"
-                                                            placeholder="0.0">
-
-                                                        <span class="input-group-text res-unit-addon px-2 {{ $hasValue ? 'res-filled' : '' }}">
-                                                            {{ $sub->satuan ?? '-' }}
-                                                        </span>
-                                                    </div>
-                                                </td>
-
-                                                <td class="text-center align-middle">
-                                                    <select name="flag[{{ $pem->detail_id }}][{{ $sub->id }}]"
-                                                        class="form-select form-select-sm text-center select-flag ent-input {{ $hasValue ? 'res-filled' : '' }}"
-                                                        data-code="{{ $sub->id }}">
-                                                        <option value="*" {{ $currentFlag == '*' ? 'selected' : '' }}>*</option>
-                                                        <option value="N" {{ $currentFlag == 'N' ? 'selected' : '' }}>N (Normal)</option>
-                                                        <option value="H" {{ $currentFlag == 'H' ? 'selected' : '' }}>H (High)</option>
-                                                        <option value="L" {{ $currentFlag == 'L' ? 'selected' : '' }}>L (Low)</option>
-                                                        <option value="A" {{ $currentFlag == 'A' ? 'selected' : '' }}>A (Abnormal)</option>
-                                                    </select>
-                                                </td>
-
-                                                <td class="align-middle fw-semibold" style="font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;">
-                                                    {{ $sub->nilai_normal ?? '-' }}
-                                                </td>
-
-                                                <td class="align-middle">
-                                                    <select name="metode[{{ $pem->detail_id }}][{{ $sub->id }}]"
-                                                        class="form-select form-select-sm select-metode ent-input {{ $hasValue ? 'res-filled' : '' }}"
-                                                        data-code="{{ $sub->id }}">
-                                                        <option value="{{ $sub->metode ?? '-' }}" selected>{{ $sub->metode ?? '-' }}</option>
-                                                    </select>
-                                                </td>
-                                            </tr>
-                                        @endforeach
                                     @else
-                                        @php
-                                            $nilai = DB::table('medical_transaksi_hasil')
-                                                ->where('detail_id', $pem->detail_id)
-                                                ->where('parameter_id', $param->id)
-                                                ->first();
-
-                                            $hasValue = $nilai && !empty($nilai->hasil);
-                                            $currentFlag = $nilai ? $nilai->flag : '*';
-                                        @endphp
+                                        <!-- BARIS INPUT PARAMETER -->
                                         <tr>
-                                            <td class="ps-3 fw-semibold">
-                                                {{ $param->nama_parameter }}
+                                            <td class="{{ $isChild ? 'ps-4' : 'ps-3' }}">
+                                                @if($isChild)
+                                                    <i class="fas fa-level-up-alt fa-rotate-90 text-muted me-2"></i>
+                                                @endif
+                                                <span class="{{ $isChild ? 'fw-semibold' : 'fw-bold' }}">{{ $labelTampil }}</span>
+                                                <div class="text-muted" style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;">
+                                                    {{ $kodeAlat }}
+                                                </div>
                                             </td>
-                                            <td>
-                                                <div class="input-group has-validation">
-                                                    <input type="text"
-                                                        class="form-control form-control-sm input-hasil ent-input {{ $hasValue ? 'res-filled' : '' }}"
-                                                        data-code="{{ $param->id }}"
-                                                        name="hasil[{{ $pem->detail_id }}][{{ $param->id }}]"
-                                                        value="{{ $hasValue ? $nilai->hasil : '' }}"
-                                                        placeholder="0.0">
 
-                                                    <span class="input-group-text res-unit-addon px-2 {{ $hasValue ? 'res-filled' : '' }}">
+                                            <td>
+                                                <div class="input-group">
+                                                    <input type="text"
+                                                        class="form-control form-control-sm input-hasil {{ $hasValue ? 'res-filled' : '' }}"
+                                                        data-key="{{ $rowKey }}"
+                                                        data-detail-id="{{ $detailId }}"
+                                                        data-parameter-id="{{ $paramId }}"
+                                                        data-code="{{ $kodeAlat }}"
+                                                        name="hasil[{{ $detailId }}][{{ $paramId }}]"
+                                                        value="{{ $nilaiHasil }}"
+                                                        placeholder="0.00">
+
+                                                    <span class="input-group-text res-unit-addon {{ $hasValue ? 'res-filled' : '' }} py-0 px-2">
                                                         {{ $param->satuan ?? '-' }}
                                                     </span>
                                                 </div>
                                             </td>
 
                                             <td class="text-center align-middle">
-                                                <select name="flag[{{ $pem->detail_id }}][{{ $param->id }}]"
-                                                    class="form-select form-select-sm text-center select-flag ent-input {{ $hasValue ? 'res-filled' : '' }}"
-                                                    data-code="{{ $param->id }}">
+                                                <select name="flag[{{ $detailId }}][{{ $paramId }}]"
+                                                    class="form-select form-select-sm text-center select-flag {{ $hasValue ? 'res-filled' : '' }}"
+                                                    data-key="{{ $rowKey }}"
+                                                    data-code="{{ $kodeAlat }}">
                                                     <option value="*" {{ $currentFlag == '*' ? 'selected' : '' }}>*</option>
                                                     <option value="N" {{ $currentFlag == 'N' ? 'selected' : '' }}>N (Normal)</option>
                                                     <option value="H" {{ $currentFlag == 'H' ? 'selected' : '' }}>H (High)</option>
@@ -346,23 +322,28 @@
                                                 </select>
                                             </td>
 
-                                            <td class="align-middle fw-semibold" style="font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;">
+                                            <td class="align-middle fw-semibold" style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">
                                                 {{ $param->nilai_normal ?? '-' }}
                                             </td>
 
                                             <td class="align-middle">
-                                                <select name="metode[{{ $pem->detail_id }}][{{ $param->id }}]"
-                                                    class="form-select form-select-sm select-metode ent-input {{ $hasValue ? 'res-filled' : '' }}"
-                                                    data-code="{{ $param->id }}">
-                                                    <option value="{{ $param->metode ?? '-' }}" selected>{{ $param->metode ?? '-' }}</option>
-                                                </select>
+                                                <div class="small text-muted fw-semibold mb-1" style="font-size: 0.7rem;">
+                                                    {{ $param->metode ?? '-' }}
+                                                </div>
+                                                <input type="text"
+                                                    name="catatan[{{ $detailId }}][{{ $paramId }}]"
+                                                    class="form-control form-control-sm"
+                                                    value="{{ $currentCatatan }}"
+                                                    placeholder="Catatan opsional...">
                                             </td>
                                         </tr>
                                     @endif
                                 @endforeach
                             @empty
                                 <tr>
-                                    <td colspan="5" class="text-center py-4 opacity-75 fw-semibold">Tidak ada data pemeriksaan laboratorium.</td>
+                                    <td colspan="5" class="text-center py-4 text-muted small">
+                                        Tidak ada item pemeriksaan laboratorium pada registrasi ini.
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -377,48 +358,47 @@
     $(document).ready(function() {
         function notifyResult(icon, title) {
             if (typeof Toast !== 'undefined' && Toast && typeof Toast.fire === 'function') {
-                Toast.fire({ icon: icon, title: title });
+                Toast.fire({
+                    icon: icon,
+                    title: title
+                });
             } else if (typeof Swal !== 'undefined') {
-                Swal.fire({ icon: icon, title: title, timer: 2000, showConfirmButton: false });
+                Swal.fire({
+                    icon: icon,
+                    title: title,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
             } else {
                 alert(title);
             }
         }
 
-        function markResultFilled(code) {
-            let inputEl = $('.input-hasil[data-code="' + code + '"]');
-            let selectMetode = $('.select-metode[data-code="' + code + '"]');
-            let selectFlag = $('.select-flag[data-code="' + code + '"]');
-            let inputGroupText = inputEl.siblings('.input-group-text');
+        function markResultFilled(rowKey) {
+            let inputEl = $('.input-hasil[data-key="' + rowKey + '"]');
+            let selectFlag = $('.select-flag[data-key="' + rowKey + '"]');
+            let inputGroupText = inputEl.siblings('.res-unit-addon');
 
             inputEl.addClass('res-filled');
-            selectMetode.addClass('res-filled');
             selectFlag.addClass('res-filled');
             inputGroupText.addClass('res-filled');
         }
 
-        // --- SINKRONISASI ALAT ---
+        // --- SINKRONISASI ALAT DARI medical_transaksi_hasil ---
         $('#button-sinkronisasi-proses-result').off('click').on('click', function(e) {
             e.preventDefault();
             let btn = $(this);
 
-            let orderLabListCode = btn.data('order-lab-list-code') || $('input[name="order_lab_list_code"]').val() || $('input[name="code"]').val();
-
-            let listCodes = [];
-            $('.select-metode').each(function() {
-                let code = $(this).data('code');
-                if (code) {
-                    listCodes.push(code);
+            let detailIds = [];
+            $('.input-hasil').each(function() {
+                let dId = $(this).data('detail-id');
+                if (dId && !detailIds.includes(dId)) {
+                    detailIds.push(dId);
                 }
             });
 
-            if (listCodes.length === 0) {
+            if (detailIds.length === 0) {
                 notifyResult('warning', 'Tidak ada parameter pemeriksaan yang dapat disinkronkan.');
-                return;
-            }
-
-            if (!orderLabListCode) {
-                notifyResult('error', 'Kode Order Lab List tidak ditemukan.');
                 return;
             }
 
@@ -430,19 +410,18 @@
                 type: "POST",
                 data: {
                     _token: "{{ csrf_token() }}",
-                    code: orderLabListCode,
-                    list_codes: listCodes
+                    detail_ids: detailIds
                 },
                 success: function(response) {
                     if (response.status === 'success') {
                         let updatedData = response.data || {};
 
                         $('.input-hasil').each(function() {
-                            let code = $(this).data('code');
-
-                            if (updatedData[code] !== undefined && updatedData[code] !== '') {
-                                $(this).val(updatedData[code]);
-                                markResultFilled(code);
+                            let rowKey = $(this).data('key');
+                            if (updatedData[rowKey] && updatedData[rowKey].hasil !== '') {
+                                $(this).val(updatedData[rowKey].hasil);
+                                $('.select-flag[data-key="' + rowKey + '"]').val(updatedData[rowKey].flag || 'N');
+                                markResultFilled(rowKey);
                             }
                         });
 
@@ -461,7 +440,7 @@
             });
         });
 
-        // --- SIMPAN RESULT VIA AJAX (TANPA RELOAD) ---
+        // --- SIMPAN RESULT VIA AJAX ---
         $('#button-simpan-proses-result').off('click').on('click', function(e) {
             e.preventDefault();
 
@@ -471,18 +450,15 @@
 
             btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...');
 
-            let formData = form.serialize();
-
             $.ajax({
                 url: form.attr('action'),
                 type: "POST",
-                data: formData,
+                data: form.serialize(),
                 success: function(response) {
                     if (response.status === 'success') {
                         let savedCodes = response.saved_codes || [];
-
-                        savedCodes.forEach(function(code) {
-                            markResultFilled(code);
+                        savedCodes.forEach(function(rowKey) {
+                            markResultFilled(rowKey);
                         });
 
                         notifyResult('success', response.message || 'Data hasil laboratorium berhasil disimpan.');

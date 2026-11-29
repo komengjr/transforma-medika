@@ -303,7 +303,7 @@
 </div>
 
 <!-- CONTENT MAIN GRID -->
-<div class="row g-3 g-md-4">
+<div class="row g-3">
     <!-- KIRI: FILTER & DAFTAR PASIEN -->
     <div class="col-lg-4">
         <div class="sticky-sidebar">

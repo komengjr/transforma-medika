@@ -14,6 +14,7 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Spatie\PdfToImage\Pdf;
 use App\Services\ZebraPrinterService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class LaboratoriumController extends Controller
 {
@@ -1090,28 +1091,39 @@ class LaboratoriumController extends Controller
     {
         $registrasiId = $request->code;
 
-        // 1. Ambil data registrasi & pasien
+        // 1. Ambil data registrasi & pasien sesuai kolom medical_patient
         $data = DB::table('medical_registrasi as reg')
             ->join('medical_patient as p', 'reg.pasien_id', '=', 'p.id')
-            ->where('reg.id', $registrasiId)
+            ->where(function ($q) use ($registrasiId) {
+                $q->where('reg.id', $registrasiId)
+                    ->orWhere('reg.no_registrasi', $registrasiId);
+            })
             ->select(
                 'reg.*',
                 'p.nama as master_patient_name',
+                'p.awalan as master_patient_awalan',
+                'p.akhiran as master_patient_akhiran',
                 'p.pid as master_patient_code',
+                'p.no_id as master_patient_nik',
                 'p.jk as master_patient_jk',
                 'p.tgl_lahir as master_patient_tgl_lahir',
-                'p.tempat_lahir as master_patient_tempat_lahir'
+                'p.tempat_lahir as master_patient_tempat_lahir',
+                'p.foto as master_patient_foto'
             )
             ->first();
 
         $finalPemeriksaan = [];
+        $parametersByPemeriksaan = [];
+        $existingResults = [];
 
         if ($data) {
-            // Ambil daftar transaksi detail beserta master pemeriksaannya
+            // Ambil daftar transaksi detail pemeriksaan lab
             $pemeriksaanRaw = DB::table('medical_transaksi_detail as td')
                 ->join('medical_transaksi as t', 'td.transaksi_id', '=', 't.id')
                 ->join('medical_master_pemeriksaan as mp', 'td.master_pemeriksaan_id', '=', 'mp.id')
                 ->leftJoin('medical_tipe_layanan as tl', 'mp.tipe_layanan_id', '=', 'tl.id')
+                ->whereNull('td.deleted_at')
+                ->whereNull('t.deleted_at')
                 ->where('t.registrasi_id', $data->id)
                 ->where(function ($q) {
                     $q->where('tl.prefix', 'LIKE', '%LAB%')
@@ -1127,12 +1139,11 @@ class LaboratoriumController extends Controller
                 )
                 ->get();
 
-            $collectedIds = [];
+            $collectedKeys = [];
 
-            // Looping untuk membongkar isi paket jika item berupa paket (`is_paket = 1`)
+            // Bongkar isi paket jika item berupa paket (is_paket = 1)
             foreach ($pemeriksaanRaw as $pem) {
                 if ($pem->is_paket == 1 || $pem->is_paket == true) {
-                    // Ambil sub-pemeriksaan di dalam paket yang ber-prefix LAB
                     $subItems = DB::table('medical_paket_detail as pd')
                         ->join('medical_master_pemeriksaan as sub_mp', 'pd.pemeriksaan_id', '=', 'sub_mp.id')
                         ->leftJoin('medical_tipe_layanan as sub_tl', 'sub_mp.tipe_layanan_id', '=', 'sub_tl.id')
@@ -1141,81 +1152,103 @@ class LaboratoriumController extends Controller
                         ->select([
                             'sub_mp.id as t_pemeriksaan_list_code',
                             'sub_mp.nama_layanan as t_pemeriksaan_list_name',
-                            DB::raw("'" . $pem->detail_id . "' as detail_id"),
-                            DB::raw("'" . $pem->order_lab_list_code . "' as order_lab_list_code")
+                            DB::raw((int) $pem->detail_id . ' as detail_id'),
+                            DB::raw("'" . addslashes((string) $pem->order_lab_list_code) . "' as order_lab_list_code"),
                         ])
                         ->get();
 
                     foreach ($subItems as $sub) {
-                        if (!in_array($sub->t_pemeriksaan_list_code, $collectedIds)) {
-                            $collectedIds[] = $sub->t_pemeriksaan_list_code;
+                        $uniqueKey = $sub->detail_id . '_' . $sub->t_pemeriksaan_list_code;
+                        if (!in_array($uniqueKey, $collectedKeys, true)) {
+                            $collectedKeys[] = $uniqueKey;
                             $finalPemeriksaan[] = $sub;
                         }
                     }
                 } else {
-                    // Jika pemeriksaan satuan/reguler biasa
-                    if (!in_array($pem->t_pemeriksaan_list_code, $collectedIds)) {
-                        $collectedIds[] = $pem->t_pemeriksaan_list_code;
+                    $uniqueKey = $pem->detail_id . '_' . $pem->t_pemeriksaan_list_code;
+                    if (!in_array($uniqueKey, $collectedKeys, true)) {
+                        $collectedKeys[] = $uniqueKey;
                         $finalPemeriksaan[] = $pem;
                     }
+                }
+            }
+
+            // Ambil parameter dari medical_master_parameter per master_pemeriksaan_id
+            $collectedIds = collect($finalPemeriksaan)
+                ->pluck('t_pemeriksaan_list_code')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            if (!empty($collectedIds)) {
+                $allParams = DB::table('medical_master_parameter')
+                    ->whereIn('master_pemeriksaan_id', $collectedIds)
+                    ->orderBy('urutan')
+                    ->orderBy('id')
+                    ->get();
+
+                foreach ($collectedIds as $mpId) {
+                    $groupRows = $allParams->where('master_pemeriksaan_id', $mpId);
+                    $roots = $groupRows->whereNull('parent_id')->values();
+                    $childrenByParent = $groupRows->whereNotNull('parent_id')->groupBy('parent_id');
+
+                    $orderedList = collect();
+                    foreach ($roots as $root) {
+                        $orderedList->push((object) [
+                            'param'    => $root,
+                            'is_child' => false,
+                        ]);
+
+                        foreach ($childrenByParent->get($root->id, collect()) as $child) {
+                            $orderedList->push((object) [
+                                'param'    => $child,
+                                'is_child' => true,
+                            ]);
+                        }
+                    }
+
+                    $usedIds = $orderedList->pluck('param.id')->all();
+                    foreach ($groupRows->whereNotIn('id', $usedIds) as $orphan) {
+                        $orderedList->push((object) [
+                            'param'    => $orphan,
+                            'is_child' => !empty($orphan->parent_id),
+                        ]);
+                    }
+
+                    $parametersByPemeriksaan[$mpId] = $orderedList;
+                }
+            }
+
+            // Ambil nilai hasil dari medical_transaksi_hasil berdasarkan detail_id & parameter_id
+            $detailIds = collect($finalPemeriksaan)
+                ->pluck('detail_id')
+                ->filter()
+                ->map(fn($v) => (int) $v)
+                ->unique()
+                ->values()
+                ->all();
+
+            if (!empty($detailIds)) {
+                $rowsHasil = DB::table('medical_transaksi_hasil')
+                    ->whereIn('detail_id', $detailIds)
+                    ->get();
+
+                foreach ($rowsHasil as $r) {
+                    $existingResults[(int) $r->detail_id][(int) $r->parameter_id] = $r;
                 }
             }
         }
 
         return view('application.laboratorium.proses-result.proses-result-detail', [
-            'data'        => $data,
-            'pemeriksaan' => $finalPemeriksaan,
-            'code'        => $data->no_registrasi ?? $registrasiId
+            'data'                    => $data,
+            'pemeriksaan'             => $finalPemeriksaan,
+            'parametersByPemeriksaan' => $parametersByPemeriksaan,
+            'existingResults'         => $existingResults,
+            'code'                    => $data->no_registrasi ?? $registrasiId,
         ]);
     }
-    public function menu_lab_proses_result_detail_proses_save(Request $request)
-    {
-        $arrayHasil   = $request->hasil;   // Format: hasil[detail_id][parameter_id] = nilai
-        $arrayFlag    = $request->flag;    // Format: flag[detail_id][parameter_id] = nilai
-        $arrayCatatan = $request->catatan; // Format: catatan[detail_id][parameter_id] = nilai
 
-        $savedCodes = []; // Array untuk menampung ID parameter yang berhasil disimpan
-
-        if (!empty($arrayHasil)) {
-            foreach ($arrayHasil as $detailId => $parameters) {
-                foreach ($parameters as $paramId => $nilai) {
-                    $flag = $arrayFlag[$detailId][$paramId] ?? null;
-                    $catatan = $arrayCatatan[$detailId][$paramId] ?? null;
-
-                    // Simpan atau update ke tabel medical_transaksi_hasil
-                    DB::table('medical_transaksi_hasil')->updateOrInsert(
-                        [
-                            'detail_id'    => $detailId,
-                            'parameter_id' => $paramId
-                        ],
-                        [
-                            'hasil'      => $nilai,
-                            'flag'       => $flag,
-                            'catatan'    => $catatan,
-                            'updated_at' => now(),
-                            'created_at' => now()
-                        ]
-                    );
-
-                    // Masukkan kode parameter ke dalam array untuk memberi penanda warna hijau di frontend
-                    $savedCodes[] = $paramId;
-                }
-
-                // Update status pemeriksaan pada detail transaksi menjadi SELESAI
-                DB::table('medical_transaksi_detail')->where('id', $detailId)->update([
-                    'status_pemeriksaan' => 'SELESAI',
-                    'updated_at'         => now()
-                ]);
-            }
-        }
-
-        // Kembalikan response JSON yang persis diharapkan oleh script AJAX (status, message, dan saved_codes)
-        return response()->json([
-            'status'      => 'success',
-            'message'     => 'Data hasil laboratorium berhasil disimpan.',
-            'saved_codes' => $savedCodes
-        ]);
-    }
     public function menu_lab_proses_result_old($akses, $id)
     {
         if ($this->url_akses_sub($akses, $id) == true) {
@@ -1257,174 +1290,121 @@ class LaboratoriumController extends Controller
     }
     public function menu_lab_proses_result_detail_sinkronisasi(Request $request)
     {
-        $d_reg_order_lab_code = $request->input('code'); // Kode Header Order
-        $listCodes            = $request->input('list_codes', []); // Array t_pem_list_val_code dari view
-
-        if (empty($listCodes)) {
+        $detailIds = array_values(array_unique(array_map('intval', (array) $request->input('detail_ids', []))));
+        if (empty($detailIds)) {
             return response()->json([
-                'status'  => 'error',
-                'message' => 'Tidak ada kode parameter yang dikirim dari halaman.'
-            ], 400);
+                'status'  => 'warning',
+                'message' => 'Detail pemeriksaan tidak ditemukan.',
+            ]);
         }
 
-        if (empty($d_reg_order_lab_code)) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Kode Header Order Lab tidak boleh kosong.'
-            ], 400);
-        }
-
-        // 1. Ambil semua item pemeriksaan di bawah header ini
-        $labLists = DB::table('d_reg_order_lab_list')
-            ->where('d_reg_order_lab_code', $d_reg_order_lab_code)
+        $rows = DB::table('medical_transaksi_hasil')
+            ->whereIn('detail_id', $detailIds)
+            ->whereNotNull('hasil')
+            ->where('hasil', '!=', '')
             ->get();
 
-        if ($labLists->isEmpty()) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Tidak ditemukan daftar pemeriksaan untuk Kode Order: ' . $d_reg_order_lab_code
-            ], 404);
+        $resultMap = [];
+        foreach ($rows as $row) {
+            $key = $row->detail_id . '_' . $row->parameter_id;
+            $resultMap[$key] = [
+                'hasil' => $row->hasil,
+                'flag'  => $row->flag ?: 'N',
+            ];
         }
 
-        // 2. Ambil master parameter pemeriksaan berdasarkan list_codes halaman
-        $masterParams = DB::table('t_pemeriksaan_list_val')
-            ->whereIn('t_pem_list_val_code', $listCodes)
-            ->get();
+        return response()->json([
+            'status'  => !empty($resultMap) ? 'success' : 'warning',
+            'data'    => $resultMap,
+            'message' => !empty($resultMap)
+                ? 'Data hasil dari alat berhasil dimuat (' . count($resultMap) . ' parameter).'
+                : 'Belum ada hasil dari instrumen alat.',
+        ]);
+    }
+
+    public function menu_lab_proses_result_detail_proses_save(Request $request)
+    {
+        $hasilInput = (array) $request->input('hasil', []);
+        $flagInput = (array) $request->input('flag', []);
+        $catatanInput = (array) $request->input('catatan', []);
+        $now = now();
+        $savedKeys = [];
+        $touchedDetailIds = [];
 
         DB::beginTransaction();
         try {
-            $savedCount    = 0;
-            $updatedValues = [];
-            $foundResult   = false;
-
-            // 3. Loop setiap item pemeriksaan untuk mencari hasil di medical_interface_result
-            foreach ($labLists as $labItem) {
-                $currentOrderLabListCode = $labItem->order_lab_list_code;
-
-                // Cari data alat berdasarkan nolab = order_lab_list_code
-                $interfaceData = DB::table('medical_interface_result')
-                    ->where('nolab', $currentOrderLabListCode)
-                    ->latest('tanggal')
-                    ->first();
-
-                if (!$interfaceData || empty($interfaceData->results)) {
-                    continue; // Lanjut ke item pemeriksaan berikutnya jika tidak ada data alat
-                }
-
-                $foundResult  = true;
-                $instrumentId = $interfaceData->instrument_id ?? $interfaceData->instrumen ?? null;
-
-                // Decode JSON results
-                $resultsArray = is_string($interfaceData->results)
-                    ? json_decode($interfaceData->results, true)
-                    : $interfaceData->results;
-
-                if (!is_array($resultsArray) || empty($resultsArray)) {
+            foreach ($hasilInput as $detailId => $paramValues) {
+                $detailIdInt = (int) $detailId;
+                if (!is_array($paramValues)) {
                     continue;
                 }
 
-                // Loop setiap PX hasil dari alat
-                foreach ($resultsArray as $item) {
-                    $paramPx   = $item['px'] ?? null;
-                    $rawResult = $item['result'] ?? null;
-                    $rawFlag   = $item['flag'] ?? null;
+                foreach ($paramValues as $parameterId => $nilai) {
+                    $paramIdInt = (int) $parameterId;
+                    $nilaiTrim = trim((string) $nilai);
+                    $flagRaw = strtoupper(trim((string) ($flagInput[$detailIdInt][$paramIdInt] ?? '')));
+                    $flagVal = ($flagRaw === '' || $flagRaw === '*' || $flagRaw === 'N') ? null : $flagRaw;
+                    $catatanVal = $catatanInput[$detailIdInt][$paramIdInt] ?? null;
 
-                    if ($paramPx === null || $rawResult === null || $rawResult === '') {
-                        continue;
-                    }
-
-                    // Matching PX ke master parameter
-                    $matchedMaster = $masterParams->first(function ($master) use ($paramPx, $instrumentId) {
-                        $paramMatches = (string) $master->t_pem_list_val_param === (string) $paramPx;
-
-                        if ($instrumentId && !empty($master->t_pem_list_val_instrumen)) {
-                            return $paramMatches && (strcasecmp((string)$master->t_pem_list_val_instrumen, (string)$instrumentId) === 0);
-                        }
-
-                        return $paramMatches;
-                    });
-
-                    if (!$matchedMaster) {
-                        continue;
-                    }
-
-                    $testCode = $matchedMaster->t_pem_list_val_code;
-                    $metode   = !empty($matchedMaster->t_pem_list_val_metode) ? $matchedMaster->t_pem_list_val_metode : '-';
-
-                    // Parsing Value jika terdapat '^'
-                    if (str_contains($rawResult, '^')) {
-                        $partsValue = explode('^', $rawResult);
-                        $value = !empty($partsValue[1]) ? $partsValue[1] : $partsValue[0];
-                    } else {
-                        $value = $rawResult;
-                    }
-
-                    // Perkalian multiplier
-                    $multiplier = $matchedMaster->t_pem_list_val_kali ?? null;
-                    if (is_numeric($value) && is_numeric($multiplier) && (float)$multiplier != 0) {
-                        $value = (float)$value * (float)$multiplier;
-                    }
-
-                    // Parsing Flag
-                    $flag = '-';
-                    if (!empty($rawFlag)) {
-                        if (str_contains($rawFlag, '^')) {
-                            $partsFlag = explode('^', $rawFlag);
-                            $flag = !empty($partsFlag[1]) ? $partsFlag[1] : $partsFlag[0];
-                        } else {
-                            $flag = $rawFlag;
-                        }
-                    }
-
-                    // Cek existing record di h_reg_lab berdasarkan order_lab_list_code aktif
-                    $existing = DB::table('h_reg_lab')
-                        ->where('order_lab_list_code', $currentOrderLabListCode)
-                        ->where('t_pem_list_val_code', $testCode)
+                    $existing = DB::table('medical_transaksi_hasil')
+                        ->where('detail_id', $detailIdInt)
+                        ->where('parameter_id', $paramIdInt)
                         ->first();
 
-                    // Upsert ke h_reg_lab
-                    DB::table('h_reg_lab')->updateOrInsert(
-                        [
-                            'order_lab_list_code' => $currentOrderLabListCode,
-                            't_pem_list_val_code' => $testCode,
-                        ],
-                        [
-                            'h_reg_lab_code'   => $existing ? $existing->h_reg_lab_code : 'LAB-' . strtoupper(Str::random(10)),
-                            'h_reg_lab_value'  => $value,
-                            'h_reg_lab_flag'   => $flag,
-                            'h_reg_lab_metode' => $metode,
-                            'updated_at'       => now(),
-                            'created_at'       => $existing ? $existing->created_at : now(),
-                        ]
-                    );
+                    if ($nilaiTrim === '' && !$existing) {
+                        continue;
+                    }
 
-                    $updatedValues[$testCode] = $value;
-                    $savedCount++;
+                    if ($existing) {
+                        DB::table('medical_transaksi_hasil')
+                            ->where('id', $existing->id)
+                            ->update([
+                                'hasil'      => $nilaiTrim !== '' ? $nilaiTrim : null,
+                                'flag'       => $flagVal,
+                                'catatan'    => $catatanVal,
+                                'updated_at' => $now,
+                            ]);
+                    } else {
+                        DB::table('medical_transaksi_hasil')->insert([
+                            'detail_id'    => $detailIdInt,
+                            'parameter_id' => $paramIdInt,
+                            'hasil'        => $nilaiTrim,
+                            'flag'         => $flagVal,
+                            'catatan'      => $catatanVal,
+                            'created_at'   => $now,
+                            'updated_at'   => $now,
+                        ]);
+                    }
+
+                    if ($nilaiTrim !== '') {
+                        $savedKeys[] = $detailIdInt . '_' . $paramIdInt;
+                        $touchedDetailIds[$detailIdInt] = true;
+                    }
                 }
             }
 
-            if (!$foundResult && $savedCount === 0) {
-                DB::rollBack();
-                return response()->json([
-                    'status'  => 'error',
-                    'message' => 'Tidak ditemukan data hasil alat untuk seluruh daftar pemeriksaan di bawah Kode Order: ' . $d_reg_order_lab_code
-                ], 404);
+            if (!empty($touchedDetailIds)) {
+                DB::table('medical_transaksi_detail')
+                    ->whereIn('id', array_keys($touchedDetailIds))
+                    ->update([
+                        'status_pemeriksaan' => 'SELESAI',
+                        'updated_at'         => $now,
+                    ]);
             }
 
             DB::commit();
 
             return response()->json([
-                'status'         => 'success',
-                'message'        => 'Berhasil menyinkronkan ' . $savedCount . ' parameter.',
-                'total_item_lab' => $labLists->count(),
-                'data'           => $updatedValues
+                'status'      => 'success',
+                'saved_codes' => $savedKeys,
+                'message'     => 'Data hasil laboratorium berhasil disimpan.',
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
 
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Gagal menyimpan data: ' . $e->getMessage()
+                'message' => 'Gagal menyimpan hasil: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -2452,6 +2432,398 @@ class LaboratoriumController extends Controller
             'raw_payload' => $result->raw_payload ?? 'Tidak ada data raw payload.'
         ]);
     }
+    // RUNNING INTERFACE DATA RESULT
+    public function interfave_lab_ruunning_instrument($akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) == true) {
+            $instruments = DB::table('medical_master_alat as a')
+                ->leftJoin('medical_alat_pemeriksaan_parameter as map', function ($join) {
+                    $join->on('a.instrument_id', '=', 'map.instrument_id')
+                        ->where('map.status', '=', 'aktif');
+                })
+                ->select(
+                    'a.instrument_id',
+                    'a.kode_alat',
+                    'a.nama_alat',
+                    'a.tipe_koneksi',
+                    'a.ip_address',
+                    'a.port',
+                    'a.lokasi_ruangan',
+                    'a.status',
+                    'a.keterangan',
+                    DB::raw('COUNT(map.id) as total_parameter_aktif')
+                )
+                ->groupBy(
+                    'a.instrument_id',
+                    'a.kode_alat',
+                    'a.nama_alat',
+                    'a.tipe_koneksi',
+                    'a.ip_address',
+                    'a.port',
+                    'a.lokasi_ruangan',
+                    'a.status',
+                    'a.keterangan'
+                )
+                ->orderBy('a.nama_alat')
+                ->get();
+
+            // Daftar kode no_pemeriksaan lab aktif dari medical_transaksi_detail -> medical_transaksi -> medical_registrasi
+            $activeLabOrders = DB::table('medical_transaksi_detail as td')
+                ->join('medical_transaksi as t', 'td.transaksi_id', '=', 't.id')
+                ->join('medical_registrasi as reg', 't.registrasi_id', '=', 'reg.id')
+                ->join('medical_patient as p', 'reg.pasien_id', '=', 'p.id')
+                ->leftJoin('medical_master_pemeriksaan as mp', 'td.master_pemeriksaan_id', '=', 'mp.id')
+                ->whereNull('td.deleted_at')
+                ->whereNull('t.deleted_at')
+                ->whereNull('reg.deleted_at')
+                ->whereNotNull('td.no_pemeriksaan')
+                ->where('td.no_pemeriksaan', '!=', '')
+                ->where(function ($q) {
+                    $q->where('td.no_pemeriksaan', 'LIKE', 'LAB%')
+                        ->orWhere('td.sumber_tagihan', 'LIKE', '%LAB%');
+                })
+                ->whereIn('td.status_pemeriksaan', ['MENUNGGU', 'PROSES'])
+                ->select(
+                    'td.id as transaksi_detail_id',
+                    'td.no_pemeriksaan as kode_lab',
+                    'td.status_pemeriksaan',
+                    'td.is_cito',
+                    'td.master_pemeriksaan_id',
+                    'mp.nama_layanan',
+                    'reg.id as registrasi_id',
+                    'reg.no_registrasi',
+                    'reg.jenis_layanan',
+                    'p.nama as nama_pasien',
+                    'p.pid as no_rm'
+                )
+                ->orderByDesc('td.is_cito')
+                ->orderBy('td.id')
+                ->get();
+
+            $activeIds = session('running_instrument_ids');
+            if ($activeIds === null) {
+                $activeIds = $instruments
+                    ->where('status', 'aktif')
+                    ->take(2)
+                    ->pluck('instrument_id')
+                    ->map(fn($v) => (int) $v)
+                    ->all();
+                session(['running_instrument_ids' => $activeIds]);
+            }
+
+            return view('app-medical.laboratorium.running-interface', [
+                'akses'           => $akses,
+                'code'            => $id,
+                'instruments'     => $instruments,
+                'activeLabOrders' => $activeLabOrders,
+                'activeIds'       => array_map('intval', (array) $activeIds),
+            ]);
+        } else {
+            return Redirect::to('dashboard/home');
+        }
+    }
+    public function running_interface_toggle_alat(Request $request)
+    {
+        $request->validate([
+            'instrument_id' => 'required|integer|exists:medical_master_alat,instrument_id',
+            'is_on'         => 'required|boolean',
+        ]);
+
+        $instrumentId = (int) $request->instrument_id;
+        $isOn = (bool) $request->is_on;
+
+        $activeIds = array_map('intval', (array) session('running_instrument_ids', []));
+
+        if ($isOn) {
+            if (!in_array($instrumentId, $activeIds, true)) {
+                $activeIds[] = $instrumentId;
+            }
+        } else {
+            $activeIds = array_values(array_filter($activeIds, fn($id) => $id !== $instrumentId));
+        }
+
+        session(['running_instrument_ids' => $activeIds]);
+
+        return response()->json([
+            'status'     => 'success',
+            'is_on'      => $isOn,
+            'active_ids' => $activeIds,
+            'message'    => $isOn ? 'Instrumen diaktifkan (ON).' : 'Instrumen dimatikan (OFF).',
+        ]);
+    }
+    public function running_interface_poll(Request $request)
+    {
+        $request->validate([
+            'instrument_ids'   => 'nullable|array',
+            'instrument_ids.*' => 'integer',
+            'kode_lab'         => 'nullable|string|max:100',
+            'last_id'          => 'nullable|integer|min:0',
+        ]);
+
+        $instrumentIds = array_values(array_unique(array_map('intval', (array) $request->input('instrument_ids', []))));
+        $selectedKodeLab = trim((string) $request->input('kode_lab', ''));
+        $lastId = (int) $request->input('last_id', 0);
+
+        if (empty($instrumentIds)) {
+            return response()->json([
+                'status'  => 'success',
+                'items'   => [],
+                'last_id' => $lastId,
+            ]);
+        }
+
+        // 1. Ambil daftar order lab dari medical_transaksi_detail -> medical_transaksi -> medical_registrasi
+        $labOrderQuery = DB::table('medical_transaksi_detail as td')
+            ->join('medical_transaksi as t', 'td.transaksi_id', '=', 't.id')
+            ->join('medical_registrasi as reg', 't.registrasi_id', '=', 'reg.id')
+            ->join('medical_patient as p', 'reg.pasien_id', '=', 'p.id')
+            ->leftJoin('medical_master_pemeriksaan as mp', 'td.master_pemeriksaan_id', '=', 'mp.id')
+            ->whereNull('td.deleted_at')
+            ->whereNull('t.deleted_at')
+            ->whereNull('reg.deleted_at')
+            ->where('reg.status_kunjungan', '!=', 'BATAL')
+            ->whereNotNull('td.no_pemeriksaan')
+            ->where('td.no_pemeriksaan', '!=', '');
+
+        if ($selectedKodeLab !== '') {
+            $labOrderQuery->where('td.no_pemeriksaan', $selectedKodeLab);
+        }
+
+        $labOrders = $labOrderQuery->select(
+            'td.id as detail_id',
+            'td.no_pemeriksaan as kode_lab',
+            'td.status_pemeriksaan',
+            'td.master_pemeriksaan_id',
+            'td.nama_item',
+            'mp.nama_layanan',
+            'reg.no_registrasi',
+            'p.nama as nama_pasien',
+            'p.pid as no_rm'
+        )->get();
+
+        $kodeLabList = $labOrders->pluck('kode_lab')->filter()->unique()->values()->all();
+        $orderMapByKodeLab = $labOrders->groupBy('kode_lab');
+
+        if (empty($kodeLabList)) {
+            return response()->json([
+                'status'  => 'success',
+                'items'   => [],
+                'last_id' => $lastId,
+            ]);
+        }
+
+        // 2. Ambil data instrumen & mapping parameter aktif untuk alat yang ON
+        $alats = DB::table('medical_master_alat')
+            ->whereIn('instrument_id', $instrumentIds)
+            ->get()
+            ->keyBy('instrument_id');
+
+        $mappings = DB::table('medical_alat_pemeriksaan_parameter as map')
+            ->join('medical_master_alat as a', 'map.instrument_id', '=', 'a.instrument_id')
+            ->join('medical_master_pemeriksaan as mp', 'map.master_pemeriksaan_id', '=', 'mp.id')
+            ->join('medical_master_parameter as param', 'map.master_parameter_id', '=', 'param.id')
+            ->whereIn('map.instrument_id', $instrumentIds)
+            ->where('map.status', 'aktif')
+            ->where('map.is_auto_sync', 1)
+            ->select(
+                'map.instrument_id',
+                'map.master_pemeriksaan_id',
+                'map.master_parameter_id',
+                'a.kode_alat',
+                'a.nama_alat',
+                'map.kode_parameter_alat',
+                'map.faktor_kali',
+                'mp.nama_layanan',
+                'param.nama_parameter',
+                'param.label as label_parameter',
+                'param.satuan',
+                'param.nilai_normal'
+            )
+            ->get();
+
+        // 3. Ambil data hasil terbaru dari medical_interface_result
+        $interfaceRows = DB::table('medical_interface_result')
+            ->where('id', '>', $lastId)
+            ->whereIn('instrument_id', $instrumentIds)
+            ->whereIn('nolab', $kodeLabList)
+            ->orderBy('id')
+            ->limit(50)
+            ->get();
+
+        $items = [];
+        $maxId = $lastId;
+        $now = now();
+
+        foreach ($interfaceRows as $row) {
+            $rowId = (int) ($row->id ?? 0);
+            if ($rowId > $maxId) {
+                $maxId = $rowId;
+            }
+
+            $kodeLab = (string) ($row->nolab ?? '');
+            $rowInstrumentId = (int) ($row->instrument_id ?? 0);
+            $alatInfo = isset($alats[$rowInstrumentId]) ? $alats[$rowInstrumentId] : null;
+
+            $orderGroup = $orderMapByKodeLab->get($kodeLab);
+            if (!$orderGroup || $orderGroup->isEmpty()) {
+                continue;
+            }
+
+            $waktuStr = !empty($row->tanggal)
+                ? date('H:i:s', strtotime((string) $row->tanggal))
+                : (!empty($row->created_at) ? date('H:i:s', strtotime((string) $row->created_at)) : date('H:i:s'));
+
+            $decodedResults = is_array($row->results)
+                ? $row->results
+                : (is_string($row->results) ? json_decode($row->results, true) : []);
+
+            if (!is_array($decodedResults)) {
+                $decodedResults = [];
+            }
+
+            $entries = [];
+            if (array_is_list($decodedResults)) {
+                foreach ($decodedResults as $entry) {
+                    if (!is_array($entry)) {
+                        continue;
+                    }
+                    $pxCode = trim((string) ($entry['PX'] ?? ($entry['px'] ?? ($entry['kode_parameter'] ?? ($entry['parameter'] ?? ($entry['code'] ?? ''))))));
+                    if ($pxCode === '') {
+                        continue;
+                    }
+                    $entries[] = [
+                        'kode_param' => $pxCode,
+                        'nilai'      => $entry['Result'] ?? ($entry['result'] ?? ($entry['value'] ?? ($entry['nilai'] ?? ''))),
+                        'flag'       => (string) ($entry['Flag'] ?? ($entry['flag'] ?? '')),
+                    ];
+                }
+            } else {
+                foreach ($decodedResults as $pxKey => $pxVal) {
+                    $pxCode = trim((string) $pxKey);
+                    if ($pxCode === '') {
+                        continue;
+                    }
+                    if (is_array($pxVal)) {
+                        $entries[] = [
+                            'kode_param' => $pxCode,
+                            'nilai'      => $pxVal['Result'] ?? ($pxVal['result'] ?? ($pxVal['value'] ?? ($pxVal['nilai'] ?? ''))),
+                            'flag'       => (string) ($pxVal['Flag'] ?? ($pxVal['flag'] ?? '')),
+                        ];
+                    } else {
+                        $entries[] = [
+                            'kode_param' => $pxCode,
+                            'nilai'      => $pxVal,
+                            'flag'       => '',
+                        ];
+                    }
+                }
+            }
+
+            foreach ($entries as $entry) {
+                $kodeParamAlat = $entry['kode_param'];
+
+                // Cari mapping parameter pada alat yang sedang aktif
+                $candidateMaps = $mappings->filter(function ($m) use ($rowInstrumentId, $kodeParamAlat) {
+                    return (int) $m->instrument_id === $rowInstrumentId
+                        && (string) $m->kode_parameter_alat === $kodeParamAlat;
+                });
+
+                if ($candidateMaps->isEmpty()) {
+                    continue;
+                }
+
+                // Cocokkan dengan detail transaksi lab pada kode_lab tersebut
+                foreach ($candidateMaps as $matchedMap) {
+                    $targetOrder = $orderGroup->first(function ($ord) use ($matchedMap) {
+                        return (int) ($ord->master_pemeriksaan_id ?? 0) === (int) $matchedMap->master_pemeriksaan_id;
+                    }) ?? $orderGroup->first();
+
+                    if (!$targetOrder || empty($targetOrder->detail_id)) {
+                        continue;
+                    }
+
+                    $detailId = (int) $targetOrder->detail_id;
+                    $parameterId = (int) $matchedMap->master_parameter_id;
+
+                    $rawVal = $entry['nilai'];
+                    $formattedVal = $rawVal;
+                    $faktorKali = (float) ($matchedMap->faktor_kali ?? 1);
+
+                    if (is_numeric($rawVal) && abs($faktorKali - 1.0) > 0.00001) {
+                        $formattedVal = (string) ((float) $rawVal * $faktorKali);
+                    }
+
+                    $nilaiSimpan = (string) $formattedVal;
+                    $flagRaw = strtoupper(trim((string) $entry['flag']));
+                    $flagSimpan = ($flagRaw === '' || $flagRaw === '*' || $flagRaw === 'N') ? null : $flagRaw;
+
+                    // Simpan / update otomatis ke medical_transaksi_hasil
+                    $existingHasil = DB::table('medical_transaksi_hasil')
+                        ->where('detail_id', $detailId)
+                        ->where('parameter_id', $parameterId)
+                        ->first();
+
+                    if ($existingHasil) {
+                        DB::table('medical_transaksi_hasil')
+                            ->where('id', $existingHasil->id)
+                            ->update([
+                                'hasil'      => $nilaiSimpan,
+                                'flag'       => $flagSimpan,
+                                'updated_at' => $now,
+                            ]);
+                    } else {
+                        DB::table('medical_transaksi_hasil')->insert([
+                            'detail_id'    => $detailId,
+                            'parameter_id' => $parameterId,
+                            'hasil'        => $nilaiSimpan,
+                            'flag'         => $flagSimpan,
+                            'catatan'      => null,
+                            'created_at'   => $now,
+                            'updated_at'   => $now,
+                        ]);
+                    }
+
+                    // Perbarui status pemeriksaan pada medical_transaksi_detail menjadi PROSES jika masih MENUNGGU
+                    if (($targetOrder->status_pemeriksaan ?? '') === 'MENUNGGU') {
+                        DB::table('medical_transaksi_detail')
+                            ->where('id', $detailId)
+                            ->update([
+                                'status_pemeriksaan' => 'PROSES',
+                                'updated_at'         => $now,
+                            ]);
+                        $targetOrder->status_pemeriksaan = 'PROSES';
+                    }
+
+                    $items[] = [
+                        'id'              => $rowId,
+                        'detail_id'       => $detailId,
+                        'parameter_id'    => $parameterId,
+                        'waktu'           => $waktuStr,
+                        'instrument_id'   => $rowInstrumentId,
+                        'kode_alat'       => (string) ($alatInfo->kode_alat ?? ($matchedMap->kode_alat ?? '-')),
+                        'nama_alat'       => (string) ($alatInfo->nama_alat ?? ($matchedMap->nama_alat ?? 'Instrumen Lab')),
+                        'kode_lab'        => $kodeLab,
+                        'no_registrasi'   => (string) ($targetOrder->no_registrasi ?? '-'),
+                        'nama_pasien'     => (string) ($targetOrder->nama_pasien ?? '-'),
+                        'no_rm'           => (string) ($targetOrder->no_rm ?? '-'),
+                        'pemeriksaan'     => (string) (($matchedMap->nama_layanan ?? '') ?: ($targetOrder->nama_layanan ?? ($targetOrder->nama_item ?? '-'))),
+                        'kode_parameter'  => $kodeParamAlat,
+                        'label_parameter' => (string) (($matchedMap->label_parameter ?? '') ?: ($matchedMap->nama_parameter ?? $kodeParamAlat)),
+                        'nilai'           => $nilaiSimpan,
+                        'satuan'          => (string) ($matchedMap->satuan ?? ''),
+                        'flag'            => $flagSimpan ?? 'N',
+                        'rujukan'         => (string) ($matchedMap->nilai_normal ?? '-'),
+                    ];
+                }
+            }
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'items'   => $items,
+            'last_id' => $maxId,
+        ]);
+    }
     // INTERFACE DATA RESULT
     public function master_lab_parameter_pemeriksaan($akses, $id)
     {
@@ -3342,6 +3714,175 @@ class LaboratoriumController extends Controller
         return response()->json([
             'status' => true,
             'data' => $rows,
+        ]);
+    }
+    public function master_lab_setting_instrument($akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) == true) {
+            $alatList = DB::table('medical_master_alat')
+                ->orderBy('nama_alat')
+                ->get();
+
+            $pemeriksaanList = DB::table('medical_master_pemeriksaan as mp')
+                ->leftJoin('medical_tipe_layanan as tl', 'mp.tipe_layanan_id', '=', 'tl.id')
+                ->where('mp.is_paket', 0)
+                ->select(
+                    'mp.id',
+                    'mp.kode_layanan',
+                    'mp.nama_layanan',
+                    'tl.nama_tipe'
+                )
+                ->orderBy('mp.nama_layanan')
+                ->get();
+
+            $mappings = DB::table('medical_alat_pemeriksaan_parameter as map')
+                ->join('medical_master_alat as a', 'map.instrument_id', '=', 'a.instrument_id')
+                ->join('medical_master_pemeriksaan as mp', 'map.master_pemeriksaan_id', '=', 'mp.id')
+                ->join('medical_master_parameter as param', 'map.master_parameter_id', '=', 'param.id')
+                ->select(
+                    'map.*',
+                    'a.kode_alat',
+                    'a.nama_alat',
+                    'a.tipe_koneksi',
+                    'a.lokasi_ruangan',
+                    'mp.kode_layanan',
+                    'mp.nama_layanan',
+                    'param.nama_parameter',
+                    'param.label as label_parameter',
+                    'param.satuan',
+                    'param.nilai_normal'
+                )
+                ->orderBy('a.nama_alat')
+                ->orderBy('mp.nama_layanan')
+                ->orderBy('param.urutan')
+                ->get();
+
+            return view('app-medical.laboratorium.setting-intrument', [
+                'akses'           => $akses,
+                'code'            => $id,
+                'alatList'        => $alatList,
+                'pemeriksaanList' => $pemeriksaanList,
+                'mappings'        => $mappings,
+            ]);
+        } else {
+            return Redirect::to('dashboard/home');
+        }
+    }
+
+    public function master_alat_pemeriksaan_parameters($pemeriksaanId)
+    {
+        $parameters = DB::table('medical_master_parameter')
+            ->where('master_pemeriksaan_id', $pemeriksaanId)
+            ->where('is_group', false)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->select(
+                'id',
+                'nama_parameter',
+                'label',
+                'satuan',
+                'nilai_normal',
+                'metode'
+            )
+            ->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => $parameters,
+        ]);
+    }
+
+    public function master_alat_pemeriksaan_save(Request $request)
+    {
+        $request->validate([
+            'instrument_id'          => 'required|integer|exists:medical_master_alat,instrument_id',
+            'master_pemeriksaan_id'  => 'required|integer|exists:medical_master_pemeriksaan,id',
+            'items'                  => 'required|array|min:1',
+            'items.*.master_parameter_id' => 'required|integer|exists:medical_master_parameter,id',
+            'items.*.kode_parameter_alat' => 'required|string|max:60',
+            'items.*.faktor_kali'         => 'nullable|numeric|min:0.0001',
+            'items.*.is_auto_sync'        => 'nullable|boolean',
+            'items.*.status'              => 'required|in:aktif,nonaktif',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $instrumentId = (int) $request->instrument_id;
+            $pemeriksaanId = (int) $request->master_pemeriksaan_id;
+            $now = now();
+
+            foreach ($request->items as $item) {
+                $paramId = (int) $item['master_parameter_id'];
+                $kodeAlatParam = trim((string) $item['kode_parameter_alat']);
+                $faktorKali = isset($item['faktor_kali']) && $item['faktor_kali'] !== '' ? (float) $item['faktor_kali'] : 1.0000;
+                $isAutoSync = !empty($item['is_auto_sync']) ? 1 : 0;
+                $status = $item['status'];
+                $catatan = $item['catatan'] ?? null;
+
+                $existing = DB::table('medical_alat_pemeriksaan_parameter')
+                    ->where('instrument_id', $instrumentId)
+                    ->where('master_pemeriksaan_id', $pemeriksaanId)
+                    ->where('master_parameter_id', $paramId)
+                    ->first();
+
+                if ($existing) {
+                    DB::table('medical_alat_pemeriksaan_parameter')
+                        ->where('id', $existing->id)
+                        ->update([
+                            'kode_parameter_alat' => $kodeAlatParam,
+                            'faktor_kali'         => $faktorKali,
+                            'is_auto_sync'        => $isAutoSync,
+                            'status'              => $status,
+                            'catatan'             => $catatan,
+                            'updated_at'          => $now,
+                        ]);
+                } else {
+                    DB::table('medical_alat_pemeriksaan_parameter')->insert([
+                        'instrument_id'         => $instrumentId,
+                        'master_pemeriksaan_id' => $pemeriksaanId,
+                        'master_parameter_id'   => $paramId,
+                        'kode_parameter_alat'   => $kodeAlatParam,
+                        'faktor_kali'           => $faktorKali,
+                        'is_auto_sync'          => $isAutoSync,
+                        'status'                => $status,
+                        'catatan'               => $catatan,
+                        'created_at'            => $now,
+                        'updated_at'            => $now,
+                    ]);
+                }
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Pengaturan parameter alat ke pemeriksaan berhasil disimpan.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal menyimpan pengaturan: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function master_alat_pemeriksaan_delete($id)
+    {
+        $deleted = DB::table('medical_alat_pemeriksaan_parameter')->where('id', $id)->delete();
+
+        if (!$deleted) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Data mapping tidak ditemukan.',
+            ], 404);
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Mapping parameter alat berhasil dihapus.',
         ]);
     }
 }
