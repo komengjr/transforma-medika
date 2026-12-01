@@ -14,7 +14,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/favicon.png') }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('img/favicon.png') }}">
     <link rel="shortcut icon" type="image/x-icon" href="{{ asset('img/favicon.png') }}">
-    <link rel="manifest" href="../../../asset/img/favicons/manifest.json">
+    <link rel="manifest" href="{{ asset('asset/img/favicons/manifest.json') }}">
     <meta name="msapplication-TileImage" content="{{ asset('img/favicon.png') }}">
     <meta name="theme-color" content="#4f46e5">
     <script src="{{ asset('asset/js/config.js') }}"></script>
@@ -50,9 +50,6 @@
     </script>
 
     <style>
-        /* ========================================================= */
-        /* MODERN ENTERPRISE THEME (MATCHING LANDING INDEX)          */
-        /* ========================================================= */
         :root {
             --brand-indigo: #4f46e5;
             --brand-indigo-dark: #3730a3;
@@ -62,8 +59,20 @@
             --brand-slate-600: #475569;
             --brand-slate-200: #e2e8f0;
             --brand-bg: #f8fafc;
+            --brand-surface: #ffffff;
             --card-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
-            --card-shadow-hover: 0 14px 28px -5px rgba(79, 70, 229, 0.14), 0 6px 12px -4px rgba(15, 23, 42, 0.06);
+            --card-shadow-hover: 0 16px 32px -6px rgba(79, 70, 229, 0.16), 0 6px 14px -4px rgba(15, 23, 42, 0.08);
+        }
+
+        [data-bs-theme="dark"],
+        .dark {
+            --brand-slate-900: #f8fafc;
+            --brand-slate-800: #e2e8f0;
+            --brand-slate-600: #94a3b8;
+            --brand-slate-200: rgba(148, 163, 184, 0.22);
+            --brand-bg: #070d19;
+            --brand-surface: #0f172a;
+            --brand-indigo-soft: rgba(79, 70, 229, 0.18);
         }
 
         body {
@@ -73,9 +82,9 @@
             color: var(--brand-slate-900);
             background-color: var(--brand-bg);
             background-image:
-                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.07) 0px, transparent 50%),
-                radial-gradient(circle, rgba(99, 102, 241, 0.1) 1px, transparent 1px);
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.11) 0px, transparent 52%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.09) 0px, transparent 52%),
+                radial-gradient(circle, rgba(99, 102, 241, 0.12) 1px, transparent 1px);
             background-size: 100% 100%, 100% 100%, 32px 32px;
             position: relative;
             min-height: 100vh;
@@ -108,7 +117,6 @@
         /* MODE DESKTOP: MODERN ENTERPRISE LAUNCHER                  */
         /* ========================================================= */
         @media (min-width: 992px) {
-
             html,
             body {
                 height: 100vh !important;
@@ -121,7 +129,7 @@
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
-                padding: 1.5rem 2.75rem;
+                padding: 1.35rem 2.5rem;
                 box-sizing: border-box;
             }
 
@@ -129,19 +137,18 @@
                 flex: 1;
                 display: flex;
                 flex-direction: column;
-                max-width: 1400px;
+                max-width: 1420px;
                 margin: 0 auto;
                 width: 100%;
                 min-height: 0;
             }
 
-            /* Header Desktop Card Senada Tema (Indigo-Slate Gradient) */
             .glass-header-card {
-                background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+                background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #3730a3 100%);
                 backdrop-filter: blur(12px);
                 border-radius: 18px;
                 border: 1px solid rgba(165, 180, 252, 0.35);
-                box-shadow: 0 10px 24px -6px rgba(49, 46, 129, 0.28);
+                box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.32);
                 padding: 0.85rem 1.5rem;
                 margin-bottom: 1rem;
                 color: #ffffff;
@@ -151,11 +158,11 @@
             }
 
             .brand-logo-box {
-                background: rgba(237, 239, 238, 0.98);
-                border: 1px solid rgba(199, 210, 254, 0.35);
+                background: rgba(255, 255, 255, 0.96);
+                border: 1px solid rgba(199, 210, 254, 0.4);
                 border-radius: 12px;
                 padding: 0.45rem 0.75rem;
-                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
             }
 
             .header-title-text {
@@ -170,12 +177,11 @@
                 color: #c7d2fe !important;
             }
 
-            /* Baris Flex Pencarian + Marquee */
             .search-marquee-flex {
                 display: flex;
                 align-items: center;
                 gap: 0.85rem;
-                margin-bottom: 1.25rem;
+                margin-bottom: 1.15rem;
                 flex-shrink: 0;
             }
 
@@ -185,22 +191,21 @@
             }
 
             .modern-search-group {
-                background: #eef2ff;
-                border: 1.5px solid #c7d2fe;
+                background: var(--brand-surface);
+                border: 1.5px solid var(--brand-slate-200);
                 border-radius: 14px;
                 transition: all 0.2s ease;
-                box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.12);
+                box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.1);
             }
 
             .modern-search-group:focus-within {
-                background: #ffffff;
                 border-color: var(--brand-indigo);
-                box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
+                box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
             }
 
             .modern-search-group input {
                 background: transparent !important;
-                font-size: 0.85rem;
+                font-size: 0.84rem;
                 color: var(--brand-slate-900);
             }
 
@@ -209,40 +214,64 @@
                 box-shadow: none;
             }
 
-            /* Announcement Banner Modern */
             .marquee-box {
                 flex: 1;
                 min-width: 0;
-                background: linear-gradient(135deg, #312e81 0%, #4338ca 55%, #4f46e5 100%);
+                background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #4f46e5 100%);
                 border-radius: 14px;
-                padding: 10px 18px;
+                padding: 9px 16px;
                 color: #f8fafc;
                 margin-bottom: 0;
                 box-shadow: 0 6px 16px -4px rgba(67, 56, 202, 0.28);
                 border: 1px solid rgba(165, 180, 252, 0.35);
                 font-weight: 500;
+                overflow: hidden;
             }
 
             .marquee-pill {
                 background: rgba(255, 255, 255, 0.16);
                 border: 1px solid rgba(224, 231, 255, 0.4);
                 color: #ffffff;
-                font-size: 0.7rem;
+                font-size: 0.68rem;
                 font-weight: 700;
                 padding: 3px 10px;
                 border-radius: 99px;
                 letter-spacing: 0.4px;
                 text-transform: uppercase;
                 white-space: nowrap;
+                flex-shrink: 0;
             }
 
-            /* Container Grid App Desktop */
+            .ticker-viewport {
+                overflow: hidden;
+                white-space: nowrap;
+                flex: 1;
+                min-width: 0;
+            }
+
+            .ticker-track {
+                display: inline-block;
+                padding-left: 100%;
+                animation: ticker-scroll 26s linear infinite;
+                font-size: 0.82rem;
+                color: #f8fafc;
+            }
+
+            .marquee-box:hover .ticker-track {
+                animation-play-state: paused;
+            }
+
+            @keyframes ticker-scroll {
+                0% { transform: translateX(0); }
+                100% { transform: translateX(-100%); }
+            }
+
             .menu-grid-desktop {
                 flex: 1;
                 display: grid;
                 grid-template-columns: repeat(5, 1fr);
                 grid-auto-rows: min-content;
-                gap: 1.15rem;
+                gap: 1.1rem;
                 align-items: stretch;
                 align-content: start;
                 min-height: 0;
@@ -254,36 +283,25 @@
                 width: 6px;
             }
 
-            .menu-grid-desktop::-webkit-scrollbar-track {
-                background: transparent;
-            }
-
             .menu-grid-desktop::-webkit-scrollbar-thumb {
                 background-color: #cbd5e1;
                 border-radius: 99px;
             }
 
-            .menu-grid-desktop::-webkit-scrollbar-thumb:hover {
-                background-color: var(--brand-indigo);
-            }
-
-            /* ----------------------------------------------------- */
-            /* MODERN ENTERPRISE CARD STYLING                        */
-            /* ----------------------------------------------------- */
             .menu-card-desktop {
-                background: #ffffff;
+                background: var(--brand-surface);
                 border-radius: 18px;
                 border: 1px solid var(--brand-slate-200);
                 position: relative;
-                min-height: 150px;
+                min-height: 148px;
                 cursor: pointer;
-                transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+                transition: all 0.24s cubic-bezier(0.4, 0, 0.2, 1);
                 box-shadow: var(--card-shadow);
                 overflow: hidden;
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
-                padding: 1.35rem;
+                padding: 1.3rem;
                 z-index: 1;
             }
 
@@ -293,16 +311,16 @@
                 top: 0;
                 left: 0;
                 right: 0;
-                height: 3px;
+                height: 3.5px;
                 background: var(--card-accent, var(--brand-indigo));
                 opacity: 0;
-                transition: opacity 0.25s ease;
+                transition: opacity 0.24s ease;
             }
 
             .menu-card-desktop:hover {
                 transform: translateY(-4px);
                 box-shadow: var(--card-shadow-hover);
-                border-color: rgba(79, 70, 229, 0.35);
+                border-color: rgba(79, 70, 229, 0.4);
             }
 
             .menu-card-desktop:hover::before {
@@ -317,15 +335,15 @@
             }
 
             .menu-icon-wrapper {
-                width: 48px;
-                height: 48px;
+                width: 46px;
+                height: 46px;
                 border-radius: 14px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 1.25rem;
-                margin-bottom: 1rem;
-                transition: transform 0.25s ease, box-shadow 0.25s ease;
+                font-size: 1.2rem;
+                margin-bottom: 0.95rem;
+                transition: transform 0.24s ease;
             }
 
             .menu-card-desktop:hover .menu-icon-wrapper {
@@ -336,8 +354,8 @@
                 width: 28px;
                 height: 28px;
                 border-radius: 8px;
-                background: #f8fafc;
-                color: #94a3b8;
+                background: rgba(99, 102, 241, 0.08);
+                color: var(--brand-slate-600);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -353,7 +371,7 @@
 
             .card-text h6 {
                 color: var(--brand-slate-900);
-                font-size: 0.92rem;
+                font-size: 0.9rem;
                 letter-spacing: -0.01em;
                 transition: color 0.2s ease;
             }
@@ -366,11 +384,11 @@
                 color: var(--brand-slate-600);
                 line-height: 1.4;
                 font-weight: 400;
-                font-size: 0.76rem;
+                font-size: 0.75rem;
             }
 
             .desktop-footer {
-                padding: 0.75rem 0 0 0;
+                padding: 0.65rem 0 0 0;
                 text-align: center;
                 color: var(--brand-slate-600) !important;
                 flex-shrink: 0;
@@ -387,10 +405,10 @@
             }
 
             .mobile-header-bar {
-                background: rgba(255, 255, 255, 0.92);
+                background: var(--brand-surface);
                 backdrop-filter: blur(12px);
                 border-bottom: 1px solid var(--brand-slate-200);
-                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
                 padding: 0.85rem 1.1rem;
                 position: sticky;
                 top: 0;
@@ -398,11 +416,11 @@
             }
 
             .android-widget-card {
-                background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+                background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #3730a3 100%);
                 border: 1px solid rgba(165, 180, 252, 0.35);
                 color: #ffffff;
                 border-radius: 20px;
-                padding: 1.25rem;
+                padding: 1.2rem;
                 margin: 1rem;
                 box-shadow: 0 12px 24px -6px rgba(49, 46, 129, 0.32);
             }
@@ -430,10 +448,10 @@
                 align-items: center;
                 justify-content: center;
                 font-size: 1.35rem;
-                box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.1);
-                border: 1px solid rgba(255, 255, 255, 0.8);
+                box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.12);
+                border: 1px solid rgba(255, 255, 255, 0.65);
                 margin-bottom: 7px;
-                transition: transform 0.15s ease, box-shadow 0.15s ease;
+                transition: transform 0.15s ease;
             }
 
             .app-item-mobile:active .app-icon-wrapper {
@@ -461,14 +479,14 @@
                 width: 92%;
                 max-width: 410px;
                 height: 68px;
-                background: rgba(255, 255, 255, 0.95);
+                background: var(--brand-surface);
                 backdrop-filter: blur(14px);
                 border-radius: 22px;
                 display: flex;
                 align-items: center;
                 justify-content: space-around;
                 padding: 0 10px;
-                box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.15);
+                box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.18);
                 border: 1px solid var(--brand-slate-200);
                 z-index: 10000;
             }
@@ -496,28 +514,12 @@
                 justify-content: center;
                 font-size: 1rem;
                 margin-bottom: 2px;
-                transition: all 0.2s ease;
             }
 
-            .nav-icon-home {
-                background: #eef2ff;
-                color: #4f46e5;
-            }
-
-            .nav-icon-reset {
-                background: #fef3c7;
-                color: #d97706;
-            }
-
-            .nav-icon-info {
-                background: #e0f2fe;
-                color: #0284c7;
-            }
-
-            .nav-icon-logout {
-                background: #ffe4e6;
-                color: #e11d48;
-            }
+            .nav-icon-home { background: #eef2ff; color: #4f46e5; }
+            .nav-icon-reset { background: #fef3c7; color: #d97706; }
+            .nav-icon-info { background: #e0f2fe; color: #0284c7; }
+            .nav-icon-logout { background: #ffe4e6; color: #e11d48; }
 
             .android-nav-btn.active {
                 color: var(--brand-indigo);
@@ -559,9 +561,9 @@
 
         .glass-dropdown-menu,
         .glass-dropdown-mobile {
-            background: #ffffff !important;
+            background: var(--brand-surface) !important;
             border: 1px solid var(--brand-slate-200) !important;
-            box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05) !important;
+            box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.18) !important;
             border-radius: 16px !important;
             padding: 0.6rem !important;
             min-width: 245px !important;
@@ -569,7 +571,7 @@
         }
 
         .dropdown-profile-header {
-            background: #f8fafc;
+            background: rgba(99, 102, 241, 0.06);
             border: 1px solid var(--brand-slate-200);
             border-radius: 12px;
             padding: 0.75rem 0.85rem;
@@ -591,12 +593,12 @@
 
         .glass-dropdown-item:hover,
         .mobile-dropdown-item:active {
-            background-color: #eef2ff !important;
+            background-color: var(--brand-indigo-soft) !important;
             color: var(--brand-indigo) !important;
         }
 
         .glass-dropdown-item.text-danger:hover {
-            background-color: #fff1f2 !important;
+            background-color: rgba(225, 29, 72, 0.12) !important;
             color: #e11d48 !important;
         }
 
@@ -622,15 +624,13 @@
             background: rgba(255, 255, 255, 0.14) !important;
             border: 1px solid rgba(199, 210, 254, 0.35) !important;
             color: #ffffff !important;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15) !important;
             transition: all 0.15s ease !important;
         }
 
         .btn-mobile-trigger {
-            background: #ffffff !important;
+            background: var(--brand-surface) !important;
             border: 1px solid var(--brand-slate-200) !important;
             color: var(--brand-slate-600) !important;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
         }
 
         .btn-dropdown-trigger:hover,
@@ -640,23 +640,16 @@
             color: #ffffff !important;
         }
 
-        .btn-mobile-trigger:active,
-        .btn-mobile-trigger[aria-expanded="true"] {
-            background: #eef2ff !important;
-            border-color: #c7d2fe !important;
-            color: var(--brand-indigo) !important;
-        }
-
-        /* Modal Styling Modern */
         .modal-sm-custom {
             max-width: 400px;
         }
 
         .modern-modal-content {
-            background: #ffffff !important;
+            background: var(--brand-surface) !important;
+            color: var(--brand-slate-900) !important;
             border: 1px solid var(--brand-slate-200) !important;
             border-radius: 22px !important;
-            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25) !important;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28) !important;
             overflow: hidden;
         }
 
@@ -671,14 +664,9 @@
             right: 16px;
             font-size: 0.75rem;
             z-index: 10;
-            background-color: #f1f5f9;
+            background-color: rgba(148, 163, 184, 0.18);
             border-radius: 50%;
             padding: 8px;
-            transition: background-color 0.2s;
-        }
-
-        .btn-close-custom:hover {
-            background-color: #e2e8f0;
         }
 
         .reset-icon-badge {
@@ -691,18 +679,18 @@
         }
 
         .custom-input {
-            border: 1px solid #cbd5e1 !important;
+            border: 1px solid var(--brand-slate-200) !important;
             border-radius: 10px !important;
             font-size: 0.875rem;
             font-weight: 500;
             padding: 0.65rem 0.85rem;
-            background: #ffffff !important;
-            transition: all 0.2s ease;
+            background: var(--brand-surface) !important;
+            color: var(--brand-slate-900) !important;
         }
 
         .custom-input:focus {
             border-color: var(--brand-indigo) !important;
-            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12) !important;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14) !important;
             outline: none;
         }
 
@@ -712,10 +700,10 @@
         }
 
         .input-group-text {
-            border: 1px solid #cbd5e1 !important;
+            border: 1px solid var(--brand-slate-200) !important;
             border-right: 0 !important;
             border-radius: 10px 0 0 10px !important;
-            background: #f8fafc !important;
+            background: rgba(99, 102, 241, 0.06) !important;
             color: var(--brand-slate-600) !important;
         }
 
@@ -725,14 +713,12 @@
             font-size: 1.35rem;
             font-weight: 700;
             border-radius: 12px;
-            background: #f8fafc;
-            border: 1.5px solid #cbd5e1;
+            background: var(--brand-surface);
+            border: 1.5px solid var(--brand-slate-200);
             color: var(--brand-slate-900);
-            transition: all 0.15s ease;
         }
 
         .otp-input:focus {
-            background: #ffffff;
             border-color: var(--brand-indigo);
             box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
             outline: none;
@@ -753,36 +739,24 @@
             box-shadow: 0 6px 15px -3px rgba(79, 70, 229, 0.35) !important;
         }
 
-        .btn-primary-gradient:hover {
-            background: linear-gradient(135deg, #4338ca 0%, #3730a3 100%) !important;
-            transform: translateY(-1px);
-            color: #ffffff !important;
-        }
-
         .btn-success-gradient {
             background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
             color: #ffffff !important;
             box-shadow: 0 6px 15px -3px rgba(16, 185, 129, 0.35) !important;
-        }
-
-        .btn-success-gradient:hover {
-            background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
-            transform: translateY(-1px);
-            color: #ffffff !important;
         }
     </style>
 </head>
 
 <body>
     @php
-    if (Auth::user()->access_code == 'master') {
-    $menu = DB::table('z_menu_super')->get();
-    } else {
-    $menu = DB::table('z_menu_super')
-    ->join('z_menu_user_super', 'z_menu_user_super.menu_super_code', '=', 'z_menu_super.menu_super_code')
-    ->where('z_menu_user_super.access_code', Auth::user()->access_code)
-    ->get();
-    }
+        if (Auth::user()->access_code == 'master') {
+            $menu = DB::table('z_menu_super')->get();
+        } else {
+            $menu = DB::table('z_menu_super')
+                ->join('z_menu_user_super', 'z_menu_user_super.menu_super_code', '=', 'z_menu_super.menu_super_code')
+                ->where('z_menu_user_super.access_code', Auth::user()->access_code)
+                ->get();
+        }
     @endphp
 
     <!-- ========================================================= -->
@@ -814,8 +788,12 @@
                         </div>
                     </div>
 
-                    <!-- Kanan: Profil & Setting -->
+                    <!-- Kanan: Theme Toggle, Profil & Setting -->
                     <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="btn btn-dropdown-trigger js-toggle-theme" title="Ganti Mode Terang / Gelap" aria-label="Ganti Mode Terang / Gelap">
+                            <i class="fas fa-moon js-theme-icon"></i>
+                        </button>
+
                         <div class="text-end">
                             <h6 class="mb-0 fw-bold header-title-text fs--1">{{ Auth::user()->fullname }}</h6>
                             <span class="modern-badge badge-emerald mt-1" style="font-size: 0.65rem; padding: 2px 8px;">
@@ -838,7 +816,7 @@
                                 <li class="dropdown-profile-header">
                                     <div class="d-flex align-items-center justify-content-between">
                                         <div>
-                                            <div class="fw-bold fs--1" style="color: darkblue;">{{ Auth::user()->fullname }}</div>
+                                            <div class="fw-bold fs--1 text-primary">{{ Auth::user()->fullname }}</div>
                                             <span class="modern-badge badge-indigo mt-1" style="font-size: 0.62rem; padding: 2px 7px;">
                                                 {{ strtoupper(Auth::user()->access_code) }}
                                             </span>
@@ -850,7 +828,7 @@
                                 </li>
 
                                 <li>
-                                    <button class="dropdown-item glass-dropdown-item" id="button-menu-utama">
+                                    <button type="button" class="dropdown-item glass-dropdown-item js-btn-home">
                                         <div class="d-flex align-items-center">
                                             <span class="item-icon-box" style="background: #eef2ff; color: #4f46e5;">
                                                 <i class="fas fa-home"></i>
@@ -862,7 +840,7 @@
                                 </li>
 
                                 <li>
-                                    <button class="dropdown-item glass-dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-keuangan" id="button-proses-transaksi">
+                                    <button type="button" class="dropdown-item glass-dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-keuangan">
                                         <div class="d-flex align-items-center">
                                             <span class="item-icon-box" style="background: #fef3c7; color: #d97706;">
                                                 <i class="fas fa-key"></i>
@@ -875,7 +853,7 @@
 
                                 @if (Auth::user()->access_code == 'master')
                                 <li>
-                                    <button class="dropdown-item glass-dropdown-item" id="button-master-dashboard">
+                                    <button type="button" class="dropdown-item glass-dropdown-item js-btn-master">
                                         <div class="d-flex align-items-center">
                                             <span class="item-icon-box" style="background: #f3e8ff; color: #7c3aed;">
                                                 <i class="fas fa-sliders-h"></i>
@@ -888,11 +866,11 @@
                                 @endif
 
                                 <li>
-                                    <hr class="dropdown-divider my-2" style="border-color: #e2e8f0;">
+                                    <hr class="dropdown-divider my-2">
                                 </li>
 
                                 <li>
-                                    <button class="dropdown-item glass-dropdown-item text-danger" id="button-logout">
+                                    <button type="button" class="dropdown-item glass-dropdown-item text-danger js-btn-logout">
                                         <div class="d-flex align-items-center">
                                             <span class="item-icon-box" style="background: #ffe4e6; color: #e11d48;">
                                                 <i class="fas fa-sign-out-alt"></i>
@@ -909,14 +887,15 @@
                 </div>
             </div>
 
-            <!-- Flex Bar: Pencarian Menu (Kiri) + Running Text Marquee Banner (Kanan) -->
+            <!-- Flex Bar: Pencarian Menu (Kiri) + Running Banner (Kanan) -->
             <div class="search-marquee-flex">
                 <div class="desktop-search-wrapper">
                     <div class="input-group modern-search-group px-2 py-1">
                         <span class="input-group-text bg-transparent border-0 text-primary ps-2">
                             <i class="fas fa-search fs--1"></i>
                         </span>
-                        <input type="text" id="desktopSearchApp" class="form-control border-0 ps-2" placeholder="Cari aplikasi (SIMRS, Koperasi, HRIS, Keuangan)...">
+                        <input type="text" id="desktopSearchApp" class="form-control border-0 ps-2"
+                            placeholder="Cari aplikasi (SIMRS, Farmasi, Koperasi, HRIS)...">
                     </div>
                 </div>
 
@@ -924,9 +903,11 @@
                     <span class="marquee-pill">
                         <i class="fas fa-bolt me-1 text-warning"></i> Info Sistem
                     </span>
-                    <marquee class="m-0 fs--1" style="color: white;" behavior="scroll" direction="left">
-                        Selamat Datang di {{ env('APP_NAME') }} — Ekosistem Aplikasi Terpadu untuk Rumah Sakit (SIMRS &amp; Medis), Koperasi Digital, Human Resource (HRIS), serta Akuntansi &amp; Keuangan.
-                    </marquee>
+                    <div class="ticker-viewport">
+                        <div class="ticker-track">
+                            Selamat Datang di {{ env('APP_NAME') }} — Ekosistem Aplikasi Terpadu untuk Rumah Sakit (SIMRS, Farmasi &amp; PACS), Koperasi Digital, Human Resource (HRIS), serta Akuntansi &amp; Keuangan.
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -934,48 +915,47 @@
             <div class="menu-grid-desktop" id="desktopAppGrid">
                 @foreach ($menu as $menus)
                 @php
-                $code = strtolower($menus->menu_super_code . ' ' . $menus->menu_super_name);
+                    $code = strtolower($menus->menu_super_code . ' ' . $menus->menu_super_name);
 
-                // Default: Enterprise Indigo
-                $iconClass = 'fa-layer-group';
-                $iconBg = '#eef2ff';
-                $iconColor = '#4f46e5';
-                $accentHex = '#4f46e5';
+                    $iconClass = 'fa-layer-group';
+                    $iconBg = '#eef2ff';
+                    $iconColor = '#4f46e5';
+                    $accentHex = '#4f46e5';
 
-                if(str_contains($code, 'medic') || str_contains($code, 'health') || str_contains($code, 'rs') || str_contains($code, 'klinik')) {
-                // Rumah Sakit / Medis (Sky Blue)
-                $iconClass = 'fa-hospital-user';
-                $iconBg = '#e0f2fe';
-                $iconColor = '#0284c7';
-                $accentHex = '#0284c7';
-                } elseif(str_contains($code, 'koper') || str_contains($code, 'coop') || str_contains($code, 'simpan')) {
-                // Koperasi Digital (Emerald)
-                $iconClass = 'fa-hand-holding-usd';
-                $iconBg = '#d1fae5';
-                $iconColor = '#059669';
-                $accentHex = '#059669';
-                } elseif(str_contains($code, 'hr') || str_contains($code, 'sdm') || str_contains($code, 'pegawai') || str_contains($code, 'karyawan') || str_contains($code, 'payroll')) {
-                // Human Resource (Violet)
-                $iconClass = 'fa-users-cog';
-                $iconBg = '#ede9fe';
-                $iconColor = '#7c3aed';
-                $accentHex = '#7c3aed';
-                } elseif(str_contains($code, 'account') || str_contains($code, 'keuangan') || str_contains($code, 'akuntan') || str_contains($code, 'finance')) {
-                // Akuntansi & Keuangan (Amber)
-                $iconClass = 'fa-chart-line';
-                $iconBg = '#fef3c7';
-                $iconColor = '#d97706';
-                $accentHex = '#d97706';
-                } elseif(str_contains($code, 'inventar') || str_contains($code, 'stok') || str_contains($code, 'logis') || str_contains($code, 'gudang')) {
-                // Inventaris & Logistik (Teal)
-                $iconClass = 'fa-boxes';
-                $iconBg = '#ccfbf1';
-                $iconColor = '#0d9488';
-                $accentHex = '#0d9488';
-                }
+                    if (str_contains($code, 'farmasi') || str_contains($code, 'apotek') || str_contains($code, 'obat')) {
+                        $iconClass = 'fa-capsules';
+                        $iconBg = '#d1fae5';
+                        $iconColor = '#059669';
+                        $accentHex = '#059669';
+                    } elseif (str_contains($code, 'medic') || str_contains($code, 'health') || str_contains($code, 'rs') || str_contains($code, 'klinik')) {
+                        $iconClass = 'fa-hospital-user';
+                        $iconBg = '#e0f2fe';
+                        $iconColor = '#0284c7';
+                        $accentHex = '#0284c7';
+                    } elseif (str_contains($code, 'koper') || str_contains($code, 'coop') || str_contains($code, 'simpan')) {
+                        $iconClass = 'fa-hand-holding-usd';
+                        $iconBg = '#d1fae5';
+                        $iconColor = '#059669';
+                        $accentHex = '#059669';
+                    } elseif (str_contains($code, 'hr') || str_contains($code, 'sdm') || str_contains($code, 'pegawai') || str_contains($code, 'karyawan') || str_contains($code, 'payroll')) {
+                        $iconClass = 'fa-users-cog';
+                        $iconBg = '#ede9fe';
+                        $iconColor = '#7c3aed';
+                        $accentHex = '#7c3aed';
+                    } elseif (str_contains($code, 'account') || str_contains($code, 'keuangan') || str_contains($code, 'akuntan') || str_contains($code, 'finance')) {
+                        $iconClass = 'fa-chart-line';
+                        $iconBg = '#fef3c7';
+                        $iconColor = '#d97706';
+                        $accentHex = '#d97706';
+                    } elseif (str_contains($code, 'inventar') || str_contains($code, 'stok') || str_contains($code, 'logis') || str_contains($code, 'gudang')) {
+                        $iconClass = 'fa-boxes';
+                        $iconBg = '#ccfbf1';
+                        $iconColor = '#0d9488';
+                        $accentHex = '#0d9488';
+                    }
                 @endphp
 
-                <div class="menu-card-desktop item-card-filter" id="menu" data-code="{{ $menus->menu_super_code }}" style="--card-accent: {{ $accentHex }};">
+                <div class="menu-card-desktop item-card-filter js-launch-menu" data-code="{{ $menus->menu_super_code }}" style="--card-accent: {{ $accentHex }};">
                     <div class="card-content-wrapper">
                         <div class="d-flex align-items-start justify-content-between">
                             <div class="menu-icon-wrapper" style="background-color: {{ $iconBg }}; color: {{ $iconColor }};">
@@ -998,7 +978,7 @@
         </div>
 
         <footer class="desktop-footer text-center fs--2">
-            <p class="mb-0">© <span id="yr-desktop">2026</span> <strong>{{ env('APP_NAME') }}</strong> — Enterprise Management Suite v3.4.0</p>
+            <p class="mb-0">&copy; <span id="yr-desktop">2026</span> <strong>{{ env('APP_NAME') }}</strong> &mdash; Enterprise Management Suite v3.4.0</p>
         </footer>
     </div>
 
@@ -1008,121 +988,72 @@
     <!-- ========================================================= -->
     <div class="d-lg-none">
         <div class="mobile-header-bar d-flex align-items-center justify-content-between">
-            <div class="d-flex align-items-center gap-2 mobile-profile-box">
+            <div class="d-flex align-items-center gap-2">
                 <div class="position-relative flex-shrink-0">
-                    <img src="{{ asset('img/pp.png') }}" width="38" height="38" class="rounded-circle bg-white mobile-profile-avatar" alt="Profile" />
-                    <span class="mobile-online-dot"></span>
+                    <img src="{{ asset('img/pp.png') }}" width="38" height="38" class="rounded-circle bg-white" style="border: 2px solid #4f46e5; object-fit: cover;" alt="Profile" />
+                    <span style="position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; background: #10b981; border: 2px solid #ffffff; border-radius: 50%;"></span>
                 </div>
                 <div class="text-start min-w-0">
-                    <h6 class="mb-0 fw-bold fs--1 text-truncate" style="color: #1e1b4b; letter-spacing: -0.01em;">{{ Auth::user()->fullname }}</h6>
+                    <h6 class="mb-0 fw-bold fs--1 text-truncate">{{ Auth::user()->fullname }}</h6>
                     <span class="modern-badge badge-indigo mt-1" style="font-size: 0.6rem; padding: 1.5px 7px;">
                         <i class="fas fa-shield-alt" style="font-size: 0.55rem;"></i> {{ strtoupper(Auth::user()->access_code) }}
                     </span>
                 </div>
             </div>
 
-            <style>
-                .mobile-profile-box {
-                    position: relative;
-                    padding: 6px 12px 6px 8px;
-                    border-radius: 16px;
-                    background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 242, 255, 0.92) 100%);
-                    border: 1.5px solid transparent;
-                    background-clip: padding-box;
-                    box-shadow:
-                        0 6px 16px -4px rgba(79, 70, 229, 0.14),
-                        inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
-                    width: fit-content;
-                    max-width: 100%;
-                    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-                }
-
-                /* Border gradasi modern indigo ke sky/emerald */
-                .mobile-profile-box::before {
-                    content: "";
-                    position: absolute;
-                    inset: -1.5px;
-                    border-radius: 17.5px;
-                    padding: 1.5px;
-                    background: linear-gradient(135deg, rgba(79, 70, 229, 0.65), rgba(99, 102, 241, 0.25) 50%, rgba(16, 185, 129, 0.55));
-                    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-                    -webkit-mask-composite: xor;
-                    mask-composite: exclude;
-                    pointer-events: none;
-                }
-
-                .mobile-profile-box:active {
-                    transform: scale(0.98);
-                    box-shadow: 0 3px 10px -2px rgba(79, 70, 229, 0.22);
-                }
-
-                .mobile-profile-avatar {
-                    border: 2px solid #ffffff;
-                    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.35), 0 4px 10px rgba(79, 70, 229, 0.18);
-                    object-fit: cover;
-                }
-
-                .mobile-online-dot {
-                    position: absolute;
-                    bottom: 0;
-                    right: 0;
-                    width: 10px;
-                    height: 10px;
-                    background: #10b981;
-                    border: 2px solid #ffffff;
-                    border-radius: 50%;
-                    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-                }
-            </style>
-
-            <!-- Dropdown Action Button Mobile -->
-            <div class="dropdown">
-                <button class="btn btn-mobile-trigger" type="button" id="dropdownMobile" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="fas fa-ellipsis-v"></i>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-mobile-trigger js-toggle-theme" title="Ganti Mode Terang / Gelap" aria-label="Ganti Mode Terang / Gelap">
+                    <i class="fas fa-moon js-theme-icon"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end glass-dropdown-mobile" aria-labelledby="dropdownMobile">
-                    <li>
-                        <button class="dropdown-item mobile-dropdown-item" id="button-menu-utama">
-                            <div class="d-flex align-items-center">
-                                <span class="item-icon-box" style="background: #eef2ff; color: #4f46e5;"><i class="fas fa-home"></i></span>
-                                <span>Halaman Utama</span>
-                            </div>
-                            <i class="fas fa-chevron-right fs--2 opacity-50"></i>
-                        </button>
-                    </li>
-                    <li>
-                        <button class="dropdown-item mobile-dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-keuangan" id="button-proses-transaksi">
-                            <div class="d-flex align-items-center">
-                                <span class="item-icon-box" style="background: #fef3c7; color: #d97706;"><i class="fas fa-key"></i></span>
-                                <span>Ubah Password</span>
-                            </div>
-                            <i class="fas fa-chevron-right fs--2 opacity-50"></i>
-                        </button>
-                    </li>
-                    @if (Auth::user()->access_code == 'master')
-                    <li>
-                        <button class="dropdown-item mobile-dropdown-item" id="button-master-dashboard">
-                            <div class="d-flex align-items-center">
-                                <span class="item-icon-box" style="background: #f3e8ff; color: #7c3aed;"><i class="fas fa-sliders-h"></i></span>
-                                <span>Master Page</span>
-                            </div>
-                            <i class="fas fa-chevron-right fs--2 opacity-50"></i>
-                        </button>
-                    </li>
-                    @endif
-                    <li>
-                        <hr class="dropdown-divider my-1" style="border-color: #e2e8f0;">
-                    </li>
-                    <li>
-                        <button class="dropdown-item mobile-dropdown-item text-danger" id="button-logout">
-                            <div class="d-flex align-items-center">
-                                <span class="item-icon-box" style="background: #ffe4e6; color: #e11d48;"><i class="fas fa-sign-out-alt"></i></span>
-                                <span>Log Out</span>
-                            </div>
-                            <i class="fas fa-chevron-right fs--2 opacity-50"></i>
-                        </button>
-                    </li>
-                </ul>
+
+                <div class="dropdown">
+                    <button class="btn btn-mobile-trigger" type="button" id="dropdownMobile" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end glass-dropdown-mobile" aria-labelledby="dropdownMobile">
+                        <li>
+                            <button type="button" class="dropdown-item mobile-dropdown-item js-btn-home">
+                                <div class="d-flex align-items-center">
+                                    <span class="item-icon-box" style="background: #eef2ff; color: #4f46e5;"><i class="fas fa-home"></i></span>
+                                    <span>Halaman Utama</span>
+                                </div>
+                                <i class="fas fa-chevron-right fs--2 opacity-50"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item mobile-dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-keuangan">
+                                <div class="d-flex align-items-center">
+                                    <span class="item-icon-box" style="background: #fef3c7; color: #d97706;"><i class="fas fa-key"></i></span>
+                                    <span>Ubah Password</span>
+                                </div>
+                                <i class="fas fa-chevron-right fs--2 opacity-50"></i>
+                            </button>
+                        </li>
+                        @if (Auth::user()->access_code == 'master')
+                        <li>
+                            <button type="button" class="dropdown-item mobile-dropdown-item js-btn-master">
+                                <div class="d-flex align-items-center">
+                                    <span class="item-icon-box" style="background: #f3e8ff; color: #7c3aed;"><i class="fas fa-sliders-h"></i></span>
+                                    <span>Master Page</span>
+                                </div>
+                                <i class="fas fa-chevron-right fs--2 opacity-50"></i>
+                            </button>
+                        </li>
+                        @endif
+                        <li>
+                            <hr class="dropdown-divider my-1">
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item mobile-dropdown-item text-danger js-btn-logout">
+                                <div class="d-flex align-items-center">
+                                    <span class="item-icon-box" style="background: #ffe4e6; color: #e11d48;"><i class="fas fa-sign-out-alt"></i></span>
+                                    <span>Log Out</span>
+                                </div>
+                                <i class="fas fa-chevron-right fs--2 opacity-50"></i>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </div>
 
@@ -1134,43 +1065,47 @@
                 </span>
                 <i class="fas fa-layer-group fs-5" style="color: #c7d2fe;"></i>
             </div>
-            <h6 class="fw-bold mb-1" style="font-size: 1.05rem; color: white;">{{ env('APP_NAME') }}</h6>
-            <p class="fs--2 mb-0" style="color: #e0e7ff;">Pilih modul Rumah Sakit, Koperasi, HRIS, atau Akuntansi di bawah untuk mulai bekerja.</p>
+            <h6 class="fw-bold mb-1" style="font-size: 1.05rem; color: #ffffff;">{{ env('APP_NAME') }}</h6>
+            <p class="fs--2 mb-0" style="color: #e0e7ff;">Pilih modul Rumah Sakit, Farmasi, Koperasi, HRIS, atau Akuntansi di bawah untuk mulai bekerja.</p>
         </div>
 
         <!-- Mobile App Grid -->
         <div class="android-app-grid">
             @foreach ($menu as $menus)
             @php
-            $code = strtolower($menus->menu_super_code . ' ' . $menus->menu_super_name);
-            $iconClass = 'fa-layer-group';
-            $iconBg = '#eef2ff';
-            $iconColor = '#4f46e5';
+                $code = strtolower($menus->menu_super_code . ' ' . $menus->menu_super_name);
+                $iconClass = 'fa-layer-group';
+                $iconBg = '#eef2ff';
+                $iconColor = '#4f46e5';
 
-            if(str_contains($code, 'medic') || str_contains($code, 'health') || str_contains($code, 'rs') || str_contains($code, 'klinik')) {
-            $iconClass = 'fa-hospital-user';
-            $iconBg = '#e0f2fe';
-            $iconColor = '#0284c7';
-            } elseif(str_contains($code, 'koper') || str_contains($code, 'coop') || str_contains($code, 'simpan')) {
-            $iconClass = 'fa-hand-holding-usd';
-            $iconBg = '#d1fae5';
-            $iconColor = '#059669';
-            } elseif(str_contains($code, 'hr') || str_contains($code, 'sdm') || str_contains($code, 'pegawai') || str_contains($code, 'karyawan') || str_contains($code, 'payroll')) {
-            $iconClass = 'fa-users-cog';
-            $iconBg = '#ede9fe';
-            $iconColor = '#7c3aed';
-            } elseif(str_contains($code, 'account') || str_contains($code, 'keuangan') || str_contains($code, 'akuntan') || str_contains($code, 'finance')) {
-            $iconClass = 'fa-chart-line';
-            $iconBg = '#fef3c7';
-            $iconColor = '#d97706';
-            } elseif(str_contains($code, 'inventar') || str_contains($code, 'stok') || str_contains($code, 'logis') || str_contains($code, 'gudang')) {
-            $iconClass = 'fa-boxes';
-            $iconBg = '#ccfbf1';
-            $iconColor = '#0d9488';
-            }
+                if (str_contains($code, 'farmasi') || str_contains($code, 'apotek') || str_contains($code, 'obat')) {
+                    $iconClass = 'fa-capsules';
+                    $iconBg = '#d1fae5';
+                    $iconColor = '#059669';
+                } elseif (str_contains($code, 'medic') || str_contains($code, 'health') || str_contains($code, 'rs') || str_contains($code, 'klinik')) {
+                    $iconClass = 'fa-hospital-user';
+                    $iconBg = '#e0f2fe';
+                    $iconColor = '#0284c7';
+                } elseif (str_contains($code, 'koper') || str_contains($code, 'coop') || str_contains($code, 'simpan')) {
+                    $iconClass = 'fa-hand-holding-usd';
+                    $iconBg = '#d1fae5';
+                    $iconColor = '#059669';
+                } elseif (str_contains($code, 'hr') || str_contains($code, 'sdm') || str_contains($code, 'pegawai') || str_contains($code, 'karyawan') || str_contains($code, 'payroll')) {
+                    $iconClass = 'fa-users-cog';
+                    $iconBg = '#ede9fe';
+                    $iconColor = '#7c3aed';
+                } elseif (str_contains($code, 'account') || str_contains($code, 'keuangan') || str_contains($code, 'akuntan') || str_contains($code, 'finance')) {
+                    $iconClass = 'fa-chart-line';
+                    $iconBg = '#fef3c7';
+                    $iconColor = '#d97706';
+                } elseif (str_contains($code, 'inventar') || str_contains($code, 'stok') || str_contains($code, 'logis') || str_contains($code, 'gudang')) {
+                    $iconClass = 'fa-boxes';
+                    $iconBg = '#ccfbf1';
+                    $iconColor = '#0d9488';
+                }
             @endphp
 
-            <div class="app-item-mobile" id="menu" data-code="{{ $menus->menu_super_code }}">
+            <div class="app-item-mobile js-launch-menu" data-code="{{ $menus->menu_super_code }}">
                 <div class="app-icon-wrapper" style="background-color: {{ $iconBg }}; color: {{ $iconColor }};">
                     <i class="fas {{ $iconClass }}"></i>
                 </div>
@@ -1193,7 +1128,7 @@
                 <div class="nav-icon-wrapper nav-icon-info"><i class="fas fa-info-circle"></i></div>
                 <span>Info</span>
             </a>
-            <a class="android-nav-btn" id="button-logout" href="#">
+            <a class="android-nav-btn js-btn-logout" href="#">
                 <div class="nav-icon-wrapper nav-icon-logout"><i class="fas fa-power-off"></i></div>
                 <span class="text-danger">Keluar</span>
             </a>
@@ -1207,18 +1142,18 @@
     <div class="modal fade" id="staticBackdrop" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content modern-modal-content">
-                <div class="modal-header bg-white border-bottom" style="border-color: #e2e8f0 !important;">
+                <div class="modal-header border-bottom">
                     <div class="d-flex align-items-center gap-2">
                         <span class="item-icon-box m-0" style="background: #eef2ff; color: #4f46e5;">
                             <i class="fas fa-info-circle"></i>
                         </span>
-                        <h6 class="modal-title fw-bold text-dark mb-0" id="staticBackdropLabel">Informasi Sistem</h6>
+                        <h6 class="modal-title fw-bold mb-0" id="staticBackdropLabel">Informasi Sistem</h6>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4 bg-white">
-                    <p class="text-slate-600 fs--1 mb-0" style="line-height: 1.6; color: darkblue;">
-                        <strong>{{ env('APP_NAME') }}</strong> — Platform manajemen terpadu untuk pengelolaan operasional Rumah Sakit (SIMRS &amp; PACS), Koperasi Digital, Human Resource (HRIS), serta Akuntansi &amp; Keuangan.
+                <div class="modal-body p-4">
+                    <p class="fs--1 mb-0" style="line-height: 1.6;">
+                        <strong>{{ env('APP_NAME') }}</strong> &mdash; Platform manajemen terpadu untuk pengelolaan operasional Rumah Sakit (SIMRS, Farmasi &amp; PACS), Koperasi Digital, Human Resource (HRIS), serta Akuntansi &amp; Keuangan.
                     </p>
                 </div>
             </div>
@@ -1237,12 +1172,12 @@
                         <div class="reset-icon-badge mx-auto mb-3" style="background: #eef2ff; color: #4f46e5;">
                             <i class="fas fa-envelope-open-text fs-3"></i>
                         </div>
-                        <h5 class="fw-bold text-muted mb-1">Ubah Kata Sandi</h5>
+                        <h5 class="fw-bold mb-1">Ubah Kata Sandi</h5>
                         <p class="text-muted fs--2 mb-0">Masukkan email terdaftar untuk menerima kode verifikasi OTP.</p>
                     </div>
                     <form id="form-request-otp">
                         <div class="mb-3">
-                            <label class="form-label text-dark fw-semibold fs--2">Email Terdaftar</label>
+                            <label class="form-label fw-semibold fs--2">Email Terdaftar</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-at"></i></span>
                                 <input type="email" class="form-control custom-input" id="reset-email" placeholder="nama@perusahaan.com" required>
@@ -1260,12 +1195,12 @@
                         <div class="reset-icon-badge mx-auto mb-2" style="background: #e0f2fe; color: #0284c7;">
                             <i class="fas fa-shield-alt fs-4"></i>
                         </div>
-                        <h5 class="fw-bold text-dark mb-1">Verifikasi OTP</h5>
+                        <h5 class="fw-bold mb-1">Verifikasi OTP</h5>
                         <p class="text-muted fs--2 mb-0">Masukkan 6 digit kode OTP yang dikirim ke email Anda.</p>
                     </div>
                     <form id="form-verify-otp">
                         <div class="mb-3">
-                            <label class="form-label text-dark fw-semibold fs--2 text-center d-block">Kode Verifikasi (OTP)</label>
+                            <label class="form-label fw-semibold fs--2 text-center d-block">Kode Verifikasi (OTP)</label>
                             <div class="d-flex justify-content-center gap-1.5 otp-group mb-2">
                                 <input type="text" maxlength="1" class="form-control otp-input text-center px-1" required>
                                 <input type="text" maxlength="1" class="form-control otp-input text-center px-1" required>
@@ -1290,22 +1225,22 @@
                         <div class="reset-icon-badge mx-auto mb-2" style="background: #d1fae5; color: #059669;">
                             <i class="fas fa-lock fs-4"></i>
                         </div>
-                        <h5 class="fw-bold text-dark mb-1">Kata Sandi Baru</h5>
+                        <h5 class="fw-bold mb-1">Kata Sandi Baru</h5>
                         <p class="text-muted fs--2 mb-0">Buat kata sandi baru yang aman untuk akun Anda.</p>
                     </div>
                     <form id="form-reset-password">
                         <div class="mb-3">
-                            <label class="form-label text-dark fw-semibold fs--2">Kata Sandi Baru</label>
+                            <label class="form-label fw-semibold fs--2">Kata Sandi Baru</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-key"></i></span>
                                 <input type="password" class="form-control custom-input" id="new-password" placeholder="Minimal 6 karakter" minlength="6" required>
-                                <button class="btn bg-light border text-muted btn-toggle-pass" type="button" style="border-color: #cbd5e1 !important; border-radius: 0 10px 10px 0 !important;">
+                                <button class="btn bg-light border text-muted btn-toggle-pass" type="button" style="border-color: var(--brand-slate-200) !important; border-radius: 0 10px 10px 0 !important;">
                                     <i class="fas fa-eye"></i>
                                 </button>
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label text-dark fw-semibold fs--2">Konfirmasi Kata Sandi</label>
+                            <label class="form-label fw-semibold fs--2">Konfirmasi Kata Sandi</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-key"></i></span>
                                 <input type="password" class="form-control custom-input" id="confirm-password" placeholder="Ulangi kata sandi baru" minlength="6" required>
@@ -1332,6 +1267,30 @@
             const yrEl = document.getElementById('yr-desktop');
             if (yrEl) yrEl.textContent = new Date().getFullYear();
 
+            // Sinkronisasi Light / Dark Mode
+            function applyThemeMode(mode) {
+                const isDark = mode === 'dark';
+                document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+                document.documentElement.classList.toggle('dark', isDark);
+                localStorage.setItem('falconTheme', mode);
+
+                document.querySelectorAll('.js-theme-icon').forEach(icon => {
+                    icon.classList.toggle('fa-moon', !isDark);
+                    icon.classList.toggle('fa-sun', isDark);
+                });
+            }
+
+            const savedTheme = localStorage.getItem('falconTheme') || document.documentElement.getAttribute('data-bs-theme') || 'light';
+            applyThemeMode(savedTheme);
+
+            document.querySelectorAll('.js-toggle-theme').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const current = localStorage.getItem('falconTheme') || 'light';
+                    applyThemeMode(current === 'dark' ? 'light' : 'dark');
+                });
+            });
+
+            // Filter pencarian modul desktop
             const searchInput = document.getElementById('desktopSearchApp');
             if (searchInput) {
                 searchInput.addEventListener('input', function() {
@@ -1340,11 +1299,7 @@
                     cards.forEach(card => {
                         const title = card.querySelector('.filter-title').innerText.toLowerCase();
                         const desc = card.querySelector('.filter-desc').innerText.toLowerCase();
-                        if (title.includes(filter) || desc.includes(filter)) {
-                            card.style.display = '';
-                        } else {
-                            card.style.display = 'none';
-                        }
+                        card.style.display = (title.includes(filter) || desc.includes(filter)) ? '' : 'none';
                     });
                 });
             }
@@ -1414,9 +1369,6 @@
                         step3.classList.add("d-none");
                         otpInputs[0].focus();
                     } else {
-                        step1.classList.remove("d-none");
-                        step2.classList.add("d-none");
-                        step3.classList.add("d-none");
                         Swal.fire({
                             icon: 'error',
                             title: 'Email Tidak Ditemukan!',
@@ -1429,15 +1381,11 @@
                     }
                 }).fail(function(xhr) {
                     btn.prop("disabled", false).html('<span>Kirim Kode Verifikasi</span> <i class="fas fa-arrow-right ms-2 fs--2"></i>');
-                    step1.classList.remove("d-none");
-                    step2.classList.add("d-none");
-                    step3.classList.add("d-none");
                     const res = xhr.responseJSON;
-                    const errorMsg = (res && res.message) ? res.message : "Email tidak terdaftar atau terjadi kesalahan server.";
                     Swal.fire({
                         icon: 'error',
                         title: 'Gagal Memeriksa Email',
-                        text: errorMsg,
+                        text: (res && res.message) ? res.message : "Email tidak terdaftar atau terjadi kesalahan server.",
                         confirmButtonColor: '#4f46e5'
                     }).then(() => {
                         emailInput.focus();
@@ -1567,7 +1515,7 @@
             });
         });
 
-        $(document).on("click", "#menu", function(e) {
+        $(document).on("click", ".js-launch-menu", function(e) {
             e.preventDefault();
             var code = $(this).data("code");
             Swal.fire({
@@ -1604,7 +1552,7 @@
             });
         });
 
-        $(document).on("click", "#button-logout", function(e) {
+        $(document).on("click", ".js-btn-logout", function(e) {
             e.preventDefault();
             Swal.fire({
                 title: "Konfirmasi Keluar",
@@ -1622,11 +1570,12 @@
             });
         });
 
-        $(document).on("click", "#button-master-dashboard", function(e) {
+        $(document).on("click", ".js-btn-master", function(e) {
             e.preventDefault();
             window.location.href = "{{ route('master_dashboard') }}";
         });
-        $(document).on("click", "#button-menu-utama", function(e) {
+
+        $(document).on("click", ".js-btn-home", function(e) {
             e.preventDefault();
             window.location.href = "{{ route('/') }}";
         });

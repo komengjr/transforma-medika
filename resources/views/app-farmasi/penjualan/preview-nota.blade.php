@@ -46,7 +46,7 @@
                 </span>
             @endif
 
-            <button type="button" class="btn ent-btn ent-btn-primary btn-sm px-3 py-1.5" onclick="window.print()">
+            <button type="button" class="btn ent-btn ent-btn-primary btn-sm px-3 py-1" onclick="window.print()">
                 <i class="fas fa-print me-1"></i> Cetak Sekarang
             </button>
         </div>
@@ -55,7 +55,7 @@
     <!-- INFO PASIEN & TRANSAKSI -->
     <div class="row g-2 mb-3 small">
         <div class="col-md-6">
-            <div class="p-2.5 rounded-3 h-100" style="border: 1px solid rgba(99, 102, 241, 0.22);">
+            <div class="p-2 rounded-3 h-100" style="border: 1px solid rgba(99, 102, 241, 0.22);">
                 <div class="text-secondary fw-bold text-uppercase" style="font-size: 0.66rem;">Pembeli / Pasien</div>
                 @if ($pasien)
                     <div class="fw-bold mt-1">{{ $pasien->farm_order_data_pasien_name }}</div>
@@ -73,7 +73,7 @@
         </div>
 
         <div class="col-md-6">
-            <div class="p-2.5 rounded-3 h-100" style="border: 1px solid rgba(99, 102, 241, 0.22);">
+            <div class="p-2 rounded-3 h-100" style="border: 1px solid rgba(99, 102, 241, 0.22);">
                 <div class="text-secondary fw-bold text-uppercase" style="font-size: 0.66rem;">Metadata Nota</div>
                 <div class="mt-1">Tanggal: <strong class="font-mono-code">{{ $order->farm_order_data_date ?? $order->created_at }}</strong></div>
                 <div>Jenis: <strong>{{ $order->farm_order_data_type ?? 'FARMASI' }}</strong></div>
@@ -178,7 +178,7 @@
             @endif
             <div class="d-flex justify-content-between align-items-center pt-2 mt-2" style="border-top: 1px solid rgba(255,255,255,0.2);">
                 <span class="fw-bold small text-uppercase">Total Bayar</span>
-                <span class="font-mono-code fw-bold fs-6" style="color: #93c5fd;">@currency($grandTotal)</span>
+                <span class="font-mono-code fw-bold fs-3" style="color: #93c5fd;">@currency($grandTotal)</span>
             </div>
         </div>
     </div>

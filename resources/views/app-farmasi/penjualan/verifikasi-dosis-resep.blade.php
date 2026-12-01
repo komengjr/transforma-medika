@@ -2,17 +2,13 @@
 
 @section('base.css')
 <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.bootstrap5.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.4/css/responsive.bootstrap5.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.4/js/responsive.bootstrap5.css">
 <link href="{{ asset('vendors/choices/choices.min.css') }}" rel="stylesheet" />
 <link href="{{ asset('vendors/flatpickr/flatpickr.min.css') }}" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
-    /* =========================================
-       MODERN ENTERPRISE HEALTHCARE UI STYLES
-       (ADAPTIVE LIGHT & DARK MODE BOOTSTRAP 5)
-       ========================================= */
     :root {
         --ent-indigo: #4f46e5;
         --ent-indigo-dark: #4338ca;
@@ -44,7 +40,7 @@
         overflow: visible !important;
     }
 
-    .ent-card > .card-header {
+    .ent-card>.card-header {
         background-color: transparent !important;
         border-bottom: 1px solid var(--ent-grid-border) !important;
     }
@@ -288,13 +284,12 @@
         letter-spacing: 0.03em;
     }
 
-    .modal-ent-content {
-        border: 1px solid var(--ent-grid-border) !important;
-        border-radius: 18px !important;
-        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35) !important;
-        background-color: var(--ent-dropdown-bg);
-        color: var(--bs-body-color);
-        overflow: hidden;
+    .racikan-komposisi-box {
+        background: rgba(14, 165, 233, 0.07);
+        border-left: 3px solid #0284c7;
+        border-radius: 8px;
+        padding: 6px 10px;
+        margin-top: 6px;
     }
 
     .font-mono-code {
@@ -323,7 +318,7 @@
                                 <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 600;">{{ Env('APP_LABEL') }} Management System</span>
                             </div>
                             <h4 class="fw-bold mb-0" style="letter-spacing: -0.02em; color: #ffffff;">
-                                Verifikasi <span class="fw-normal" style="color: #cbd5e1;">Dosis Resep</span>
+                                Verifikasi <span class="fw-normal" style="color: #cbd5e1;">Dosis Resep &amp; Racikan</span>
                             </h4>
                         </div>
                     </div>
@@ -361,10 +356,10 @@
                     <select name="no_resep" id="selectNoResep" class="form-select ent-input js-choice-resep">
                         <option value="">Pilih Nomor Resep / Order</option>
                         @foreach ($daftarResep ?? [] as $rowResep)
-                            <option value="{{ $rowResep->farm_order_data_code }}"
-                                {{ ($selectedCode ?? '') == $rowResep->farm_order_data_code ? 'selected' : '' }}>
-                                {{ $rowResep->farm_order_data_code }} ({{ $rowResep->farm_order_data_type ?? 'RESEP' }})
-                            </option>
+                        <option value="{{ $rowResep->farm_order_data_code }}"
+                            {{ ($selectedCode ?? '') == $rowResep->farm_order_data_code ? 'selected' : '' }}>
+                            {{ $rowResep->farm_order_data_code }} ({{ $rowResep->farm_order_data_type ?? 'RESEP' }})
+                        </option>
                         @endforeach
                     </select>
                 </div>
@@ -402,7 +397,7 @@
                 <div class="form-floating-custom">
                     <label for="infoNamaPasien">Nama Pasien</label>
                     <input type="text" id="infoNamaPasien" class="form-control ent-input"
-                        value="{{ $resepInfo->farm_order_data_pasien ?? ($resepInfo->nama_pasien ?? 'Pasien Umum') }}" readonly>
+                        value="{{ $pasienInfo->farm_order_data_pasien_name ?? ($resepInfo->farm_order_data_pasien ?? 'Pasien Umum') }}" readonly>
                 </div>
             </div>
 
@@ -410,7 +405,7 @@
                 <div class="form-floating-custom">
                     <label for="infoNamaDokter">Nama Dokter</label>
                     <input type="text" id="infoNamaDokter" class="form-control ent-input"
-                        value="{{ $resepInfo->farm_order_data_dokter ?? ($resepInfo->nama_dokter ?? '-') }}" readonly>
+                        value="{{ $pasienInfo->farm_order_data_dokter ?? ($resepInfo->farm_order_data_dokter ?? '-') }}" readonly>
                 </div>
             </div>
 
@@ -433,7 +428,7 @@
     </div>
 </div>
 
-<!-- VERIFIKASI DOSIS -->
+<!-- VERIFIKASI DOSIS OBAT & RACIKAN -->
 <form id="formVerifikasiDosis" method="POST">
     @csrf
     <input type="hidden" name="order_code" value="{{ $selectedCode ?? '' }}">
@@ -442,10 +437,10 @@
         <div class="card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between">
             <div class="d-flex align-items-center gap-2">
                 <i class="fas fa-pills text-primary"></i>
-                <h6 class="fw-bold mb-0">Pemeriksaan Obat &amp; Dosis</h6>
+                <h6 class="fw-bold mb-0">Pemeriksaan Obat, Racikan &amp; Dosis</h6>
             </div>
             <span class="badge bg-primary bg-opacity-10 text-primary font-mono-code">
-                {{ count($itemsResep ?? []) }} Item Obat
+                {{ count($itemsResep ?? []) }} Item Resep
             </span>
         </div>
 
@@ -455,7 +450,7 @@
                     <thead>
                         <tr>
                             <th style="width: 55px;">No</th>
-                            <th class="text-start">Nama Obat</th>
+                            <th class="text-start">Nama Obat / Racikan &amp; Komposisi</th>
                             <th style="width: 150px;">Dosis Diberikan</th>
                             <th style="width: 140px;">Dosis Dianjurkan</th>
                             <th style="width: 140px;">Hasil Verifikasi</th>
@@ -464,52 +459,90 @@
                     </thead>
                     <tbody>
                         @forelse ($itemsResep ?? [] as $index => $item)
-                            @php
-                                $dosisAnjuran = $item->farm_data_obat_dosis ?? ($item->dosis_anjuran ?? '3x1');
-                                $dosisBerikan = $item->farm_order_data_list_dosis ?? $dosisAnjuran;
-                                $isSesuai = trim(strtolower((string) $dosisBerikan)) === trim(strtolower((string) $dosisAnjuran));
-                            @endphp
-                            <tr>
-                                <td class="font-mono-code fw-bold">{{ $index + 1 }}</td>
-                                <td class="text-start">
-                                    <div class="fw-bold">{{ $item->farm_data_obat_name ?? $item->farm_data_obat_code }}</div>
-                                    <div class="small text-muted font-mono-code" style="font-size: 0.72rem;">
-                                        {{ $item->farm_data_obat_code }} &bull; Qty: {{ $item->farm_order_data_list_qty ?? 1 }}
-                                    </div>
-                                    <input type="hidden" name="items[{{ $index }}][obat_code]" value="{{ $item->farm_data_obat_code }}">
-                                </td>
-                                <td>
-                                    <input type="text" name="items[{{ $index }}][dosis_diberikan]"
-                                        class="form-control ent-input font-mono-code text-center input-dosis-diberikan"
-                                        data-anjuran="{{ $dosisAnjuran }}"
-                                        value="{{ $dosisBerikan }}">
-                                </td>
-                                <td class="font-mono-code fw-semibold text-anjuran">
-                                    {{ $dosisAnjuran }}
-                                </td>
-                                <td>
-                                    @if ($isSesuai)
-                                        <span class="ent-badge bg-success bg-opacity-15 text-success badge-status-dosis">
-                                            <i class="fas fa-check-circle me-1"></i> Aman
-                                        </span>
-                                    @else
-                                        <span class="ent-badge bg-warning bg-opacity-20 text-warning badge-status-dosis">
-                                            <i class="fas fa-exclamation-triangle me-1"></i> Perlu Revisi
-                                        </span>
+                        @php
+                        $isRacikan = strtoupper((string) ($item->tipe_item ?? 'NON_RACIK')) === 'RACIKAN';
+                        $bahanList = isset($racikanDetails)
+                        ? $racikanDetails->get($item->farm_order_data_list_code, collect())
+                        : collect();
+
+                        $dosisAnjuran = $item->farm_order_data_list_aturan ?? '3x1';
+                        $dosisBerikan = $item->farm_order_data_list_dosis
+                        ?? ($item->farm_order_data_list_aturan ?? $dosisAnjuran);
+                        $isSesuai = trim(strtolower((string) $dosisBerikan)) === trim(strtolower((string) $dosisAnjuran));
+                        @endphp
+                        <tr>
+                            <td class="font-mono-code fw-bold">{{ $index + 1 }}</td>
+                            <td class="text-start">
+                                <div class="fw-bold">
+                                    {{ $item->nama_item_tampil ?? ($item->farm_data_obat_name ?? $item->farm_data_obat_code) }}
+                                    @if ($isRacikan)
+                                    <span class="badge bg-info text-dark ms-1">RACIKAN</span>
                                     @endif
-                                </td>
-                                <td>
-                                    <input type="text" name="items[{{ $index }}][catatan_apoteker]"
-                                        class="form-control ent-input"
-                                        placeholder="Catatan telaah apoteker...">
-                                </td>
-                            </tr>
+                                </div>
+                                <div class="small text-muted font-mono-code" style="font-size: 0.72rem;">
+                                    Kode: {{ $item->farm_order_data_list_code ?? ($item->farm_data_obat_code ?? '-') }}
+                                    &bull; Qty: {{ $item->farm_order_data_list_qty ?? 1 }}
+                                    @if ($isRacikan && (float) ($item->biaya_jasa ?? 0) > 0)
+                                    &bull; Jasa Racik: @currency($item->biaya_jasa)
+                                    @endif
+                                </div>
+
+                                @if ($isRacikan && $bahanList->count() > 0)
+                                <div class="racikan-komposisi-box">
+                                    <div class="fw-bold text-info mb-1" style="font-size: 0.7rem;">
+                                        <i class="fas fa-mortar-pestle me-1"></i> Komposisi Racikan Tersimpan ({{ $bahanList->count() }} Bahan):
+                                    </div>
+                                    <ul class="list-unstyled mb-0">
+                                        @foreach ($bahanList as $b)
+                                        <li class="small font-mono-code text-secondary">
+                                            &bull; <strong>{{ $b->nama_bahan }}</strong>
+                                            ({{ $b->farm_data_obat_code }}) &mdash;
+                                            Qty: <strong>{{ $b->qty_total }}</strong>
+                                            @if (!empty($b->dosis_bahan))
+                                            <span class="text-primary">[Anjuran: {{ $b->dosis_bahan }}]</span>
+                                            @endif
+                                        </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                                @endif
+
+                                <input type="hidden" name="items[{{ $index }}][list_code]" value="{{ $item->farm_order_data_list_code ?? '' }}">
+                                <input type="hidden" name="items[{{ $index }}][obat_code]" value="{{ $item->farm_data_obat_code ?? '' }}">
+                                <input type="hidden" name="items[{{ $index }}][tipe_item]" value="{{ $item->tipe_item ?? 'NON_RACIK' }}">
+                            </td>
+                            <td>
+                                <input type="text" name="items[{{ $index }}][dosis_diberikan]"
+                                    class="form-control ent-input font-mono-code text-center input-dosis-diberikan"
+                                    data-anjuran="{{ $dosisAnjuran }}"
+                                    value="{{ $dosisBerikan }}">
+                            </td>
+                            <td class="font-mono-code fw-semibold text-anjuran">
+                                {{ $dosisAnjuran }}
+                            </td>
+                            <td>
+                                @if ($isSesuai)
+                                <span class="ent-badge bg-success bg-opacity-15 text-success badge-status-dosis">
+                                    <i class="fas fa-check-circle me-1"></i> Aman
+                                </span>
+                                @else
+                                <span class="ent-badge bg-warning bg-opacity-20 text-warning badge-status-dosis">
+                                    <i class="fas fa-exclamation-triangle me-1"></i> Perlu Revisi
+                                </span>
+                                @endif
+                            </td>
+                            <td>
+                                <input type="text" name="items[{{ $index }}][catatan_apoteker]"
+                                    class="form-control ent-input"
+                                    placeholder="Catatan telaah apoteker...">
+                            </td>
+                        </tr>
                         @empty
-                            <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">
-                                    Belum ada data obat pada nomor resep ini.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                Belum ada data obat atau racikan pada nomor resep ini.
+                            </td>
+                        </tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -531,7 +564,7 @@
                         <label for="catatanTambahanApoteker">Catatan Tambahan Apoteker</label>
                         <textarea id="catatanTambahanApoteker" name="catatan_kesimpulan"
                             class="form-control ent-input" rows="3"
-                            placeholder="Tuliskan catatan telaah resep, interaksi obat, atau aturan pakai..."></textarea>
+                            placeholder="Tuliskan catatan telaah resep, komposisi racikan, interaksi obat, atau aturan pakai..."></textarea>
                     </div>
                 </div>
 
@@ -567,7 +600,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
         const resepSelectEl = document.getElementById('selectNoResep');
         if (resepSelectEl && typeof Choices !== 'undefined') {
             new Choices(resepSelectEl, {
@@ -578,18 +611,17 @@
                 noChoicesText: 'Tidak ada data resep'
             });
 
-            resepSelectEl.addEventListener('showDropdown', function () {
+            resepSelectEl.addEventListener('showDropdown', function() {
                 $(this).closest('.form-floating-custom').addClass('is-open');
             });
 
-            resepSelectEl.addEventListener('hideDropdown', function () {
+            resepSelectEl.addEventListener('hideDropdown', function() {
                 $(this).closest('.form-floating-custom').removeClass('is-open');
             });
         }
     });
 
-    // Evaluasi otomatis status dosis saat dosis yang diberikan diubah
-    $(document).on('input', '.input-dosis-diberikan', function () {
+    $(document).on('input', '.input-dosis-diberikan', function() {
         const diberikan = $(this).val().trim().toLowerCase();
         const anjuran = ($(this).data('anjuran') || '').toString().trim().toLowerCase();
         const badge = $(this).closest('tr').find('.badge-status-dosis');
@@ -607,12 +639,12 @@
         }
     });
 
-    $('#formVerifikasiDosis').on('submit', function (e) {
+    $('#formVerifikasiDosis').on('submit', function(e) {
         e.preventDefault();
         Swal.fire({
             icon: 'success',
             title: 'Verifikasi Dosis Siap',
-            text: 'Data pemeriksaan dosis resep telah divalidasi di antarmuka.'
+            text: 'Data pemeriksaan dosis resep & racikan telah divalidasi di antarmuka.'
         });
     });
 </script>

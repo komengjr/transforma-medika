@@ -62,7 +62,79 @@ class dashboardController extends Controller
         } elseif ($id == 'brodcast') {
             return view('app-brodcast.dashboard', ['akses' => $id, 'code' => $id]);
         } elseif ($id == 'farmasi') {
-            return view('app-farmasi.dashboard', ['akses' => $id, 'code' => $id]);
+            $today = now()->toDateString();
+
+            $transaksiHariIni = DB::table('farm_order_data')
+                ->whereDate('farm_order_data_date', $today)
+                ->count();
+
+            $omzetHariIni = (float) DB::table('farm_order_data_list as l')
+                ->join('farm_order_data as o', 'o.farm_order_data_code', '=', 'l.farm_order_data_code')
+                ->whereDate('o.farm_order_data_date', $today)
+                ->sum(DB::raw('(COALESCE(l.farm_order_data_list_price, 0) * COALESCE(l.farm_order_data_list_qty, 0)) + COALESCE(l.farm_order_data_list_jasa, 0)'));
+
+            $belumPostJurnal = DB::table('farm_order_data as o')
+                ->leftJoin('farm_jurnal_umum as j', function ($join) {
+                    $join->on('j.farm_jurnal_ref_code', '=', 'o.farm_order_data_code')
+                        ->where('j.farm_jurnal_tipe', '=', 'PENJUALAN')
+                        ->where('j.farm_jurnal_status', '!=', 'VOID');
+                })
+                ->whereNull('j.id_jurnal')
+                ->count();
+
+            $stokAlertList = DB::table('farm_data_obat as o')
+                ->leftJoin('farm_gudang_stok as st', function ($join) {
+                    $join->on('st.farm_data_obat_code', '=', 'o.farm_data_obat_code')
+                        ->where('st.farm_gudang_code', '=', 'GDG-UTAMA');
+                })
+                ->select('o.farm_data_obat_code', 'o.farm_data_obat_name', DB::raw('COALESCE(SUM(st.farm_stok_qty), 0) as stok_katalog'))
+                ->groupBy('o.farm_data_obat_code', 'o.farm_data_obat_name')
+                ->havingRaw('COALESCE(SUM(st.farm_stok_qty), 0) <= 10')
+                ->orderBy('stok_katalog')
+                ->limit(6)
+                ->get();
+
+            $recentOrders = DB::table('farm_order_data as o')
+                ->orderByDesc('o.farm_order_data_date')
+                ->orderByDesc('o.created_at')
+                ->limit(5)
+                ->get()
+                ->map(function ($ord) {
+                    $ord->total_nominal = (float) DB::table('farm_order_data_list')
+                        ->where('farm_order_data_code', $ord->farm_order_data_code)
+                        ->sum(DB::raw('(COALESCE(farm_order_data_list_price, 0) * COALESCE(farm_order_data_list_qty, 0)) + COALESCE(farm_order_data_list_jasa, 0)'));
+
+                    $ord->is_posted_jurnal = DB::table('farm_jurnal_umum')
+                        ->where('farm_jurnal_ref_code', $ord->farm_order_data_code)
+                        ->where('farm_jurnal_tipe', 'PENJUALAN')
+                        ->where('farm_jurnal_status', '!=', 'VOID')
+                        ->exists();
+
+                    return $ord;
+                });
+
+            $chartLabels = [];
+            $chartValues = [];
+            for ($i = 6; $i >= 0; $i--) {
+                $dt = now()->subDays($i);
+                $chartLabels[] = $dt->format('d M');
+                $chartValues[] = (float) DB::table('farm_order_data_list as l')
+                    ->join('farm_order_data as o', 'o.farm_order_data_code', '=', 'l.farm_order_data_code')
+                    ->whereDate('o.farm_order_data_date', $dt->toDateString())
+                    ->sum(DB::raw('(COALESCE(l.farm_order_data_list_price, 0) * COALESCE(l.farm_order_data_list_qty, 0)) + COALESCE(l.farm_order_data_list_jasa, 0)'));
+            }
+            return view('app-farmasi.dashboard', [
+                'akses'            => $id,
+                'code'             => $id,
+                'omzetHariIni'     => $omzetHariIni,
+                'transaksiHariIni' => $transaksiHariIni,
+                'itemStokMenipis'  => $stokAlertList->count(),
+                'belumPostJurnal'  => $belumPostJurnal,
+                'recentOrders'     => $recentOrders,
+                'stokAlertList'    => $stokAlertList,
+                'chartLabels'      => $chartLabels,
+                'chartValues'      => $chartValues,
+            ]);
         } elseif ($id == 'movie') {
             return view('app-movie.dashboard', ['akses' => $id, 'code' => $id]);
         } elseif ($id == 'news') {

@@ -931,18 +931,44 @@ class FarmasiController extends Controller
                 ->where('farm_order_data_code', $selectedCode)
                 ->first();
 
+            $pasienInfo = DB::table('farm_order_data_pasien')
+                ->where('farm_order_data_code', $selectedCode)
+                ->first();
+
             $itemsResep = DB::table('farm_order_data_list')
                 ->leftJoin('farm_data_obat', 'farm_data_obat.farm_data_obat_code', '=', 'farm_order_data_list.farm_data_obat_code')
                 ->where('farm_order_data_list.farm_order_data_code', $selectedCode)
+                ->select(
+                    'farm_order_data_list.*',
+                    'farm_data_obat.farm_data_obat_name',
+                    DB::raw('COALESCE(farm_order_data_list.farm_order_data_list_name, farm_data_obat.farm_data_obat_name, farm_order_data_list.farm_data_obat_code, "Item Racikan") as nama_item_tampil'),
+                    DB::raw('COALESCE(farm_order_data_list.farm_order_data_list_type, "NON_RACIK") as tipe_item'),
+                    DB::raw('COALESCE(farm_order_data_list.farm_order_data_list_jasa, 0) as biaya_jasa')
+                )
                 ->get();
 
+            $racikanDetails = collect();
+            if (\Illuminate\Support\Facades\Schema::hasTable('farm_order_data_racikan_detail')) {
+                $racikanDetails = DB::table('farm_order_data_racikan_detail')
+                    ->leftJoin('farm_data_obat', 'farm_data_obat.farm_data_obat_code', '=', 'farm_order_data_racikan_detail.farm_data_obat_code')
+                    ->where('farm_order_data_racikan_detail.farm_order_data_code', $selectedCode)
+                    ->select(
+                        'farm_order_data_racikan_detail.*',
+                        DB::raw('COALESCE(farm_data_obat.farm_data_obat_name, farm_order_data_racikan_detail.farm_data_obat_code) as nama_bahan')
+                    )
+                    ->get()
+                    ->groupBy('farm_order_data_list_code');
+            }
+
             return view('app-farmasi.penjualan.verifikasi-dosis-resep', [
-                'akses' => $akses,
-                'code' => $id,
-                'selectedCode' => $selectedCode,
-                'daftarResep' => $daftarResep,
-                'resepInfo' => $resepInfo,
-                'itemsResep' => $itemsResep,
+                'akses'          => $akses,
+                'code'           => $id,
+                'selectedCode'   => $selectedCode,
+                'daftarResep'    => $daftarResep,
+                'resepInfo'      => $resepInfo,
+                'pasienInfo'     => $pasienInfo,
+                'itemsResep'     => $itemsResep,
+                'racikanDetails' => $racikanDetails,
             ]);
         }
 

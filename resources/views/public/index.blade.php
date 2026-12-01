@@ -564,7 +564,7 @@
                             </div>
                             <div class="absolute -bottom-6 -right-4 sm:-right-6 bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800">
                                 <div class="flex items-center gap-4">
-                                    <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-display font-extrabold text-lg">100%</div>
+                                    <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-display font-extrabold text-sm">100%</div>
                                     <div>
                                         <p class="font-display font-bold text-sm text-slate-900 dark:text-white">Arsitektur Modular</p>
                                         <p class="text-xs text-slate-500 dark:text-slate-400">Terintegrasi antar-divisi</p>
