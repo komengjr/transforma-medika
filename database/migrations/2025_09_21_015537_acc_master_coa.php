@@ -22,6 +22,18 @@ class AccMasterCoa extends Migration
             $table->string('acc_master_coa_status');
             $table->timestamps();
         });
+        Schema::create('acc_master_coa_data', function (Blueprint $table) {
+            $table->id('id_acc_master_coa_data');
+            $table->string('acc_coa_data_code')->unique();
+            $table->string('acc_master_coa_code');
+            $table->string('acc_coa_data_no');
+            $table->string('acc_coa_data_name');
+            $table->string('acc_coa_data_type');
+            $table->string('acc_coa_data_level');
+            $table->string('acc_coa_data_opt');
+            $table->string('acc_coa_data_status');
+            $table->timestamps();
+        });
     }
 
     /**
@@ -32,5 +44,6 @@ class AccMasterCoa extends Migration
     public function down()
     {
         Schema::dropIfExists('acc_master_coa');
+        Schema::dropIfExists('acc_master_coa_data');
     }
 }

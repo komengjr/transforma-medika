@@ -1,87 +1,313 @@
-<div class="card retro-card border-0 mb-0" style="box-shadow: none !important;">
-    <!-- Header Banner Panel Kanan -->
-    <div class="card-header py-3 px-4" style="background-color: var(--retro-green); border-bottom: 3px solid var(--retro-dark);">
-        <h5 class="mb-1 text-dark fw-bolder" id="staticBackdropLabel">
-            <i class="fas fa-capsules me-2"></i> Form Add Master Obat
-        </h5>
-        <p class="fs--2 mb-0 text-dark fw-bold opacity-75">Support by {{ Env('APP_LABEL') }}</p>
+<style>
+    .ent-modal-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+        border-bottom: 1px solid rgba(99, 102, 241, 0.35);
+        color: #ffffff;
+    }
+
+    .ent-form-label {
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--bs-secondary-color, #64748b);
+        margin-bottom: 5px;
+    }
+
+    .ent-input-group-text {
+        background-color: rgba(79, 70, 229, 0.07) !important;
+        border: 1px solid rgba(99, 102, 241, 0.28) !important;
+        border-right: none !important;
+        border-radius: 10px 0 0 10px !important;
+        color: #4f46e5 !important;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    [data-bs-theme="dark"] .ent-input-group-text,
+    .dark .ent-input-group-text {
+        background-color: rgba(129, 140, 248, 0.12) !important;
+        border-color: rgba(129, 140, 248, 0.32) !important;
+        color: #a5b4fc !important;
+    }
+
+    .ent-form-control,
+    .ent-form-select {
+        border: 1px solid rgba(99, 102, 241, 0.28) !important;
+        border-left: none !important;
+        border-radius: 0 10px 10px 0 !important;
+        font-weight: 600 !important;
+        font-size: 0.82rem !important;
+        min-height: 40px;
+        background-color: var(--bs-body-bg) !important;
+        color: var(--bs-body-color) !important;
+    }
+
+    .ent-form-control:focus,
+    .ent-form-select:focus {
+        border-color: #4f46e5 !important;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+    }
+
+    .ent-form-textarea {
+        border: 1px solid rgba(99, 102, 241, 0.28) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        font-size: 0.82rem !important;
+        background-color: var(--bs-body-bg) !important;
+        color: var(--bs-body-color) !important;
+    }
+
+    .ent-form-textarea:focus {
+        border-color: #4f46e5 !important;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+    }
+
+    .ent-img-dropzone {
+        border: 1px dashed rgba(99, 102, 241, 0.38);
+        border-radius: 12px;
+        background-color: rgba(79, 70, 229, 0.04);
+        padding: 12px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .ent-img-preview-box {
+        width: 100%;
+        height: 145px;
+        border-radius: 10px;
+        border: 1px solid rgba(99, 102, 241, 0.24);
+        background-color: var(--bs-body-bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .ent-btn-save {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        border: none;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        border-radius: 10px;
+        font-size: 0.8rem;
+        transition: all 0.18s ease;
+    }
+
+    .ent-btn-save:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(5, 150, 105, 0.3);
+    }
+
+    .ent-form-footer {
+        background-color: rgba(79, 70, 229, 0.04);
+        border-top: 1px solid rgba(99, 102, 241, 0.22);
+    }
+</style>
+
+@php
+    $jenis = DB::table('farm_data_jenis')->get();
+    $satuan = DB::table('farm_data_satuan')->get();
+    $existingCategories = DB::table('farm_data_obat')
+        ->whereNotNull('farm_data_obat_cat')
+        ->where('farm_data_obat_cat', '!=', '')
+        ->distinct()
+        ->orderBy('farm_data_obat_cat')
+        ->pluck('farm_data_obat_cat');
+@endphp
+
+<div class="card border-0 mb-0 bg-transparent">
+    <!-- Header Banner Form -->
+    <div class="card-header ent-modal-banner py-3 px-4">
+        <div class="d-flex align-items-center justify-content-between pe-4">
+            <div>
+                <span class="badge bg-primary text-white text-uppercase mb-1" style="font-size: 0.65rem; letter-spacing: 0.04em;">
+                    <i class="fas fa-capsules me-1"></i> Master Farmasi
+                </span>
+                <h5 class="mb-0 text-white fw-bold" id="staticBackdropLabel">
+                    Form Add Master Obat
+                </h5>
+                <small style="color: #cbd5e1; font-size: 0.72rem;">Support by {{ env('APP_LABEL') }}</small>
+            </div>
+
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" name="is_active" id="is_active_obat" value="1" checked>
+                <label class="form-check-label text-white fw-semibold" for="is_active_obat" style="font-size: 0.78rem;">
+                    Status Aktif
+                </label>
+            </div>
+        </div>
     </div>
 
-    @php
-    $jenis = DB::table('farm_data_jenis')->get();$satuan = DB::table('farm_data_satuan')->get();
-    @endphp
-
     <!-- Body Panel Form -->
-    <div class="card-body p-4 bg-white">
-        <form class="row g-3" id="form-input-obat">
+    <div class="card-body p-4" style="max-height: 76vh; overflow-y: auto;">
+        <form class="row g-3" id="form-input-obat" enctype="multipart/form-data">
             @csrf
 
-            <div class="col-md-7">
-                <label class="form-label fw-bold text-dark fs--1">Nama Obat</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-light border-dark border-2 rounded-start" style="border-right: none !important;"><i class="fas fa-pills text-dark"></i></span>
-                    <input type="text" name="name" class="form-control retro-input border-start-0" placeholder="Masukkan nama obat...">
-                </div>
-            </div>
-
-            <div class="col-md-5">
-                <label class="form-label fw-bold text-dark fs--1">Kategori Obat</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-light border-dark border-2 rounded-start" style="border-right: none !important;"><i class="fas fa-tags text-dark"></i></span>
-                    <select name="kategori" class="form-select retro-input border-start-0">
-                        <option value="">-- Pilih Kategori --</option>
-                        <option value="tablet">Tablet / Kaplet / Kapsul</option>
-                        <option value="sirup">Sirup / Suspensi</option>
-                        <option value="Injeksi">Injeksi</option>
-                        <option value="salep">Salep / Krim / Gel</option>
-                        <option value="tetes">Tetes (mata, telinga, hidung)</option>
-                        <option value="Suppositoria">Suppositoria</option>
-                    </select>
-                </div>
-            </div>
-
+            <!-- Kolom Kiri: Foto Kemasan Obat -->
             <div class="col-md-4">
-                <label class="form-label fw-bold text-dark fs--1">Satuan Obat</label>
+                <div class="ent-img-dropzone">
+                    <div>
+                        <label class="form-label ent-form-label d-block">Gambar / Kemasan Obat</label>
+                        <div class="ent-img-preview-box mb-2">
+                            <img id="preview-gambar-obat" src="" alt="Preview Obat" style="display: none; width: 100%; height: 100%; object-fit: cover;">
+                            <div id="placeholder-gambar-obat" class="text-center text-primary">
+                                <i class="fas fa-capsules fa-2x mb-1 opacity-75"></i>
+                                <div style="font-size: 0.7rem; font-weight: 600;">Belum ada foto</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <input type="file" name="gambar" id="input-gambar-obat" class="form-control form-control-sm" accept="image/png,image/jpeg,image/jpg,image/webp">
+                        <small class="text-secondary d-block mt-1" style="font-size: 0.67rem;">
+                            Opsional · JPG, PNG, WEBP (Maks. 2MB)
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Identitas Utama Obat -->
+            <div class="col-md-8">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label ent-form-label">Nama Obat <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text ent-input-group-text"><i class="fas fa-pills"></i></span>
+                            <input type="text" name="name" class="form-control ent-form-control" placeholder="Contoh: Paracetamol 500 mg Tablet..." required>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label ent-form-label">Zat Aktif / Generik</label>
+                        <div class="input-group">
+                            <span class="input-group-text ent-input-group-text"><i class="fas fa-flask"></i></span>
+                            <input type="text" name="generik" class="form-control ent-form-control" placeholder="Contoh: Paracetamol">
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label ent-form-label">Kategori Obat <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text ent-input-group-text"><i class="fas fa-tags"></i></span>
+                            <input type="text" name="kategori" list="datalist-kategori-obat" class="form-control ent-form-control" placeholder="Ketik / pilih kategori..." required>
+                            <datalist id="datalist-kategori-obat">
+                                @foreach ($existingCategories as $cat)
+                                    <option value="{{ $cat }}">
+                                @endforeach
+                                <option value="Analgesik & Antipiretik">
+                                <option value="Analgesik & Antiinflamasi">
+                                <option value="Antibiotik">
+                                <option value="Antihistamin & Alergi">
+                                <option value="Antihipertensi">
+                                <option value="Antidiabetes">
+                                <option value="Antihiperlipidemia">
+                                <option value="Saluran Cerna">
+                                <option value="Mukolitik & Ekspektoran">
+                                <option value="Kortikosteroid">
+                                <option value="Vitamin & Suplemen">
+                                <option value="Obat Mata">
+                                <option value="Antiseptik & Luka">
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label ent-form-label">Golongan Obat</label>
+                        <div class="input-group">
+                            <span class="input-group-text ent-input-group-text"><i class="fas fa-shield-alt"></i></span>
+                            <select name="golongan" class="form-select ent-form-select">
+                                <option value="">-- Pilih Golongan --</option>
+                                <option value="Obat Bebas">Obat Bebas</option>
+                                <option value="Obat Bebas Terbatas">Obat Bebas Terbatas</option>
+                                <option value="Obat Keras">Obat Keras</option>
+                                <option value="Psikotropika">Psikotropika</option>
+                                <option value="Narkotika">Narkotika</option>
+                                <option value="Fitofarmaka / Herbal">Fitofarmaka / Herbal</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label ent-form-label">Pabrik / Produsen</label>
+                        <div class="input-group">
+                            <span class="input-group-text ent-input-group-text"><i class="fas fa-industry"></i></span>
+                            <input type="text" name="pabrik" class="form-control ent-form-control" placeholder="Contoh: Kimia Farma / Sanbe Farma">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Baris Bawah: Satuan, Jenis, Stok Minimum -->
+            <div class="col-md-4">
+                <label class="form-label ent-form-label">Satuan Obat <span class="text-danger">*</span></label>
                 <div class="input-group">
-                    <span class="input-group-text bg-light border-dark border-2 rounded-start" style="border-right: none !important;"><i class="fas fa-balance-scale text-dark"></i></span>
-                    <select name="satuan" class="form-select retro-input border-start-0">
+                    <span class="input-group-text ent-input-group-text"><i class="fas fa-balance-scale"></i></span>
+                    <select name="satuan" class="form-select ent-form-select" required>
                         <option value="">Pilih Satuan</option>
-                        @foreach ($satuan as$sa)
-                        <option value="{{ $sa->farm_data_satuan_code }}">{{ $sa->farm_data_satuan_name }}</option>
+                        @foreach ($satuan as $sa)
+                            <option value="{{ $sa->farm_data_satuan_code }}">{{ $sa->farm_data_satuan_name }}</option>
                         @endforeach
                     </select>
                 </div>
             </div>
 
             <div class="col-md-4">
-                <label class="form-label fw-bold text-dark fs--1">Jenis Obat</label>
+                <label class="form-label ent-form-label">Jenis / Bentuk Sediaan <span class="text-danger">*</span></label>
                 <div class="input-group">
-                    <span class="input-group-text bg-light border-dark border-2 rounded-start" style="border-right: none !important;"><i class="fas fa-notes-medical text-dark"></i></span>
-                    <select name="jenis" class="form-select retro-input border-start-0">
+                    <span class="input-group-text ent-input-group-text"><i class="fas fa-notes-medical"></i></span>
+                    <select name="jenis" class="form-select ent-form-select" required>
                         <option value="">Pilih Jenis</option>
-                        @foreach ($jenis as$je)
-                        <option value="{{ $je->farm_data_jenis_code }}">{{ $je->farm_data_jenis_name }}</option>
+                        @foreach ($jenis as $je)
+                            <option value="{{ $je->farm_data_jenis_code }}">{{ $je->farm_data_jenis_name }}</option>
                         @endforeach
                     </select>
                 </div>
             </div>
 
             <div class="col-md-4">
-                <label class="form-label fw-bold text-dark fs--1">Stok Minimum</label>
+                <label class="form-label ent-form-label">Stok Minimum</label>
                 <div class="input-group">
-                    <span class="input-group-text bg-light border-dark border-2 rounded-start" style="border-right: none !important;"><i class="fas fa-exclamation-triangle text-dark"></i></span>
-                    <input type="number" name="stok_min" class="form-control retro-input border-start-0" value="0" min="0">
+                    <span class="input-group-text ent-input-group-text"><i class="fas fa-exclamation-triangle"></i></span>
+                    <input type="number" name="stok_min" class="form-control ent-form-control font-mono-code" value="50" min="0">
                 </div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label ent-form-label">Keterangan / Indikasi Singkat</label>
+                <textarea name="keterangan" class="form-control ent-form-textarea" rows="2" placeholder="Catatan indikasi, aturan simpan, atau keterangan tambahan obat..."></textarea>
             </div>
         </form>
     </div>
 
     <!-- Footer Panel -->
-    <div class="card-footer bg-light border-top border-dark py-3 px-4 text-end">
+    <div class="card-footer ent-form-footer py-3 px-4 d-flex justify-content-end align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-secondary rounded-3 px-3 py-2 fw-semibold" data-bs-dismiss="modal">
+            Batal
+        </button>
         <span id="menu-add-data-obat">
-            <button class="btn retro-btn retro-btn-success btn-sm px-4 fw-bold" id="button-simpan-data-obat">
+            <button type="button" class="btn ent-btn-save btn-sm px-4 py-2" id="button-simpan-data-obat">
                 <i class="fas fa-save me-1"></i> Simpan Data Obat
             </button>
         </span>
     </div>
 </div>
+
+<script>
+    $('#input-gambar-obat').on('change', function() {
+        const file = this.files && this.files[0];
+        if (!file) {
+            $('#preview-gambar-obat').hide().attr('src', '');
+            $('#placeholder-gambar-obat').show();
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            $('#placeholder-gambar-obat').hide();
+            $('#preview-gambar-obat').attr('src', e.target.result).show();
+        };
+        reader.readAsDataURL(file);
+    });
+</script>

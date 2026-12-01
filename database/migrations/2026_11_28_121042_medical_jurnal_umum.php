@@ -36,7 +36,6 @@ class MedicalJurnalUmum extends Migration
             $table->index(['tanggal_jurnal', 'status_jurnal']);
             $table->index('no_referensi');
         });
-
         Schema::create('medical_jurnal_umum_detail', function (Blueprint $table) {
             $table->id();
             $table->foreignId('jurnal_umum_id')

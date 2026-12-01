@@ -1,316 +1,287 @@
-<html lang="en">
+<!DOCTYPE html>
+<html lang="id">
 
 <head>
     <meta charset="utf-8">
-    <title>Document Stockopname</title>
-    <!-- <link rel="stylesheet" href="style.css" media="all" /> -->
-    <!-- <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> -->
-
+    <title>Nota Penjualan Non Resep - {{ $no_reg }}</title>
     <style>
-        .clearfix:after {
-            content: "";
-            display: table;
-            clear: both;
-        }
-
-        a {
-            color: #0087C3;
-            text-decoration: none;
+        @page {
+            size: a6 portrait;
+            margin: 6mm;
         }
 
         body {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            margin: 0 auto;
-            color: #555555;
-            background: #FFFFFF;
-            font-family: Arial, sans-serif;
-            font-size: 14px;
-            font-family: SourceSansPro;
-        }
-
-        header {
-            /* padding: 10px 0; */
-            margin-bottom: 20px;
-            border-bottom: 1px solid #0b0909;
-        }
-
-        #logo {
-            float: left;
-            margin-top: 8px;
-        }
-
-        #logo img {
-            height: 70px;
-        }
-
-        #company {
-            float: right;
-            text-align: right;
-            color: #0b0909;
-        }
-
-        #details {
-            padding: 10px;
-            border: 1px solid #0b0909;
-            border-style: solid solid dashed double;
-            border-radius: 5px;
-            margin-bottom: 10px;
-        }
-
-        #client {
-            padding-top: 35px;
-            padding-left: 6px;
-            border-left: 6px solid #db3311;
-            float: left;
-            font-size: 1.0em;
-        }
-
-        #client .to {
-            color: #777777;
-        }
-
-        h2.name {
-            font-size: 1.4em;
-            font-weight: normal;
             margin: 0;
+            padding: 0;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 8px;
+            line-height: 1.35;
+            color: #1e293b;
+            background-color: #ffffff;
         }
 
-        #invoice {
-            padding-top: 0;
-            float: right;
-            text-align: right;
-        }
-
-        #invoice span {
-            font-size: 1.2rem;
-        }
-
-        #invoice h1 {
-            color: #db3311;
-            font-size: 2.4em;
-            /* line-height: 1em; */
-            font-weight: normal;
-            margin: 0 0 10px 0;
-        }
-
-        #invoice .date {
-            font-size: 0.5em;
-            color: #777777;
+        .page-wrap {
+            width: 100%;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            border-spacing: 0;
-            /* margin-bottom: 20px; */
         }
 
-        table th {
+        /* Header */
+        .header-tbl {
+            border-bottom: 1px solid #0f172a;
+            margin-bottom: 6px;
+        }
+
+        .header-tbl td {
+            padding: 0 0 5px 0;
+            vertical-align: middle;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 800;
+            color: #0284c7;
+        }
+
+        .brand-sub {
+            margin: 1px 0 0 0;
+            font-size: 7px;
+            color: #475569;
+        }
+
+        .doc-label {
+            font-size: 8px;
+            font-weight: 800;
+            color: #0f172a;
+            text-transform: uppercase;
+        }
+
+        .status-txt {
+            font-size: 7px;
+            color: #059669;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        /* Info Transaksi */
+        .meta-tbl {
+            margin-bottom: 7px;
+        }
+
+        .meta-tbl td {
+            padding: 1.5px 0;
+            vertical-align: top;
+            font-size: 7.5px;
+        }
+
+        .meta-key {
+            font-weight: 700;
+            color: #334155;
             white-space: nowrap;
-            font-weight: normal;
-            background: #01929fff;
-            color: white;
+            width: 1%;
+            padding-right: 4px;
         }
 
-        table td {
+        .meta-colon {
+            width: 1%;
+            padding-right: 4px;
+            font-weight: 700;
+        }
+
+        .barcode-row td {
+            padding-top: 6px;
+            padding-bottom: 4px;
+            text-align: center;
+        }
+
+        .mono {
+            font-family: "Courier New", Courier, monospace;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* Tabel Obat */
+        .items-tbl {
+            margin-bottom: 7px;
+        }
+
+        .items-tbl th {
+            background-color: #0284c7;
+            color: #ffffff;
+            font-size: 7px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 4px 3px;
+            white-space: nowrap;
+        }
+
+        .items-tbl td {
+            padding: 4px 3px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 7.5px;
+            vertical-align: middle;
+        }
+
+        .text-left {
             text-align: left;
         }
 
-        table td h3 {
-            color: #db3311;
-            font-size: 1.2em;
-            font-weight: normal;
-            /* margin: 0 0 0.2em 0; */
-        }
-
-        table .no {
-            color: #FFFFFF;
-            font-size: 1.6em;
-            text-align: center;
-            background: #db3311;
-        }
-
-        table .desc {
-            text-align: left;
-        }
-
-        table .unit {
-            background: #DDDDDD;
-        }
-
-        table .qty {
+        .text-center {
             text-align: center;
         }
 
-        table .total {
-            background: #eaebe3;
-            color: #ff0404;
+        .text-right {
+            text-align: right;
         }
 
-        table td.unit,
-        table td.qty,
-        table td.total {
-            font-size: 1.2em;
+        /* Ringkasan */
+        .sum-tbl {
+            margin-bottom: 7px;
         }
 
-        table tfoot td {
-            /* padding: 10px 20px; */
-            background: #FFFFFF;
-            /* border-bottom: none; */
-            /* font-size: 0.7em; */
-            white-space: nowrap;
-            /* border-top: 1px solid #AAAAAA; */
+        .sum-tbl td {
+            padding: 2px 3px;
+            font-size: 7.5px;
         }
 
-        table tfoot tr:last-child td {
-            color: #db3311;
-            /* font-size: 0.9em; */
-            border-top: 1px solid #db3311;
+        .sum-tbl tr.total-row td {
+            border-top: 1px solid #0f172a;
+            border-bottom: 1px solid #0f172a;
+            font-size: 8.5px;
+            font-weight: 800;
+            color: #0f172a;
+            padding: 4px 3px;
         }
 
-        #thanks {
-            font-size: 2em;
-            margin-bottom: 50px;
+        /* Catatan & Footer */
+        .notes-txt {
+            font-size: 6.8px;
+            color: #475569;
+            margin-bottom: 6px;
         }
 
-        #notices {
-            position: absolute;
-            bottom: 0;
-            padding-left: 6px;
-            border-left: 6px solid #db3311;
-        }
-
-        #notices .notice {
-            font-size: 0.7em;
-        }
-
-        footer {
-            color: #777777;
-            width: 100%;
-            height: 30px;
-            position: absolute;
-            bottom: 0;
-            border-top: 1px solid #AAAAAA;
-            padding: 8px 0;
+        .footer-txt {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 4px;
             text-align: center;
-        }
-
-        #kepala {
-            border: 1px solid #badadbff;
-            border-style: solid solid solid solid;
-            border-radius: 10px;
-            /* background-color: #138cc0ff; */
-            color: black;
-            padding: 10px;
+            font-size: 6.5px;
+            color: #64748b;
         }
     </style>
 </head>
 
 <body>
-    <header class="clearfix">
-        <div id="company">
-            <!-- <div style="margin-top: -20px; font-size: 9px;;">REG/001/POLI/20250201/PRIBADI</div><br> -->
-            <h3 class="name" style="  color: #0087C3;font-size: 25px;font-weight: 800;">INNOVENTRA
-                FARMA
-            </h3>
-            <!-- <p style="font-size: 8px;">Lorem, ipsum dolor sit amet thanks</p> -->
-            <!-- <div>092 82733</div> -->
-        </div>
-    </header>
-    <main>
-        <div id="details" class="clearfix">
-            <div id="client">
-                {{-- <h2 class="name">
-                </h2>
-                <div class="address"></div> --}}
+    @php
+        $total = 0;
+        $totalQty = 0;
+    @endphp
 
-                <table style="margin: 0px; padding: 0px; font-size: 0.8em; ">
-                    <tr>
-                        <td style="padding: 1;">No Nota</td>
-                        <td style="padding-top: 0;padding-bottom: 0px;">:</td>
-                        <td style="padding: 1;">{{$no_reg}}</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 1;">Tanggal</td>
-                        <td style="padding-top: 0;padding-bottom: 0px;">:</td>
-                        <td style="padding: 1;">{{ date('d-m-Y H-i-s') }}</td>
-                    </tr>
+    <div class="page-wrap">
+        <table class="header-tbl">
+            <tr>
+                <td class="text-left">
+                    <h3 class="brand-title">INNOVENTRA FARMA</h3>
+                    <p class="brand-sub">Pelayanan Kefarmasian &amp; Obat Non Resep</p>
+                </td>
+                <td class="text-right">
+                    <div class="doc-label">Nota Penjualan</div>
+                    <div class="status-txt">Lunas / Terproses</div>
+                </td>
+            </tr>
+        </table>
 
-                </table>
+        <table class="meta-tbl">
+            <tr>
+                <td class="meta-key">No. Nota</td>
+                <td class="meta-colon">:</td>
+                <td class="text-left"><span class="mono">{{ $no_reg }}</span></td>
+            </tr>
+            <tr>
+                <td class="meta-key">Tanggal Cetak</td>
+                <td class="meta-colon">:</td>
+                <td class="text-left"><span class="mono">{{ date('d-m-Y H:i:s') }}</span></td>
+            </tr>
+            <tr>
+                <td class="meta-key">Jenis Transaksi</td>
+                <td class="meta-colon">:</td>
+                <td class="text-left">Penjualan Non Resep (Obat Bebas)</td>
+            </tr>
+            <tr class="barcode-row">
+                <td colspan="3">
+                    <img src="data:image/png;base64,{{ DNS1D::getBarcodePNG($no_reg, 'C39', 1, 20) }}"
+                        alt="Barcode {{ $no_reg }}" style="height: 20px; width: auto;">
+                    <div class="mono" style="font-size: 7px; color: #334155; margin-top: 2px;">{{ $no_reg }}</div>
+                </td>
+            </tr>
+        </table>
 
-            </div>
-            <div id="invoice">
-                <img src="data:image/png;base64,' . {{DNS1D::getBarcodePNG($no_reg, 'C39', 1, 35)}} . '"
-                    alt="barcode" />
-                <!-- <div class="date" style="color: #0087C3">{{ date('d-m-Y H-i-s') }}</div><br> -->
-                <!-- <span style="font-size: 1em">Form Registrasi Pasien</span> -->
-                {{-- <div class="date" style="color: red; font-size: 12px;">Print By : {{ Auth::user()->fullname }}
-                </div> --}}
-            </div>
-        </div>
-        <table>
-            <thead class="light">
-                <tr class="bg-primary">
-                    <th style="text-align: left;">Nama Obat</th>
-                    <!-- <th class="border-0 text-end">Harga Satuan</th> -->
-                    <th class="border-0 text-center">Qty</th>
-                    <th style="text-align: right;">Total</th>
+        <table class="items-tbl">
+            <thead>
+                <tr>
+                    <th class="text-center">No</th>
+                    <th class="text-left">Nama Obat</th>
+                    <th class="text-right">Harga</th>
+                    <th class="text-center">Qty</th>
+                    <th class="text-right">Subtotal</th>
                 </tr>
             </thead>
             <tbody>
-                @php
-                    $total = 0;
-                    $rand = mt_rand(1000, 9999);
-                    $no = 1;
-                @endphp
-                @foreach ($list as $lists)
-                    <tr style="padding: 1; margin: 0;">
-                        <td style="padding: 1; margin: 0;">
-                            {{ $lists->farm_data_obat_name}}
-                        </td>
-                        <!-- <td class="align-middle text-end">@currency($lists->farm_list_log_harga)</td> -->
-                        <td style="text-align: center;">{{ $lists->farm_list_log_qty }}</td>
-                        <td style="text-align: right;padding: 1;margin: 0;">
-                            @currency($lists->farm_list_log_harga * $lists->farm_list_log_qty)</td>
-                    </tr>
+                @forelse ($list as $index => $lists)
                     @php
-                        $total = $total + ($lists->farm_list_log_harga * $lists->farm_list_log_qty);
+                        $qty = (int) $lists->farm_list_log_qty;
+                        $harga = (float) $lists->farm_list_log_harga;
+                        $subtotal = $qty * $harga;
+                        $total += $subtotal;
+                        $totalQty += $qty;
                     @endphp
-                @endforeach
-
+                    <tr>
+                        <td class="text-center mono">{{ $index + 1 }}</td>
+                        <td class="text-left" style="font-weight: 700;">{{ $lists->farm_data_obat_name }}</td>
+                        <td class="text-right mono">@currency($harga)</td>
+                        <td class="text-center mono">{{ $qty }}</td>
+                        <td class="text-right mono">@currency($subtotal)</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center" style="padding: 8px; color: #64748b;">
+                            Tidak ada item obat pada nota ini.
+                        </td>
+                    </tr>
+                @endforelse
             </tbody>
-
-            <tfoot style=" border-top: 1px solid #020101ff;">
-                <tr class="border-top border-top-2 fw-bolder text-900">
-                    <td colspan="2">Subtotal:</td>
-                    <td style="text-align: right;">@currency($total)</td>
-                </tr>
-                <tr>
-                    <td colspan="2">Tax 8%:</td>
-                    <td style="text-align: right;">@currency(0)</td>
-                </tr>
-                <tr class="border-top">
-                    <td colspan="2">Total:</td>
-                    <td style="text-align: right;">@currency($total)</td>
-                </tr>
-                <tr>
-                    <td colspan="2">Total Pembayaran:</td>
-                    <td style="text-align: right;">@currency($total)</td>
-                </tr>
-            </tfoot>
         </table>
-        <!-- <div class="details" id="kepala">
-        </div> -->
 
-        {{-- <div id="thanks">Thank you!</div> --}}
-        <div id="notices">
-            <div class="notice">Notes: We really appreciate your business , please
-                let us know!</div>
+        <table class="sum-tbl">
+            <tr>
+                <td class="text-left">Total Item / Qty</td>
+                <td class="text-right mono">{{ count($list) }} item ({{ $totalQty }} pcs)</td>
+            </tr>
+            <tr>
+                <td class="text-left">Subtotal</td>
+                <td class="text-right mono">@currency($total)</td>
+            </tr>
+            <tr>
+                <td class="text-left">Pajak (0%)</td>
+                <td class="text-right mono">@currency(0)</td>
+            </tr>
+            <tr class="total-row">
+                <td class="text-left">Total Pembayaran</td>
+                <td class="text-right mono">@currency($total)</td>
+            </tr>
+        </table>
+
+        <div class="notes-txt">
+            <strong>Catatan Farmasi:</strong> Simpan obat di tempat sejuk dan kering serta jauhkan dari jangkauan anak-anak. Periksa kembali obat sebelum meninggalkan kasir.
         </div>
-    </main>
+
+        <div class="footer-txt">
+            Dicetak otomatis oleh <strong>INNOVENTRA FARMA</strong> &bull; {{ date('Y') }}
+        </div>
+    </div>
 </body>
 
 </html>

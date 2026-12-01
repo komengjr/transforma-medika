@@ -1,254 +1,295 @@
 <style>
-    .methods {
-        margin: 30px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px
+    .ent-resep-payment-picker {
+        --ent-indigo: #4f46e5;
+        --ent-grid-border: rgba(99, 102, 241, 0.28);
+        --ent-surface: #ffffff;
+        --ent-text: #0f172a;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        color: var(--ent-text);
     }
 
-    .method {
+    [data-bs-theme="dark"] .ent-resep-payment-picker,
+    .dark .ent-resep-payment-picker {
+        --ent-surface: #0f172a;
+        --ent-text: #f8fafc;
+    }
+
+    .ent-resep-payment-picker .ent-badge {
+        border-radius: 9999px;
+        padding: 4px 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.68rem;
+        letter-spacing: 0.03em;
+    }
+
+    .ent-resep-payment-picker .methods-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .ent-resep-payment-picker .method-card {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 12px;
         border-radius: 12px;
         padding: 12px 14px;
-        border: 1px solid #0489efff;
+        border: 1px solid var(--ent-grid-border);
         cursor: pointer;
-        transition: all .18s;
-        background: white
+        transition: all 0.18s ease;
+        background-color: var(--ent-surface);
+        color: var(--ent-text);
+        user-select: none;
     }
 
-    .method:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px rgba(14, 30, 60, 0.06);
-        background: #0489efff;
-        color: #eef4ff;
+    .ent-resep-payment-picker .method-card:hover {
+        transform: translateY(-1px);
+        border-color: var(--ent-indigo);
+        background-color: rgba(79, 70, 229, 0.05);
+        box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.18);
     }
 
-    .method.active {
-        border-color: rgba(0, 123, 255, 0.18);
-        background: #0489efff;
-        color: #eef4ff;
+    .ent-resep-payment-picker .method-card.active {
+        border-color: var(--ent-indigo);
+        background: linear-gradient(135deg, rgba(79, 70, 229, 0.14) 0%, rgba(67, 56, 202, 0.08) 100%);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
     }
 
-    .left {
+    .ent-resep-payment-picker .method-left {
         display: flex;
         align-items: center;
-        gap: 12px
+        gap: 10px;
     }
 
-    .left .label {
-        font-weight: 600
+    .ent-resep-payment-picker .method-indicator {
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        border: 2px solid var(--ent-grid-border);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
     }
 
-    .icons {
+    .ent-resep-payment-picker .method-card.active .method-indicator {
+        border-color: var(--ent-indigo);
+        background-color: var(--ent-indigo);
+    }
+
+    .ent-resep-payment-picker .method-card.active .method-indicator::after {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background-color: #ffffff;
+    }
+
+    .ent-resep-payment-picker .method-label {
+        font-weight: 700;
+        font-size: 0.84rem;
+    }
+
+    .ent-resep-payment-picker .method-icons {
         display: flex;
-        gap: 8px;
-        align-items: center
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
     }
 
-    .icon-wrap {
-        width: 44px;
-        height: 28px;
+    .ent-resep-payment-picker .icon-wrap {
+        width: 42px;
+        height: 26px;
         border-radius: 8px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: rgba(15, 23, 42, 0.03);
-        padding: 4px
+        background-color: rgba(79, 70, 229, 0.06);
+        border: 1px solid var(--ent-grid-border);
+        padding: 3px;
     }
 
-    .icons svg {
+    .ent-resep-payment-picker .method-icons svg {
         width: 28px;
-        height: 18px
+        height: 16px;
     }
 
-    .details {
-        margin-top: 18px;
-        padding: 14px;
-        border-radius: 10px;
-        background: #fbfdff;
-        border: 1px solid #eef4ff;
-        color: #334155;
-        display: none
+    .ent-resep-payment-picker .method-detail-panel {
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 14px;
+        background-color: var(--ent-surface);
+        box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.08);
+        min-height: 220px;
+        overflow: hidden;
     }
 
-    .details.show {
-        display: block
-    }
-
-    .summary {
-        margin-top: 18px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px
-    }
-
-    .price {
-        font-weight: 700;
-        font-size: 18px
-    }
-
-    /* .btn {
-        border: 0;
-        padding: 12px 16px;
-        border-radius: 10px;
-        background: linear-gradient(90deg, var(--primary1), var(--primary2));
-        color: #fff;
-        font-weight: 700;
-        cursor: pointer
-    } */
-
-    @media (max-width:520px) {
-        .icons {
-            gap: 6px
+    @media (max-width: 520px) {
+        .ent-resep-payment-picker .icon-wrap {
+            width: 34px;
+            height: 22px;
         }
 
-        .icon-wrap {
-            width: 36px;
-            height: 24px
-        }
-
-        .icons svg {
+        .ent-resep-payment-picker .method-icons svg {
             width: 22px;
-            height: 14px
+            height: 14px;
         }
     }
 </style>
 
-<div class="methods">
-    <h4>Pilih Metode Pembayaran</h4>
-    <div class="row">
-        <div class="col-md-6">
-            <label class="method" data-key="cod" id="button-pilih-method">
-                <div class="left">
-                    <div class="label">Bayar di Tempat (COD)</div>
-                </div>
-                <div class="icons">
-                    <div class="icon-wrap" title="Tunai"> <!-- Cash SVG -->
-                        <svg viewBox="0 0 24 18" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="24" height="18" rx="3" fill="#f3f9f6" />
-                            <path d="M6 5h12v8H6z" fill="#bbf7d0" />
-                            <circle cx="12" cy="9" r="2" fill="#10b981" />
-                        </svg>
-                    </div>
-                </div>
-            </label>
-            <label class="method" data-key="bank" id="button-pilih-method">
-                <div class="left">
-                    <div class="label">Transfer Bank (VA)</div>
-                </div>
-                <div class="icons">
-                    <div class="icon-wrap" title="BCA"> <!-- BCA SVG -->
-                        <svg viewBox="0 0 24 8" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <rect width="24" height="8" rx="1" fill="#012169" /><text x="4" y="5.9" font-size="4"
-                                fill="#fff" font-family="Arial" font-weight="700">BCA</text>
-                        </svg>
-                    </div>
-                    <div class="icon-wrap" title="BNI"> <!-- BNI SVG -->
-                        <svg viewBox="0 0 24 8" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="24" height="8" rx="1" fill="#e60012" /><text x="3" y="5.7" font-size="4"
-                                fill="#fff" font-family="Arial" font-weight="700">BNI</text>
-                        </svg>
-                    </div>
-                    <div class="icon-wrap" title="BRI"> <!-- BRI SVG -->
-                        <svg viewBox="0 0 24 8" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="24" height="8" rx="1" fill="#0033a0" /><text x="3" y="5.7" font-size="4"
-                                fill="#fff" font-family="Arial" font-weight="700">BRI</text>
-                        </svg>
-                    </div>
-                </div>
-            </label>
-
-            <label class="method" data-key="ewallet" id="button-pilih-method">
-                <div class="left">
-                    <div class="label">E‑Wallet</div>
-                </div>
-                <div class="icons">
-                    <div class="icon-wrap" title="Gopay"> <!-- Gopay SVG -->
-                        <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="36" height="24" rx="4" fill="#1e86ff" />
-                            <path d="M6 16h6v-8H6z" fill="#fff" opacity="0.08" /><text x="10" y="16" font-size="10"
-                                fill="#fff" font-family="Arial" font-weight="700">GP</text>
-                        </svg>
-                    </div>
-                    <div class="icon-wrap" title="OVO"> <!-- OVO SVG -->
-                        <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="36" height="24" rx="4" fill="#5b2b9f" /><text x="11" y="16" font-size="10"
-                                fill="#fff" font-family="Arial" font-weight="700">OVO</text>
-                        </svg>
-                    </div>
-                    <div class="icon-wrap" title="DANA"> <!-- DANA SVG -->
-                        <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="36" height="24" rx="4" fill="#1b5fff" /><text x="10" y="16" font-size="10"
-                                fill="#fff" font-family="Arial" font-weight="700">DANA</text>
-                        </svg>
-                    </div>
-                    <div class="icon-wrap" title="ShopeePay"> <!-- ShopeePay SVG -->
-                        <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="36" height="24" rx="4" fill="#ff6f3c" /><text x="7" y="16" font-size="10"
-                                fill="#fff" font-family="Arial" font-weight="700">SP</text>
-                        </svg>
-                    </div>
-                </div>
-            </label>
-
-            <label class="method" data-key="card" id="button-pilih-method">
-                <div class="left">
-                    <div class="label">Kartu Kredit / Debit</div>
-                </div>
-                <div class="icons">
-                    <div class="icon-wrap" title="Visa"> <!-- Visa SVG -->
-                        <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="36" height="24" rx="4" fill="#142787" /><text x="8" y="16" font-size="10"
-                                fill="#fff" font-family="Arial" font-weight="700">VISA</text>
-                        </svg>
-                    </div>
-                    <div class="icon-wrap" title="Mastercard"> <!-- Mastercard SVG -->
-                        <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="36" height="24" rx="4" fill="#fff" />
-                            <circle cx="14" cy="12" r="7" fill="#ff5f00" />
-                            <circle cx="22" cy="12" r="7" fill="#eb001b" opacity="0.92" />
-                        </svg>
-                    </div>
-                </div>
-            </label>
+<div class="ent-resep-payment-picker p-3 p-md-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-credit-card text-primary"></i>
+            <h6 class="fw-bold mb-0">Pilih Metode Pembayaran</h6>
         </div>
-        <div class="col-md-6">
-            <div class="card" id="menu-payment-method">
+        <span class="ent-badge bg-primary bg-opacity-10 text-primary">
+            <i class="fas fa-prescription me-1"></i> Checkout Resep
+        </span>
+    </div>
+
+    <div class="row g-3 align-items-start">
+        <div class="col-lg-5">
+            <div class="methods-list">
+                <label class="method-card" data-key="cod" id="button-pilih-method" tabindex="0">
+                    <div class="method-left">
+                        <span class="method-indicator"></span>
+                        <span class="method-label">Bayar di Tempat (COD)</span>
+                    </div>
+                    <div class="method-icons">
+                        <div class="icon-wrap" title="Tunai">
+                            <svg viewBox="0 0 24 18" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="24" height="18" rx="3" fill="#f3f9f6" />
+                                <path d="M6 5h12v8H6z" fill="#bbf7d0" />
+                                <circle cx="12" cy="9" r="2" fill="#10b981" />
+                            </svg>
+                        </div>
+                    </div>
+                </label>
+
+                <label class="method-card" data-key="bank" id="button-pilih-method" tabindex="0">
+                    <div class="method-left">
+                        <span class="method-indicator"></span>
+                        <span class="method-label">Transfer Bank (VA)</span>
+                    </div>
+                    <div class="method-icons">
+                        <div class="icon-wrap" title="BCA">
+                            <svg viewBox="0 0 24 8" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <rect width="24" height="8" rx="1" fill="#012169" />
+                                <text x="4" y="5.9" font-size="4" fill="#fff" font-family="Arial" font-weight="700">BCA</text>
+                            </svg>
+                        </div>
+                        <div class="icon-wrap" title="BNI">
+                            <svg viewBox="0 0 24 8" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="24" height="8" rx="1" fill="#e60012" />
+                                <text x="3" y="5.7" font-size="4" fill="#fff" font-family="Arial" font-weight="700">BNI</text>
+                            </svg>
+                        </div>
+                        <div class="icon-wrap" title="BRI">
+                            <svg viewBox="0 0 24 8" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="24" height="8" rx="1" fill="#0033a0" />
+                                <text x="3" y="5.7" font-size="4" fill="#fff" font-family="Arial" font-weight="700">BRI</text>
+                            </svg>
+                        </div>
+                    </div>
+                </label>
+
+                <label class="method-card" data-key="ewallet" id="button-pilih-method" tabindex="0">
+                    <div class="method-left">
+                        <span class="method-indicator"></span>
+                        <span class="method-label">E‑Wallet</span>
+                    </div>
+                    <div class="method-icons">
+                        <div class="icon-wrap" title="Gopay">
+                            <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="36" height="24" rx="4" fill="#1e86ff" />
+                                <text x="10" y="16" font-size="10" fill="#fff" font-family="Arial" font-weight="700">GP</text>
+                            </svg>
+                        </div>
+                        <div class="icon-wrap" title="OVO">
+                            <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="36" height="24" rx="4" fill="#5b2b9f" />
+                                <text x="11" y="16" font-size="10" fill="#fff" font-family="Arial" font-weight="700">OVO</text>
+                            </svg>
+                        </div>
+                        <div class="icon-wrap" title="DANA">
+                            <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="36" height="24" rx="4" fill="#1b5fff" />
+                                <text x="10" y="16" font-size="10" fill="#fff" font-family="Arial" font-weight="700">DANA</text>
+                            </svg>
+                        </div>
+                        <div class="icon-wrap" title="ShopeePay">
+                            <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="36" height="24" rx="4" fill="#ff6f3c" />
+                                <text x="7" y="16" font-size="10" fill="#fff" font-family="Arial" font-weight="700">SP</text>
+                            </svg>
+                        </div>
+                    </div>
+                </label>
+
+                <label class="method-card" data-key="card" id="button-pilih-method" tabindex="0">
+                    <div class="method-left">
+                        <span class="method-indicator"></span>
+                        <span class="method-label">Kartu Kredit / Debit</span>
+                    </div>
+                    <div class="method-icons">
+                        <div class="icon-wrap" title="Visa">
+                            <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="36" height="24" rx="4" fill="#142787" />
+                                <text x="8" y="16" font-size="10" fill="#fff" font-family="Arial" font-weight="700">VISA</text>
+                            </svg>
+                        </div>
+                        <div class="icon-wrap" title="Mastercard">
+                            <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="36" height="24" rx="4" fill="#fff" />
+                                <circle cx="14" cy="12" r="7" fill="#ff5f00" />
+                                <circle cx="22" cy="12" r="7" fill="#eb001b" opacity="0.92" />
+                            </svg>
+                        </div>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="method-detail-panel" id="menu-payment-method">
+                <div class="p-4 text-center text-muted py-5">
+                    <i class="fas fa-hand-pointer text-primary fs-4 mb-2 d-block"></i>
+                    <div class="fw-semibold small">Pilih salah satu metode pembayaran di samping untuk menampilkan rincian form.</div>
+                </div>
             </div>
         </div>
     </div>
-
 </div>
 
-<div id="details" class="details"></div>
-
-<!-- <div class="summary mx-3">
-    <div>
-        <div class="muted">Total</div>
-        <div class="price">Rp 185.300</div>
-    </div>
-    <div style="flex:0 0 160px;">
-        <button id="payBtn" class="btn">Bayar Sekarang</button>
-    </div>
-</div> -->
 @php
     $no = mt_rand(1000, 9999);
 @endphp
 <script>
-    const labels<?php echo $no; ?> = document.querySelectorAll('.method');
-    const details<?php echo $no; ?> = document.getElementById('details');
-    let selectedKey<?php echo $no; ?> = null;
-    function setActive(el) {
-        labels<?php echo $no; ?>.forEach(l => l.classList.remove('active'));
-        el.classList.add('active');
-        selectedKey<?php echo $no; ?> = el.dataset.key;
-        // renderDetails(selectedKey);
-    }
-    labels<?php echo $no; ?>.forEach(l => {
-        l.addEventListener('click', () => setActive(l));
-        l.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(l); } });
-    });
+    (function () {
+        const labels = document.querySelectorAll('.ent-resep-payment-picker .method-card');
+        let selectedKey = null;
+
+        function setActive(el) {
+            labels.forEach(l => l.classList.remove('active'));
+            el.classList.add('active');
+            selectedKey = el.dataset.key;
+        }
+
+        labels.forEach(l => {
+            l.addEventListener('click', () => setActive(l));
+            l.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActive(l);
+                    l.click();
+                }
+            });
+        });
+    })();
 </script>

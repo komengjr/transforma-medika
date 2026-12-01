@@ -20,7 +20,9 @@ Route::prefix('{akses}/{id}')->group(function (): void {
     Route::get('manajemen-farmasi/stok-min-and-max', [FarmasiController::class, 'manajemen_farmasi_stock_min_max'])->name('manajemen_farmasi_stock_min_max');
     Route::get('manajemen-farmasi/data-supplier', [FarmasiController::class, 'manajemen_farmasi_data_supplier'])->name('manajemen_farmasi_data_supplier');
     Route::get('manajemen-farmasi/data-pelanggan', [FarmasiController::class, 'manajemen_farmasi_data_pelanggan'])->name('manajemen_farmasi_data_pelanggan');
+    Route::get('manajemen-farmasi/jurnal-umum', [FarmasiController::class, 'manajemen_farmasi_jurnal_umum'])->name('manajemen_farmasi_jurnal_umum');
     Route::get('master-data-farmasi/data-harga', [FarmasiController::class, 'master_data_farmasi_harga_obat'])->name('master_data_farmasi_harga_obat');
+    Route::get('master-data-farmasi/master-default-harga', [FarmasiController::class, 'master_data_farmasi_harga_obat_default'])->name('master_data_farmasi_harga_obat_default');
 });
 Route::prefix('farmasi/')->group(function (): void {
     // Route untuk DataTables List Order Internal
@@ -56,4 +58,56 @@ Route::prefix('farmasi/')->group(function (): void {
 
     Route::post('master-data-farmasi/master-harga-obat/save', [FarmasiController::class, 'master_data_farmasi_harga_obat_save'])->name('farmasi.harga.obat.save');
     Route::get('master-data-farmasi/master-harga-obat/get', [FarmasiController::class, 'master_data_farmasi_harga_obat_get'])->name('manajemen_farmasi_harga_obat_get');
+});
+
+Route::prefix('farmasi')->group(function () {
+    // Simpan Purchase Order (PO)
+    Route::post('/pembelian/po/store', [FarmasiController::class, 'pembelian_po_store'])->name('pembelian_po_store');
+
+    // Ambil detail PO saat input Nomor PO di form Penerimaan Barang
+    Route::post('/penerimaan/po-detail', [FarmasiController::class, 'penerimaan_get_po_detail'])->name('penerimaan_get_po_detail');
+
+    // Simpan Penerimaan Barang + Otomatis Masuk Stok Gudang & Kartu Stok
+    Route::post('/penerimaan/store', [FarmasiController::class, 'penerimaan_barang_store'])->name('penerimaan_barang_store');
+
+    Route::post('/penerimaan/po-detail', [FarmasiController::class, 'penerimaan_get_po_detail'])
+        ->name('penerimaan_get_po_detail');
+
+    Route::post('/penerimaan/store', [FarmasiController::class, 'penerimaan_barang_store'])
+        ->name('penerimaan_barang_store');
+
+    // Cari GRN (atau PO) untuk diterbitkan menjadi Faktur
+    Route::post('/faktur/cari-grn', [FarmasiController::class, 'faktur_cari_grn'])
+        ->name('faktur_cari_grn');
+
+    // Simpan / Terbitkan Faktur dari data GRN
+    Route::post('/faktur/store', [FarmasiController::class, 'faktur_pembelian_store'])
+        ->name('faktur_pembelian_store');
+
+    // Cari data Faktur yang belum lunas untuk proses pembayaran
+    Route::post('/faktur/cari-tagihan', [FarmasiController::class, 'faktur_cari_tagihan'])
+        ->name('faktur_cari_tagihan');
+
+    // Simpan Pembayaran Faktur
+    Route::post('/faktur/bayar', [FarmasiController::class, 'faktur_pembayaran_store'])
+        ->name('faktur_pembayaran_store');
+
+    Route::post('/riwayat-faktur/hapus', [FarmasiController::class, 'riwayat_faktur_hapus'])
+        ->name('riwayat_faktur_hapus');
+
+    Route::post('/master-data/harga-obat-default/save', [FarmasiController::class, 'master_data_farmasi_harga_obat_default_save'])
+        ->name('master_data_farmasi_harga_obat_default_save');
+
+    Route::post('/app-farmasi/penjualan/post-jurnal', [FarmasiController::class, 'penjualan_post_jurnal_farmasi'])
+        ->name('penjualan_post_jurnal_farmasi');
+    Route::get('/app-farmasi/penjualan/cetak-nota/{code}', [FarmasiController::class, 'penjualan_cetak_nota_print'])
+        ->name('penjualan_cetak_nota_print');
+    Route::post('/app-farmasi/penjualan/cetak-nota/preview', [FarmasiController::class, 'penjualan_cetak_nota_preview'])
+        ->name('penjualan_cetak_nota_preview');
+});
+Route::prefix('farmasi/manajemen/jurnal-umum')->group(function () {
+    Route::get('/data', [FarmasiController::class, 'jurnal_umum_data'])->name('farmasi.jurnal_umum.data');
+    Route::post('/store', [FarmasiController::class, 'jurnal_umum_store'])->name('farmasi.jurnal_umum.store');
+    Route::post('/update', [FarmasiController::class, 'jurnal_umum_update'])->name('farmasi.jurnal_umum.update');
+    Route::post('/delete', [FarmasiController::class, 'jurnal_umum_delete'])->name('farmasi.jurnal_umum.delete');
 });

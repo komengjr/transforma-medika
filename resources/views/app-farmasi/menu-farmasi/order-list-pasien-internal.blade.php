@@ -5,121 +5,388 @@
 <link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.4/css/responsive.bootstrap5.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
 <style>
+    /* =========================================
+       MODERN ENTERPRISE HEALTHCARE UI STYLES
+       (ADAPTIVE LIGHT & DARK MODE BOOTSTRAP 5)
+       ========================================= */
     :root {
-        --retro-dark: #1e1e24;
-        --retro-yellow: #ffde59;
-        --retro-cyan: #8bf0fa;
-        --retro-green: #c1ff72;
-        --retro-border: 3px solid var(--retro-dark);
-        --retro-shadow: 5px 5px 0px var(--retro-dark);
-        --retro-shadow-sm: 3px 3px 0px var(--retro-dark);
+        --ent-indigo: #4f46e5;
+        --ent-indigo-dark: #4338ca;
+        --ent-indigo-soft: rgba(79, 70, 229, 0.12);
+        --ent-grid-border: rgba(99, 102, 241, 0.28);
+        --ent-emerald: #059669;
+        --ent-sky: #0284c7;
+        --ent-amber: #d97706;
+        --ent-rose: #e11d48;
+        --ent-dropdown-bg: #ffffff;
+        --ent-dropdown-text: #0f172a;
     }
 
-    .retro-card {
-        border: var(--retro-border);
-        border-radius: 12px;
-        box-shadow: var(--retro-shadow);
-        background-color: #ffffff;
+    [data-bs-theme="dark"],
+    .dark {
+        --ent-dropdown-bg: #0f172a;
+        --ent-dropdown-text: #f8fafc;
+    }
+
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Adaptive Enterprise Card */
+    .ent-card {
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+        background-color: transparent;
         overflow: hidden;
     }
 
-    .retro-header-banner {
-        background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);
-        border: var(--retro-border);
+    .ent-card>.card-header {
+        background-color: transparent !important;
+        border-bottom: 1px solid var(--ent-grid-border) !important;
+    }
+
+    /* Hero Banner */
+    .ent-header-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+        border: 1px solid rgba(99, 102, 241, 0.35);
+        border-radius: 16px;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+        color: #ffffff;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ent-header-banner::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -5%;
+        width: 340px;
+        height: 340px;
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    .ent-glass-pill {
+        background: rgba(255, 255, 255, 0.09);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 12px;
-        box-shadow: var(--retro-shadow);
-        color: white;
+        color: #ffffff;
     }
 
-    .retro-btn {
-        font-weight: 800 !important;
-        border: 2px solid var(--retro-dark);
-        box-shadow: var(--retro-shadow-sm);
-        border-radius: 6px;
-        text-transform: uppercase;
+    /* Modern Buttons */
+    .ent-btn {
+        font-weight: 600 !important;
+        border-radius: 10px;
+        transition: all 0.18s ease;
+        letter-spacing: 0.01em;
         cursor: pointer;
+        font-size: 0.82rem;
     }
 
-    .retro-btn-primary {
-        background-color: var(--retro-cyan);
-        color: var(--retro-dark);
+    .ent-btn:hover {
+        transform: translateY(-1px);
     }
 
-    .retro-btn-warning {
-        background-color: var(--retro-yellow);
-        color: var(--retro-dark);
+    .ent-btn-primary {
+        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        border: none;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
     }
 
-    .retro-btn-success {
-        background-color: var(--retro-green);
-        color: var(--retro-dark);
+    .ent-btn-primary:hover {
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+        color: #ffffff;
     }
 
-    .retro-input,
-    .form-control,
+    .ent-btn-warning {
+        background-color: rgba(245, 158, 11, 0.15);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        color: #d97706;
+    }
+
+    .ent-btn-warning:hover {
+        background-color: #f59e0b;
+        border-color: #f59e0b;
+        color: #ffffff;
+    }
+
+    .ent-btn-success {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        border: none;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .ent-btn-success:hover {
+        box-shadow: 0 6px 16px rgba(5, 150, 105, 0.35);
+        color: #ffffff;
+    }
+
+    /* Adaptive Floating Filters */
+    .form-floating-custom {
+        position: relative;
+    }
+
+    .form-floating-custom label {
+        position: absolute;
+        top: 5px;
+        left: 11px;
+        font-size: 0.64rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--bs-secondary-color, #64748b);
+        pointer-events: none;
+        z-index: 5;
+        background: transparent;
+    }
+
+    .form-control {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        color: var(--bs-body-color) !important;
+        background-color: var(--ent-dropdown-bg) !important;
+        font-size: 0.82rem !important;
+        min-height: 38px;
+        transition: all 0.2s ease;
+    }
+
+    .ent-input,
     .form-select {
-        border: 2px solid var(--retro-dark) !important;
-        border-radius: 6px !important;
-        box-shadow: 2px 2px 0px var(--retro-dark) !important;
-        font-weight: 700 !important;
-        color: var(--retro-dark) !important;
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        color: var(--bs-body-color) !important;
+        background-color: var(--ent-dropdown-bg) !important;
+        padding-top: 18px !important;
+        padding-bottom: 5px !important;
+        padding-left: 11px !important;
         font-size: 0.8rem !important;
+        height: 44px !important;
+        transition: all 0.2s ease;
     }
 
+    .ent-input:focus,
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--ent-indigo) !important;
+        box-shadow: 0 0 0 3.5px rgba(79, 70, 229, 0.15) !important;
+        outline: none;
+    }
+
+    /* Transparent Table with Colored Grid Borders */
     .table-custom {
-        font-size: 0.8rem;
+        width: 100% !important;
         border-collapse: collapse !important;
-        width: 100%;
+        margin-bottom: 0 !important;
+        background-color: transparent !important;
+        --bs-table-bg: transparent;
+        --bs-table-accent-bg: transparent;
+        --bs-table-striped-bg: rgba(99, 102, 241, 0.03);
+        --bs-table-hover-bg: rgba(79, 70, 229, 0.08);
+        --bs-table-color: var(--bs-body-color);
+        --bs-table-border-color: var(--ent-grid-border);
     }
 
     .table-custom thead th {
-        background-color: var(--retro-dark) !important;
-        color: var(--retro-green) !important;
-        font-size: 0.75rem;
-        font-weight: 800;
+        background-color: rgba(79, 70, 229, 0.09) !important;
+        color: var(--bs-body-color) !important;
+        font-size: 0.72rem;
+        font-weight: 700;
         text-transform: uppercase;
-        border: 2px solid var(--retro-dark) !important;
-        padding: 12px 10px;
-        text-align: center;
+        border: 1px solid var(--ent-grid-border) !important;
+        border-bottom: 2px solid rgba(79, 70, 229, 0.45) !important;
+        padding: 13px 12px;
+        letter-spacing: 0.04em;
+    }
+
+    .table-custom thead th:first-child {
+        border-left: none !important;
+    }
+
+    .table-custom thead th:last-child {
+        border-right: none !important;
+        padding-right: 18px !important;
+    }
+
+    .table-custom tbody tr {
+        background-color: transparent !important;
+        transition: background-color 0.15s ease;
+    }
+
+    .table-custom tbody tr:hover {
+        background-color: rgba(79, 70, 229, 0.07) !important;
     }
 
     .table-custom td {
-        border: 2px solid var(--retro-dark) !important;
-        font-weight: 700;
-        color: var(--retro-dark);
-        padding: 10px;
+        background-color: transparent !important;
+        border: 1px solid var(--ent-grid-border) !important;
+        font-weight: 500;
+        color: var(--bs-body-color) !important;
+        padding: 11px 12px;
         vertical-align: middle;
-        background-color: #ffffff;
+        font-size: 0.83rem;
     }
 
-    .retro-badge {
-        border: 2px solid var(--retro-dark);
-        border-radius: 6px;
-        padding: 4px 8px;
-        font-weight: 800;
-        box-shadow: 2px 2px 0px var(--retro-dark);
+    .table-custom tbody td:first-child {
+        border-left: none !important;
+    }
+
+    .table-custom tbody td:last-child {
+        border-right: none !important;
+        padding-right: 18px !important;
+    }
+
+    /* DataTables Top & Bottom Controls Padding (Adaptive Transparent) */
+    #table-order-internal_wrapper>.row:first-child,
+    #table-order-internal_wrapper .dt-layout-row:first-child {
+        padding: 16px 20px 12px 20px;
+        margin: 0 !important;
+        background-color: transparent;
+    }
+
+    #table-order-internal_wrapper>.row:last-child,
+    #table-order-internal_wrapper .dt-layout-row:last-child {
+        padding: 14px 20px 18px 20px;
+        margin: 0 !important;
+        border-top: 1px solid var(--ent-grid-border);
+        background-color: transparent;
+    }
+
+    #table-order-internal_wrapper .dt-layout-table {
+        margin: 0 !important;
+    }
+
+    #table-order-internal_wrapper .dataTables_filter input,
+    #table-order-internal_wrapper .dt-search input {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 10px !important;
+        padding: 6px 12px !important;
+        font-size: 0.82rem !important;
+        height: 36px !important;
+        background-color: var(--ent-dropdown-bg) !important;
+        color: var(--bs-body-color) !important;
+    }
+
+    #table-order-internal_wrapper .dataTables_filter input:focus,
+    #table-order-internal_wrapper .dt-search input:focus {
+        border-color: var(--ent-indigo) !important;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15) !important;
+        outline: none;
+    }
+
+    #table-order-internal_wrapper .dataTables_length select,
+    #table-order-internal_wrapper .dt-length select {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 8px !important;
+        padding: 4px 28px 4px 10px !important;
+        height: 34px !important;
+        font-size: 0.82rem !important;
+        background-color: var(--ent-dropdown-bg) !important;
+        color: var(--bs-body-color) !important;
+    }
+
+    .page-item.active .page-link {
+        background-color: var(--ent-indigo) !important;
+        border-color: var(--ent-indigo) !important;
+        color: #ffffff !important;
+        border-radius: 8px;
+    }
+
+    .page-link {
+        color: var(--bs-body-color);
+        background-color: transparent;
+        border-radius: 8px;
+        margin: 0 2px;
+        border: 1px solid var(--ent-grid-border);
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .ent-badge {
+        border-radius: 9999px;
+        padding: 4px 10px;
+        font-weight: 700;
         text-transform: uppercase;
-        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.68rem;
+        letter-spacing: 0.03em;
+    }
+
+    /* Modal Adaptive */
+    .modal-ent-content {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 18px !important;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35) !important;
+        background-color: var(--ent-dropdown-bg);
+        color: var(--bs-body-color);
+        overflow: hidden;
+    }
+
+    .modal-ent-header {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%) !important;
+        color: #ffffff !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 16px 22px;
+    }
+
+    .ent-info-box {
+        background-color: rgba(79, 70, 229, 0.05);
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 12px;
+        padding: 12px 16px;
+    }
+
+    .ent-row-disabled td {
+        opacity: 0.65;
+        background-color: rgba(148, 163, 184, 0.08) !important;
+    }
+
+    .font-mono-code {
+        font-family: 'JetBrains Mono', monospace;
     }
 </style>
 @endsection
 
 @section('content')
-<!-- HEADER BANNER -->
-<div class="row mb-4">
+<!-- HEADER HERO BANNER ENTERPRISE -->
+<div class="row mb-3">
     <div class="col-12">
-        <div class="card retro-header-banner p-1">
-            <div class="card-body p-4 text-white">
+        <div class="card ent-header-banner p-1">
+            <div class="card-body p-3 p-md-4 text-white position-relative" style="z-index: 2;">
                 <div class="row align-items-center gy-3">
                     <div class="col-lg-8 d-flex align-items-center">
-                        <div class="p-2 rounded-4 me-3 d-flex align-items-center justify-content-center"
-                            style="width: 65px; height: 65px; background: white; border: 2px solid var(--retro-dark); box-shadow: 3px 3px 0px var(--retro-dark);">
-                            <i class="fas fa-pills text-danger fs-2"></i>
+                        <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width: 60px; height: 60px;">
+                            <i class="fas fa-pills fs-4 text-info"></i>
                         </div>
                         <div>
-                            <span class="retro-badge mb-1 d-inline-block bg-warning text-dark">Manajemen Farmasi</span>
-                            <h3 class="fw-bolder mb-0 text-white" style="font-size: 1.4rem;">Order Pasien Internal (E-Resep)</h3>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="ent-badge" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.4); color: #7dd3fc;">
+                                    <i class="fas fa-prescription-bottle-alt me-1"></i> MANAJEMEN FARMASI
+                                </span>
+                                <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 600;">E-Resep Internal</span>
+                            </div>
+                            <h4 class="fw-bold mb-0" style="letter-spacing: -0.02em; color: #ffffff;">
+                                Order Pasien Internal <span class="fw-normal" style="color: #cbd5e1;">(E-Resep)</span>
+                            </h4>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 text-lg-end">
+                        <div class="ent-glass-pill d-inline-flex align-items-center px-3 py-2">
+                            <h6 class="fw-bold mb-0" style="font-size: 0.88rem; color: #ffffff;">
+                                <i class="fas fa-list-alt me-2 text-info"></i> Antrean Order Resep Internal
+                            </h6>
                         </div>
                     </div>
                 </div>
@@ -128,57 +395,88 @@
     </div>
 </div>
 
-<!-- FILTER BAR -->
-<div class="retro-card mb-4 p-3 bg-white">
-    <form id="form-filter" onsubmit="event.preventDefault(); reloadTable();">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-2">
-                <label class="form-label fs--1 fw-bold text-dark mb-1">Dari Tanggal</label>
-                <input class="form-control form-control-sm retro-input" type="date" id="start_date" name="start_date" value="{{ date('Y-m-01') }}" />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label fs--1 fw-bold text-dark mb-1">Sampai Tanggal</label>
-                <input class="form-control form-control-sm retro-input" type="date" id="end_date" name="end_date" value="{{ date('Y-m-d') }}" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fs--1 fw-bold text-dark mb-1">Kategori Layanan</label>
-                <select class="form-select form-select-sm retro-input" id="kategori_layanan" name="kategori_layanan">
-                    <option value="ALL">-- Semua Layanan --</option>
-                    <option value="IGD">IGD (Gawat Darurat)</option>
-                    <option value="RANAP">Rawat Inap</option>
-                    <option value="POLIKLINIK">Rawat Jalan / Poliklinik</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fs--1 fw-bold text-dark mb-1">Pencarian</label>
-                <input class="form-control form-control-sm retro-input" type="text" id="keyword" name="keyword" placeholder="Cari No Reg / Nama / RM..." />
-            </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn retro-btn retro-btn-warning btn-sm w-100 fw-bold" style="height: 38px;">
-                    <i class="fas fa-search"></i> Filter
-                </button>
-            </div>
-        </div>
-    </form>
-</div>
+<!-- MAIN DATA TABLE CARD -->
+<div class="ent-card mb-3">
+    <div class="card-header py-3 px-3 px-md-4">
+        <form id="form-filter" onsubmit="event.preventDefault(); reloadTable();">
+            <div class="row align-items-center g-2">
 
-<!-- MAIN TABLE MONITORING -->
-<div class="retro-card mb-4">
-    <div class="card-header bg-white border-bottom border-dark d-flex justify-content-between align-items-center py-3 px-3">
-        <h5 class="fw-bolder mb-0 text-dark"><i class="fas fa-list-alt text-success me-2"></i> Daftar Antrean Order Resep Internal</h5>
+                <!-- TOMBOL AKSI UTAMA -->
+                <div class="col-12 col-md-auto d-flex align-items-center justify-content-between gap-2">
+                    <button class="btn btn-sm ent-btn ent-btn-primary px-3 py-2 d-flex align-items-center gap-2" style="height: 44px;"
+                        type="submit" id="button-filter-data" data-bs-toggle="tooltip" title="Terapkan Filter Data">
+                        <i class="fas fa-search"></i>
+                        <span class="d-sm-inline fw-semibold">Filter</span>
+                    </button>
+
+                    <button class="btn btn-sm ent-btn ent-btn-warning px-3 py-2 d-md-none d-flex align-items-center gap-1" style="height: 44px;"
+                        type="button" data-bs-toggle="collapse" data-bs-target="#collapseFilterMobile" aria-expanded="false" aria-controls="collapseFilterMobile">
+                        <i class="fas fa-filter"></i>
+                        <span>Filter</span>
+                        <i class="fas fa-chevron-down ms-1"></i>
+                    </button>
+                </div>
+
+                <!-- CONTAINER DERETAN FILTER -->
+                <div class="col-12 col-md collapse d-md-block" id="collapseFilterMobile">
+                    <div class="row g-2 align-items-center mt-2 mt-md-0 pt-2 pt-md-0 border-top border-md-0">
+
+                        <!-- Filter Dari Tanggal -->
+                        <div class="col-12 col-sm-6 col-md">
+                            <div class="form-floating-custom">
+                                <label for="start_date">Dari Tanggal</label>
+                                <input class="form-control ent-input font-mono-code" type="date" id="start_date" name="start_date" value="{{ date('Y-m-01') }}" />
+                            </div>
+                        </div>
+
+                        <!-- Filter Sampai Tanggal -->
+                        <div class="col-12 col-sm-6 col-md">
+                            <div class="form-floating-custom">
+                                <label for="end_date">Sampai Tanggal</label>
+                                <input class="form-control ent-input font-mono-code" type="date" id="end_date" name="end_date" value="{{ date('Y-m-d') }}" />
+                            </div>
+                        </div>
+
+                        <!-- Filter Kategori Layanan -->
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <div class="form-floating-custom">
+                                <label for="kategori_layanan">Kategori Layanan</label>
+                                <select class="form-select ent-input" id="kategori_layanan" name="kategori_layanan">
+                                    <option value="ALL">-- Semua Layanan --</option>
+                                    <option value="IGD">IGD (Gawat Darurat)</option>
+                                    <option value="RANAP">Rawat Inap</option>
+                                    <option value="POLIKLINIK">Rawat Jalan / Poliklinik</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Filter Pencarian -->
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <div class="form-floating-custom">
+                                <label for="keyword">Pencarian</label>
+                                <input class="form-control ent-input" type="text" id="keyword" name="keyword" placeholder="Cari No Reg / Nama / RM..." />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </form>
     </div>
-    <div class="card-body p-3">
-        <div class="table-responsive">
-            <table id="table-order-internal" class="table table-custom align-middle w-100 mb-0">
+
+    <div class="card-body p-0">
+        <div class="table-responsive pb-3">
+            <table id="table-order-internal" class="table table-custom align-middle w-100">
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 50px;">No</th>
-                        <th>Tgl Order & No Reg</th>
-                        <th>Pasien & RM</th>
-                        <th>Kategori & Ruangan</th>
+                        <th class="text-center" style="width: 55px;">No</th>
+                        <th>Tgl Order &amp; No Reg</th>
+                        <th>Pasien &amp; RM</th>
+                        <th>Kategori &amp; Ruangan</th>
                         <th>Dokter DPJP</th>
                         <th class="text-center">Status Order</th>
-                        <th class="text-center" style="width: 150px;">Aksi</th>
+                        <th class="text-center" style="width: 155px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -192,71 +490,75 @@
 <!-- MODAL DETAIL ORDER RESEP -->
 <div class="modal fade" id="modalDetailOrder" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
-        <div class="modal-content border-0 retro-card">
-            <div class="modal-header py-3 px-4" style="background-color: var(--retro-yellow); border-bottom: 3px solid var(--retro-dark);">
-                <h5 class="modal-title fw-bolder text-dark">
-                    <i class="fas fa-prescription-bottle-alt me-2"></i> Rincian Order Resep: <span id="detail_nama_pasien" class="text-danger"></span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content modal-ent-content">
+            <div class="modal-header modal-ent-header">
+                <h6 class="modal-title fw-bold text-white d-flex align-items-center mb-0">
+                    <i class="fas fa-prescription-bottle-alt text-info me-2"></i>
+                    Rincian Order Resep: <span id="detail_nama_pasien" class="text-info ms-1"></span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4 bg-white">
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <table class="table table-sm table-borderless fs--1 fw-bold text-dark">
-                            <tr>
-                                <td width="130">No. Registrasi</td>
-                                <td width="10">:</td>
-                                <td id="lbl_no_reg" class="text-success">-</td>
-                            </tr>
-                            <tr>
-                                <td>Kategori Layanan</td>
-                                <td>:</td>
-                                <td id="lbl_kategori_layanan">-</td>
-                            </tr>
-                            <tr>
-                                <td>Dokter Pengirim</td>
-                                <td>:</td>
-                                <td id="lbl_dokter">-</td>
-                            </tr>
-                        </table>
+            <div class="modal-body p-3 p-md-4">
+                <div class="row g-3 mb-3 align-items-center">
+                    <div class="col-md-7">
+                        <div class="ent-info-box">
+                            <table class="table table-sm table-borderless mb-0 small fw-semibold">
+                                <tr>
+                                    <td width="135" class="text-muted py-1">No. Registrasi</td>
+                                    <td width="14" class="py-1">:</td>
+                                    <td id="lbl_no_reg" class="fw-bold text-primary font-mono-code py-1">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted py-1">Kategori Layanan</td>
+                                    <td class="py-1">:</td>
+                                    <td id="lbl_kategori_layanan" class="fw-bold py-1">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted py-1">Dokter Pengirim</td>
+                                    <td class="py-1">:</td>
+                                    <td id="lbl_dokter" class="fw-bold py-1">-</td>
+                                </tr>
+                            </table>
+                        </div>
                     </div>
-                    <div class="col-md-6 text-md-end">
-                        <span class="retro-badge bg-cyan text-dark d-inline-block mb-1" id="lbl_status_verifikasi">Status: Menunggu</span>
+                    <div class="col-md-5 text-md-end">
+                        <span class="ent-badge bg-info bg-opacity-15 text-white border border-info border-opacity-25" id="lbl_status_verifikasi">
+                            Status: Menunggu
+                        </span>
                     </div>
                 </div>
 
-                <div class="table-responsive mb-3">
-                    <table class="table table-bordered table-sm fs--1 align-middle text-center table-custom" style="border: 2px solid var(--retro-dark);">
-                        <thead class="table-dark" style="background-color: var(--retro-dark); color: var(--retro-green);">
+                <div class="table-responsive rounded-3 mb-2" style="border: 1px solid var(--ent-grid-border);">
+                    <table class="table table-custom align-middle text-center w-100">
+                        <thead>
                             <tr>
                                 <th class="py-2 px-3 text-start">Nama Obat</th>
-                                <th class="py-2 px-3 text-center" style="width: 60px;">Qty</th>
+                                <th class="py-2 px-3 text-center" style="width: 65px;">Qty</th>
                                 <th class="py-2 px-3 text-start" style="width: 150px;">Signa</th>
-                                <th class="py-2 px-3 text-end" style="width: 120px;">Harga Satuan</th>
-                                <th class="py-2 px-3 text-end" style="width: 120px;">Subtotal</th>
-                                <!-- Tambahan Kolom Baru -->
+                                <th class="py-2 px-3 text-end" style="width: 125px;">Harga Satuan</th>
+                                <th class="py-2 px-3 text-end" style="width: 130px;">Subtotal</th>
                                 <th class="py-2 px-3 text-center" style="width: 90px;">Sedia?</th>
-                                <th class="py-2 px-3 text-center" style="width: 180px;">Keterangan / Notes</th>
+                                <th class="py-2 px-3 text-start" style="width: 190px;">Keterangan / Notes</th>
                             </tr>
                         </thead>
-                        <tbody id="tbody-detail-resep" class="bg-white">
+                        <tbody id="tbody-detail-resep">
                             <tr>
-                                <td colspan="7" class="text-center py-3">Memuat rincian obat...</td>
+                                <td colspan="7" class="text-center py-4 text-muted">Memuat rincian obat...</td>
                             </tr>
                         </tbody>
-                        <tfoot class="bg-light">
-                            <tr style="border-top: 3px solid var(--retro-dark);">
-                                <td colspan="4" class="text-end fw-bolder text-dark px-3 py-2 text-uppercase">Total Biaya Resep (Tersedia):</td>
-                                <td class="text-end fw-bolder text-danger px-3 py-2" id="total-resep-text">Rp 0</td>
+                        <tfoot>
+                            <tr style="background-color: rgba(79, 70, 229, 0.06);">
+                                <td colspan="4" class="text-end fw-bold px-3 py-2 text-uppercase small">Total Biaya Resep (Tersedia):</td>
+                                <td class="text-end fw-bold text-success font-mono-code px-3 py-2" id="total-resep-text">Rp 0</td>
                                 <td colspan="2"></td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
             </div>
-            <div class="modal-footer bg-light border-top border-dark d-flex justify-content-between">
-                <button type="button" class="btn btn-secondary btn-sm fw-bold px-4 retro-btn" data-bs-dismiss="modal">Tutup</button>
-                <button type="button" class="btn btn-success btn-sm fw-bold px-4 retro-btn retro-btn-success" id="btn-proses-farmasi">
+            <div class="modal-footer px-4 py-3 d-flex justify-content-between align-items-center" style="border-top: 1px solid var(--ent-grid-border);">
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold px-3" data-bs-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-sm ent-btn ent-btn-success py-2 px-4" id="btn-proses-farmasi">
                     <i class="fas fa-check-circle me-1"></i> Proses Penjualan Farmasi
                 </button>
             </div>
@@ -268,19 +570,20 @@
 @section('base.js')
 <script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
 <script src="https://cdn.datatables.net/2.2.2/js/dataTables.bootstrap5.js"></script>
+<script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.js"></script>
+<script src="https://cdn.datatables.net/responsive/3.0.4/js/responsive.bootstrap5.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     let tableOrderInternal;
     let currentRegistrasiId = null;
 
     $(document).ready(function() {
-        // Konfigurasi DataTable Server-Side (Pastikan Anda membuat route ini di backend)
         tableOrderInternal = $('#table-order-internal').DataTable({
             processing: true,
-            serverSide: false, // <--- Pastikan ini false
+            serverSide: false,
             responsive: true,
             ajax: {
-                url: "{{ route('farmasi.order.internal.data') }}", // <-- Ganti dengan Route Backend Anda
+                url: "{{ route('farmasi.order.internal.data') }}",
                 type: "GET",
                 data: function(d) {
                     d.start_date = $('#start_date').val();
@@ -292,60 +595,95 @@
             columns: [{
                     data: null,
                     render: function(data, type, row, meta) {
-                        return meta.row + 1; // Membuat nomor urut otomatis berdasarkan baris
+                        return meta.row + 1;
                     },
                     orderable: false,
                     searchable: false,
-                    className: 'text-center'
+                    className: 'text-center font-mono-code fw-semibold'
                 },
                 {
                     data: 'no_registrasi',
                     render: function(data, type, row) {
-                        return `<span class="fw-bold text-success">${data}</span><br>
-                    <small class="text-muted"><i class="far fa-clock"></i> ${row.tgl_order}</small>`;
+                        return `<span class="fw-bold text-primary font-mono-code">${data}</span><br>
+                                <small class="text-muted font-mono-code"><i class="far fa-clock me-1"></i>${row.tgl_order}</small>`;
                     }
                 },
                 {
                     data: 'nama_pasien',
                     render: function(data, type, row) {
-                        return `<span class="fw-bold text-dark">${data}</span><br>
-                    <small class="text-muted">RM: ${row.pid}</small>`;
+                        return `<span class="fw-bold">${data}</span><br>
+                                <small class="text-muted font-mono-code">RM: ${row.pid}</small>`;
                     }
                 },
                 {
                     data: 'kategori',
                     render: function(data, type, row) {
-                        let badgeColor = data === 'IGD' ? 'bg-danger text-white' : (data === 'RANAP' ? 'bg-warning text-dark' : 'bg-primary text-white');
-                        return `<span class="retro-badge ${badgeColor} mb-1">${data}</span><br>
-                    <small class="text-dark fw-bold">${row.nama_ruangan}</small>`;
+                        let badgeClass = data === 'IGD' ?
+                            'bg-danger bg-opacity-15 text-white' :
+                            (data === 'RANAP' ?
+                                'bg-warning bg-opacity-20 text-white' :
+                                'bg-primary bg-opacity-15 text-white');
+                        return `<span class="ent-badge ${badgeClass} mb-1">${data}</span><br>
+                                <small class="fw-semibold">${row.nama_ruangan}</small>`;
                     }
                 },
                 {
                     data: 'nama_dokter',
-                    name: 'nama_dokter'
+                    name: 'nama_dokter',
+                    className: 'fw-semibold'
                 },
                 {
                     data: 'status_order',
                     className: 'text-center',
                     render: function(data) {
-                        let badge = data === 'Selesai' ? 'bg-success' : 'bg-warning text-dark';
-                        return `<span class="retro-badge ${badge}">${data}</span>`;
+                        let badgeClass = data === 'Selesai' ?
+                            'bg-success bg-opacity-15 text-white' :
+                            'bg-warning bg-opacity-20 text-white';
+                        return `<span class="ent-badge ${badgeClass}">${data}</span>`;
                     }
                 },
                 {
-                    data: 'aksi',
+                    data: null,
                     className: 'text-center',
                     orderable: false,
                     searchable: false,
                     render: function(data, type, row) {
+                        const regId = row.registrasi_id ?? '';
+                        const namaPasien = row.nama_pasien ?? '-';
+                        const kategori = row.kategori ?? '-';
+                        const dokter = row.nama_dokter ?? '-';
+                        const noReg = row.no_registrasi ?? '-';
+
                         return `
-                <button type="button" class="btn retro-btn retro-btn-primary btn-sm px-3 py-1 fs--2" onclick="lihatDetailOrder('${row.registrasi_id}', '${row.nama_pasien}', '${row.kategori}', '${row.nama_dokter}', '${row.no_registrasi}')">
-                    <i class="fas fa-eye"></i> Detail Order
-                </button>
-            `;
+            <button type="button" class="btn btn-sm ent-btn ent-btn-primary px-3 py-1.5" onclick="lihatDetailOrder('${regId}', '${namaPasien}', '${kategori}', '${dokter}', '${noReg}')">
+                <i class="fas fa-eye me-1"></i> Detail Order
+            </button>
+        `;
                     }
                 }
-            ]
+            ],
+            language: {
+                search: "_INPUT_",
+                searchPlaceholder: "Cari nama, RM, atau No Reg...",
+                lengthMenu: "Tampilkan _MENU_ data",
+                info: "Menampilkan _START_ - _END_ dari _TOTAL_ order",
+                paginate: {
+                    first: "Awal",
+                    last: "Akhir",
+                    next: "<i class='fas fa-chevron-right'></i>",
+                    previous: "<i class='fas fa-chevron-left'></i>"
+                },
+                processing: `
+                    <div class="py-4 text-center">
+                        <div class="spinner-border text-primary mb-2" style="width: 2rem; height: 2rem;" role="status"></div>
+                        <span class="fw-semibold small d-block">Memuat data order resep...</span>
+                    </div>
+                `
+            }
+        });
+
+        $(document).on('change', '.switch-ketersediaan', function() {
+            hitungUlangTotalResep();
         });
     });
 
@@ -360,7 +698,7 @@
         $('#lbl_kategori_layanan').text(kategori);
         $('#lbl_dokter').text(dokter);
 
-        $('#tbody-detail-resep').html('<tr><td colspan="7" class="text-center py-3">Memuat data order resep...</td></tr>');
+        $('#tbody-detail-resep').html('<tr><td colspan="7" class="text-center py-4 text-muted">Memuat data order resep...</td></tr>');
         $('#total-resep-text').text('Rp 0');
 
         $('#modalDetailOrder').modal('show');
@@ -382,30 +720,29 @@
                             let harga = parseFloat(item.harga) || 0;
                             let subtotal = qty * harga;
 
-                            // Tambahkan input toggle dan catatan
                             resepRows += `
                                 <tr data-kode="${item.farm_data_obat_code}">
-                                    <td class="fw-bold text-dark text-start">${item.nama_obat}</td>
-                                    <td class="text-center fw-bold">${qty}</td>
+                                    <td class="fw-semibold text-start">${item.nama_obat}</td>
+                                    <td class="text-center fw-bold font-mono-code">${qty}</td>
                                     <td class="text-start">${item.signa || '-'}</td>
-                                    <td class="text-end">Rp ${harga.toLocaleString('id-ID')}</td>
-                                    <td class="text-end fw-bold text-success subtotal-cell" data-subtotal="${subtotal}">Rp ${subtotal.toLocaleString('id-ID')}</td>
+                                    <td class="text-end font-mono-code">Rp ${harga.toLocaleString('id-ID')}</td>
+                                    <td class="text-end fw-bold text-success font-mono-code subtotal-cell" data-subtotal="${subtotal}">Rp ${subtotal.toLocaleString('id-ID')}</td>
                                     <td class="text-center">
                                         <div class="form-check form-switch d-flex justify-content-center mb-0">
-                                            <input class="form-check-input switch-ketersediaan" type="checkbox" checked onchange="hitungUlangTotalResep()">
+                                            <input class="form-check-input switch-ketersediaan" type="checkbox" checked>
                                         </div>
                                     </td>
                                     <td>
-                                        <input type="text" class="form-control form-control-sm retro-input input-keterangan" placeholder="Tulis alasan jika kosong...">
+                                        <input type="text" class="form-control form-control-sm input-keterangan" placeholder="Tulis alasan jika kosong...">
                                     </td>
                                 </tr>`;
                         });
                     } else {
-                        resepRows = '<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada obat pada order resep ini.</td></tr>';
+                        resepRows = '<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada obat pada order resep ini.</td></tr>';
                     }
 
                     $('#tbody-detail-resep').html(resepRows);
-                    hitungUlangTotalResep(); // Hitung total saat pertama kali di load
+                    hitungUlangTotalResep();
                 }
             },
             error: function() {
@@ -414,31 +751,31 @@
         });
     }
 
-    // FUNGSI UNTUK MENGHITUNG ULANG TOTAL (Mengabaikan obat yang di-uncheck / tidak sedia)
     function hitungUlangTotalResep() {
         let totalBiaya = 0;
         $('#tbody-detail-resep tr').each(function() {
             let row = $(this);
-            let isSedia = row.find('.switch-ketersediaan').is(':checked');
+            let switchEl = row.find('.switch-ketersediaan');
+            if (switchEl.length === 0) return;
+
+            let isSedia = switchEl.is(':checked');
             let subtotal = parseFloat(row.find('.subtotal-cell').attr('data-subtotal')) || 0;
 
             if (isSedia) {
                 totalBiaya += subtotal;
-                row.find('.input-keterangan').prop('disabled', true).val(''); // Jika sedia, disable keterangan
-                row.removeClass('bg-light text-muted');
+                row.find('.input-keterangan').prop('disabled', true).val('');
+                row.removeClass('ent-row-disabled');
             } else {
-                row.find('.input-keterangan').prop('disabled', false); // Jika kosong, enable keterangan
-                row.addClass('bg-light text-muted');
+                row.find('.input-keterangan').prop('disabled', false);
+                row.addClass('ent-row-disabled');
             }
         });
         $('#total-resep-text').text('Rp ' + totalBiaya.toLocaleString('id-ID'));
     }
 
-    // EKSEKUSI PROSES PENJUALAN FARMASI
     $('#btn-proses-farmasi').off('click').on('click', function() {
         if (!currentRegistrasiId) return;
 
-        // Kumpulkan data persediaan & keterangan dari tabel
         let orderProsesData = [];
         $('#tbody-detail-resep tr').each(function() {
             let row = $(this);
@@ -462,10 +799,7 @@
             cancelButtonText: 'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
-                console.log("Data Order yang diproses: ", orderProsesData); // Lihat data di inspect element console
-
-                // Di sini Anda bisa mengirim 'orderProsesData' ke Controller Kasir via AJAX
-                // atau menyimpan ke session sebelum dilempar ke halaman Kasir Penjualan
+                console.log("Data Order yang diproses: ", orderProsesData);
 
                 Swal.fire({
                     icon: 'success',
