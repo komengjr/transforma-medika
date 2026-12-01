@@ -254,7 +254,7 @@ class CreateFarmasiProcurementTables extends Migration
         });
         Schema::create('farm_order_data_racikan_detail', function (Blueprint $table) {
             $table->bigIncrements('id_racikan_detail');
-            $table->string('farm_order_data_racikan_detail_code', 64)->unique();
+            $table->string('farm_order_data_racikan_detail_code', 64)->unique('uq_fod_racikan_detail_code');
             $table->string('farm_order_data_list_code', 64)->index();
             $table->string('farm_order_data_code', 64)->index();
             $table->string('farm_data_obat_code', 64)->index();
