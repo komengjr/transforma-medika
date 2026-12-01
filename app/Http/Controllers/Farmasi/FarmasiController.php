@@ -578,33 +578,53 @@ class FarmasiController extends Controller
             $gudangCode = 'GDG-UTAMA';
             $doctor = DB::table('master_doctor')->get();
 
-            $data = DB::table('farm_data_obat as o')
-                ->leftJoin('farm_data_obat_sale as s', function ($join) {
-                    $join->on('s.farm_data_obat_code', '=', 'o.farm_data_obat_code')
-                        ->where('s.is_default', 1)
-                        ->where('s.is_active', 1);
+            // 1. Subquery harga jual default & aktif
+            $hargaExpr = \Illuminate\Support\Facades\Schema::hasColumn('farm_data_obat_sale', 'farm_data_obat_sale_sell')
+                ? 'MAX(farm_data_obat_sale_sell)'
+                : '0';
+
+            $hargaQuery = DB::table('farm_data_obat_sale')
+                ->select('farm_data_obat_code', DB::raw("COALESCE({$hargaExpr}, 0) as harga_katalog"));
+
+            if (\Illuminate\Support\Facades\Schema::hasColumn('farm_data_obat_sale', 'is_default')) {
+                $hargaQuery->where('is_default', 1);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('farm_data_obat_sale', 'is_active')) {
+                $hargaQuery->where('is_active', 1);
+            }
+            $hargaSub = $hargaQuery->groupBy('farm_data_obat_code');
+
+            // 2. Subquery stok gudang utama
+            $stokExpr = \Illuminate\Support\Facades\Schema::hasColumn('farm_gudang_stok', 'farm_stok_qty')
+                ? 'SUM(farm_stok_qty)'
+                : '0';
+
+            $stokQuery = DB::table('farm_gudang_stok')
+                ->select('farm_data_obat_code', DB::raw("COALESCE({$stokExpr}, 0) as stok_katalog"));
+
+            if (\Illuminate\Support\Facades\Schema::hasColumn('farm_gudang_stok', 'farm_gudang_code')) {
+                $stokQuery->where('farm_gudang_code', '=', $gudangCode);
+            }
+            $stokSub = $stokQuery->groupBy('farm_data_obat_code');
+
+            // 3. Query utama katalog obat resep
+            $obatQuery = DB::table('farm_data_obat as o')
+                ->leftJoinSub($hargaSub, 's', function ($join) {
+                    $join->on('s.farm_data_obat_code', '=', 'o.farm_data_obat_code');
                 })
-                ->leftJoin('farm_gudang_stok as st', function ($join) use ($gudangCode) {
-                    $join->on('st.farm_data_obat_code', '=', 'o.farm_data_obat_code')
-                        ->where('st.farm_gudang_code', '=', $gudangCode);
-                })
-                ->where('o.is_active', 1)
-                ->groupBy(
-                    'o.id_farm_data_obat',
-                    'o.farm_data_obat_code',
-                    'o.farm_data_obat_name',
-                    'o.farm_data_obat_generik',
-                    'o.farm_data_obat_cat',
-                    'o.farm_data_obat_jenis',
-                    'o.farm_data_obat_golongan',
-                    'o.farm_data_obat_satuan',
-                    'o.farm_data_obat_pabrik',
-                    'o.farm_data_obat_gambar'
-                )
+                ->leftJoinSub($stokSub, 'st', function ($join) {
+                    $join->on('st.farm_data_obat_code', '=', 'o.farm_data_obat_code');
+                });
+
+            if (\Illuminate\Support\Facades\Schema::hasColumn('farm_data_obat', 'is_active')) {
+                $obatQuery->where('o.is_active', 1);
+            }
+
+            $data = $obatQuery
                 ->select(
                     'o.*',
-                    DB::raw('COALESCE(MAX(s.farm_data_obat_sale_sell), 0) as harga_katalog'),
-                    DB::raw('COALESCE(SUM(st.farm_stok_qty), 0) as stok_katalog')
+                    DB::raw('COALESCE(s.harga_katalog, 0) as harga_katalog'),
+                    DB::raw('COALESCE(st.stok_katalog, 0) as stok_katalog')
                 )
                 ->orderBy('o.farm_data_obat_name', 'asc')
                 ->get();
