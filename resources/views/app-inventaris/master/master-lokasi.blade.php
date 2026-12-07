@@ -1,139 +1,387 @@
 @extends('layouts.layouts')
+
 @section('base.css')
-    <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.bootstrap5.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.4/css/responsive.bootstrap5.css">
-    <link href="{{ asset('vendors/choices/choices.min.css') }}" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.bootstrap5.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.4/css/responsive.bootstrap5.css">
+<link href="{{ asset('vendors/choices/choices.min.css') }}" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --ent-indigo: #4f46e5;
+        --ent-indigo-dark: #4338ca;
+        --ent-grid-border: rgba(99, 102, 241, 0.28);
+        --ent-emerald: #059669;
+        --ent-surface: #ffffff;
+    }
+
+    [data-bs-theme="dark"],
+    .dark {
+        --ent-surface: #0f172a;
+    }
+
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-mono-code {
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .ent-card {
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+    }
+
+    .ent-card > .card-header {
+        border-bottom: 1px solid var(--ent-grid-border) !important;
+    }
+
+    .ent-table-surface {
+        background-color: var(--bs-body-bg, var(--ent-surface));
+    }
+
+    .ent-header-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+        border: 1px solid rgba(99, 102, 241, 0.35);
+        border-radius: 16px;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+        color: #ffffff;
+        overflow: hidden;
+    }
+
+    .ent-glass-pill {
+        background: rgba(255, 255, 255, 0.09);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px;
+        color: #ffffff;
+    }
+
+    .ent-btn {
+        font-weight: 600 !important;
+        border-radius: 10px;
+        transition: all 0.18s ease;
+        cursor: pointer;
+        font-size: 0.82rem;
+    }
+
+    .ent-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .ent-btn-primary {
+        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        border: none;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+
+    .ent-btn-primary:hover {
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+        color: #ffffff;
+    }
+
+    .ent-btn-success {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        border: none;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .ent-btn-success:hover {
+        box-shadow: 0 6px 16px rgba(5, 150, 105, 0.35);
+        color: #ffffff;
+    }
+
+    .ent-badge {
+        border-radius: 9999px;
+        padding: 4px 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.68rem;
+        letter-spacing: 0.03em;
+    }
+
+    .ent-table-wrap {
+        width: 100%;
+        overflow-x: hidden !important;
+    }
+
+    .table-custom {
+        width: 100% !important;
+        max-width: 100% !important;
+        border-collapse: collapse !important;
+        margin-bottom: 0 !important;
+    }
+
+    .table-custom thead th {
+        background-color: rgba(79, 70, 229, 0.12) !important;
+        color: var(--bs-body-color) !important;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        border: 1px solid var(--ent-grid-border) !important;
+        border-bottom: 2px solid rgba(79, 70, 229, 0.45) !important;
+        padding: 10px 8px;
+        letter-spacing: 0.03em;
+        white-space: normal;
+    }
+
+    .table-custom thead th:first-child {
+        border-left: none !important;
+    }
+
+    .table-custom thead th:last-child {
+        border-right: none !important;
+    }
+
+    .table-custom tbody tr {
+        transition: background-color 0.15s ease;
+    }
+
+    .table-custom tbody tr:hover,
+    .table-custom tbody tr:hover td {
+        background-color: rgba(79, 70, 229, 0.07) !important;
+    }
+
+    .table-custom td {
+        border: 1px solid var(--ent-grid-border) !important;
+        font-weight: 500;
+        color: var(--bs-body-color) !important;
+        padding: 9px 8px;
+        vertical-align: middle;
+        font-size: 0.78rem;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .table-custom td:last-child {
+        white-space: nowrap;
+        word-break: normal;
+    }
+
+    .table-custom tbody td:first-child {
+        border-left: none !important;
+    }
+
+    .table-custom tbody td:last-child {
+        border-right: none !important;
+    }
+
+    #example_wrapper > .row:first-child,
+    #example_wrapper .dt-layout-row:first-child {
+        padding: 14px 18px 10px 18px;
+        margin: 0 !important;
+    }
+
+    #example_wrapper > .row:last-child,
+    #example_wrapper .dt-layout-row:last-child {
+        padding: 12px 18px 16px 18px;
+        margin: 0 !important;
+        border-top: 1px solid var(--ent-grid-border);
+    }
+
+    #example_wrapper .dt-layout-table {
+        margin: 0 !important;
+        overflow-x: hidden !important;
+    }
+
+    #example_wrapper .dataTables_filter input,
+    #example_wrapper .dt-search input {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 10px !important;
+        padding: 6px 12px !important;
+        font-size: 0.82rem !important;
+        height: 36px !important;
+        background-color: var(--bs-body-bg) !important;
+        color: var(--bs-body-color) !important;
+    }
+
+    #example_wrapper .dataTables_length select,
+    #example_wrapper .dt-length select {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 8px !important;
+        padding: 4px 28px 4px 10px !important;
+        height: 34px !important;
+        font-size: 0.82rem !important;
+        background-color: var(--bs-body-bg) !important;
+        color: var(--bs-body-color) !important;
+    }
+
+    .page-item.active .page-link {
+        background-color: var(--ent-indigo) !important;
+        border-color: var(--ent-indigo) !important;
+        color: #ffffff !important;
+        border-radius: 8px;
+    }
+
+    .page-link {
+        color: var(--bs-body-color);
+        border-radius: 8px;
+        margin: 0 2px;
+        border: 1px solid var(--ent-grid-border);
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .modal-ent-content {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 18px !important;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35) !important;
+        background-color: var(--bs-body-bg, var(--ent-surface)) !important;
+        color: var(--bs-body-color);
+        overflow: hidden;
+    }
+</style>
 @endsection
+
 @section('content')
-    <div class="row mb-3 ">
-        <div class="col">
-            <div class="card bg-200 shadow border border-primary bg-primary">
-                <div class="row gx-0 flex-between-center">
-                    <div class="col-sm-auto d-flex align-items-center border-bottom">
-                        <img class="ms-3 mx-3 m-2" src="{{ asset('img/app.png') }}" alt="" width="50" />
-                        <div>
-                            <h6 class="text-white fs--1 mb-0 pt-2" style="color: white !important;">Welcome to </h6>
-                            <h4 class="text-white fw-bold mb-1" style="color: white !important;">Trans <span
-                                    class="text-white fw-medium" style="color: white !important;">Management
-                                    System</span></h4>
+<!-- 1. BANNER HEADER ENTERPRISE -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card ent-header-banner p-1">
+            <div class="card-body p-3 p-md-4 text-white position-relative" style="z-index: 2;">
+                <div class="row align-items-center gy-3">
+                    <div class="col-lg-8 d-flex align-items-center">
+                        <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width: 60px; height: 60px;">
+                            <i class="fas fa-map-marked-alt fa-2x text-info"></i>
                         </div>
-                        <img class="ms-n4 d-none d-lg-block "
-                            src="{{ asset('asset/img/illustrations/crm-line-chart.png') }}" alt="" width="150" />
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                <span class="ent-badge" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.4); color: #7dd3fc;">
+                                    <i class="fas fa-warehouse me-1"></i> TRANS MANAGEMENT SYSTEM
+                                </span>
+                                <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 600;">Manajemen Lokasi &amp; Ruangan</span>
+                            </div>
+                            <h4 class="mb-0 fw-bold" style="letter-spacing: -0.02em; color: #ffffff;">
+                                Master <span class="fw-normal" style="color: #cbd5e1;">Lokasi</span>
+                            </h4>
+                            <p class="mb-0 small" style="color: #cbd5e1;">Kelola data lokasi penempatan inventaris, tambah data baru, atau import dari file Excel.</p>
+                        </div>
                     </div>
-                    <div class="col-xl-auto px-3 py-2">
-                        <h6 class="text-white fs--1 mb-0" style="color: white !important;">Menu : </h6>
-                        <h4 class="text-white fw-bold mb-0" style="color: white !important;">Master <span
-                                class="text-white fw-medium" style="color: white !important;">Lokasi</span>
-                        </h4>
+
+                    <div class="col-lg-4 text-lg-end">
+                        <div class="d-inline-flex gap-2 flex-wrap justify-content-lg-end">
+                            <button type="button" class="btn ent-btn ent-btn-primary px-3 py-2"
+                                data-bs-toggle="modal" data-bs-target="#modal-master-barang-xl"
+                                id="button-add-barang" data-code="123">
+                                <i class="fas fa-plus-circle me-1"></i> Tambah Barang
+                            </button>
+                            <button type="button" class="btn ent-btn ent-btn-success px-3 py-2"
+                                data-bs-toggle="modal" data-bs-target="#modal-cabang"
+                                id="button-data-barang-cabang" data-code="123">
+                                <i class="fas fa-file-excel me-1"></i> Import Excel
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    <div class="card mb-3">
-        <div class="card-header bg-primary">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h3 class="m-0"><span class="badge bg-primary m-0 p-0">Master Lokasi</span></h3>
-                </div>
-                <div class="col-auto">
-                    <div class="btn-group" role="group">
-                        <button class="btn btn-sm btn-falcon-primary dropdown-toggle" id="btnGroupVerticalDrop2"
-                            type="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span
-                                class="fas fa-align-left me-1" data-fa-transform="shrink-3"></span>Menu</button>
-                        <div class="dropdown-menu" aria-labelledby="btnGroupVerticalDrop2">
-                            <button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-master-barang-xl"
-                                id="button-add-barang" data-code="123"><span class="far fa-edit"></span>
-                                Tambah Barang</button>
-                            <div class="dropdown-divider"></div>
-                            <button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-cabang"
-                                id="button-data-barang-cabang" data-code="123"><span class="fas fa-file-import"></span> -
-                                Import Excel</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+</div>
+
+<!-- 2. MAIN DATA TABLE CARD -->
+<div class="ent-card mb-4">
+    <div class="card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-map-pin text-primary"></i>
+            <h6 class="mb-0 fw-bold">Daftar Master Lokasi</h6>
         </div>
-        <div class="card-body border-top p-3">
-            <table id="example" class="table table-striped nowrap" style="width:100%">
-                <thead class="bg-200 text-700 fs--2">
+        <div class="text-muted small">
+            <i class="fas fa-info-circle me-1 text-primary"></i> Data lokasi &amp; penempatan inventaris
+        </div>
+    </div>
+
+    <div class="card-body p-0 ent-table-surface">
+        <div class="ent-table-wrap">
+            <table id="example" class="table table-custom align-middle mb-0 w-100">
+                <thead>
                     <tr>
-                        <th>No</th>
+                        <th class="text-center">No</th>
                         <th>Nama Barang</th>
                         <th>No Inventaris</th>
                         <th>Klasifikasi</th>
                         <th>Lokasi</th>
                         <th>Merk / Type</th>
                         <th>Tanggal Pembelian</th>
-                        <th>Harga Perolehan</th>
-                        <th>Action</th>
+                        <th class="text-end">Harga Perolehan</th>
+                        <th class="text-center">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     @php
                         $no = 1;
                     @endphp
-
                 </tbody>
             </table>
         </div>
     </div>
+</div>
 @endsection
+
 @section('base.js')
-    <div class="modal fade" id="modal-master-barang" data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1"
-        aria-labelledby="staticBackdropLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 95%;">
-            <div class="modal-content border-0">
-                <div class="position-absolute top-0 end-0 mt-3 me-3 z-index-1">
-                    <button class="btn-close btn btn-sm btn-circle d-flex flex-center transition-base"
-                        data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div id="menu-master-barang"></div>
+<div class="modal fade" id="modal-master-barang" data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1"
+    aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 95%;">
+        <div class="modal-content modal-ent-content">
+            <div class="position-absolute top-0 end-0 mt-3 me-3" style="z-index: 10;">
+                <button class="btn-close shadow-sm rounded-circle p-2" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+            <div id="menu-master-barang"></div>
         </div>
     </div>
-    <div class="modal fade" id="modal-master-barang-xl" data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1"
-        aria-labelledby="staticBackdropLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
-            <div class="modal-content border-0">
-                <div class="position-absolute top-0 end-0 mt-3 me-3 z-index-1">
-                    <button class="btn-close btn btn-sm btn-circle d-flex flex-center transition-base"
-                        data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div id="menu-master-barang-xl"></div>
+</div>
+
+<div class="modal fade" id="modal-master-barang-xl" data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1"
+    aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
+        <div class="modal-content modal-ent-content">
+            <div class="position-absolute top-0 end-0 mt-3 me-3" style="z-index: 10;">
+                <button class="btn-close shadow-sm rounded-circle p-2" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+            <div id="menu-master-barang-xl"></div>
         </div>
     </div>
-    <script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
-    <script src="https://cdn.datatables.net/2.2.2/js/dataTables.bootstrap5.js"></script>
-    <script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.js"></script>
-    <script src="https://cdn.datatables.net/responsive/3.0.4/js/responsive.bootstrap5.js"></script>
-    <script src="{{ asset('vendors/choices/choices.min.js') }}"></script>
-    <script>
-        new DataTable('#example', {
-            responsive: true
+</div>
+
+<script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/2.2.2/js/dataTables.bootstrap5.js"></script>
+<script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.js"></script>
+<script src="https://cdn.datatables.net/responsive/3.0.4/js/responsive.bootstrap5.js"></script>
+<script src="{{ asset('vendors/choices/choices.min.js') }}"></script>
+<script>
+    new DataTable('#example', {
+        responsive: false,
+        autoWidth: false
+    });
+</script>
+<script>
+    $(document).on("click", "#button-add-barang", function (e) {
+        e.preventDefault();
+        $('#menu-master-barang-xl').html(
+            '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2 fw-semibold small">Memuat Form...</p></div>'
+        );
+        $.ajax({
+            url: "{{ route('master_barang_add') }}",
+            type: "POST",
+            cache: false,
+            data: {
+                "_token": "{{ csrf_token() }}",
+                "code": 0
+            },
+            dataType: 'html',
+        }).done(function (data) {
+            $('#menu-master-barang-xl').html(data);
+        }).fail(function () {
+            $('#menu-master-barang-xl').html('<div class="alert alert-danger m-3 rounded-3">Gagal memuat data.</div>');
         });
-    </script>
-    <script>
-        $(document).on("click", "#button-add-barang", function (e) {
-            e.preventDefault();
-            $('#menu-master-barang-xl').html(
-                '<div class="spinner-border my-3" style="display: block; margin-left: auto; margin-right: auto;" role="status"><span class="visually-hidden">Loading...</span></div>'
-            );
-            $.ajax({
-                url: "{{ route('master_barang_add') }}",
-                type: "POST",
-                cache: false,
-                data: {
-                    "_token": "{{ csrf_token() }}",
-                    "code": 0
-                },
-                dataType: 'html',
-            }).done(function (data) {
-                $('#menu-master-barang-xl').html(data);
-            }).fail(function () {
-                $('#menu-master-barang-xl').html('eror');
-            });
-        });
-    </script>
+    });
+</script>
 @endsection

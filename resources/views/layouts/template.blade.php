@@ -10,9 +10,9 @@
         data-client-key="SB-Mid-client-TzBZ-AB8Hng2jGB_"></script>
 
     <!-- ===============================================-->
-    <!--    Document Title-->
+    <!--    Document Title -->
     <!-- ===============================================-->
-    <title>Demo | Management System</title>
+    <title>Master | Management System</title>
     @if (Auth::user()->access_status == 0)
     <script>
         window.location.replace("{{route('logout')}}")
@@ -34,7 +34,7 @@
     <link rel="stylesheet" href="{{ asset('asset/notifications/css/lobibox.min.css') }}" />
 
     <!-- ===============================================-->
-    <!--    Stylesheets-->
+    <!-- Stylesheets -->
     <!-- ===============================================-->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -4,17 +4,240 @@
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
-<!-- Filter Card -->
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-body p-4">
-        <h5 class="fw-bold mb-3 text-dark">
-            <i class="fab fa-whatsapp text-success me-2"></i> Pengiriman WhatsApp Tiket Peserta
-        </h5>
+<!-- Include DataTables CSS & Font/Icon -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
+<style>
+    :root {
+        --ent-indigo: #4f46e5;
+        --ent-indigo-dark: #4338ca;
+        --ent-grid-border: rgba(99, 102, 241, 0.28);
+        --ent-emerald: #059669;
+        --ent-surface: #ffffff;
+    }
+
+    [data-bs-theme="dark"],
+    .dark {
+        --ent-surface: #0f172a;
+    }
+
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-mono-code {
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .ent-card {
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+        overflow: visible !important;
+    }
+
+    .ent-card > .card-header {
+        border-bottom: 1px solid var(--ent-grid-border) !important;
+        border-top-left-radius: 16px !important;
+        border-top-right-radius: 16px !important;
+    }
+
+    .ent-body-surface {
+        background-color: var(--bs-body-bg, var(--ent-surface));
+        border-bottom-left-radius: 16px !important;
+        border-bottom-right-radius: 16px !important;
+    }
+
+    .ent-header-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+        border: 1px solid rgba(99, 102, 241, 0.35);
+        border-radius: 16px;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+        color: #ffffff;
+        overflow: hidden;
+    }
+
+    .ent-glass-pill {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 12px;
+        color: #ffffff;
+    }
+
+    .ent-badge {
+        border-radius: 9999px;
+        padding: 4px 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.68rem;
+        letter-spacing: 0.03em;
+    }
+
+    .ent-btn {
+        font-weight: 600 !important;
+        border-radius: 10px;
+        transition: all 0.18s ease;
+        font-size: 0.78rem;
+    }
+
+    .ent-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .ent-filter-select {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 10px !important;
+        background-color: var(--bs-body-bg, var(--ent-surface)) !important;
+        color: var(--bs-body-color) !important;
+        font-weight: 600;
+        font-size: 0.82rem;
+    }
+
+    .ent-filter-select:focus {
+        border-color: var(--ent-indigo) !important;
+        box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.15) !important;
+    }
+
+    .ent-table-wrap {
+        width: 100%;
+        overflow: visible !important;
+    }
+
+    .table-custom {
+        width: 100% !important;
+        max-width: 100% !important;
+        border-collapse: collapse !important;
+        margin-bottom: 0 !important;
+    }
+
+    .table-custom thead th {
+        background-color: rgba(79, 70, 229, 0.12) !important;
+        color: var(--bs-body-color) !important;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        border: 1px solid var(--ent-grid-border) !important;
+        border-bottom: 2px solid rgba(79, 70, 229, 0.45) !important;
+        padding: 10px 8px;
+        letter-spacing: 0.03em;
+        white-space: normal;
+    }
+
+    .table-custom thead th:first-child {
+        border-left: none !important;
+    }
+
+    .table-custom thead th:last-child {
+        border-right: none !important;
+    }
+
+    .table-custom tbody tr {
+        transition: background-color 0.15s ease;
+    }
+
+    .table-custom tbody tr:hover,
+    .table-custom tbody tr:hover td {
+        background-color: rgba(79, 70, 229, 0.07) !important;
+    }
+
+    .table-custom td {
+        border: 1px solid var(--ent-grid-border) !important;
+        font-weight: 500;
+        color: var(--bs-body-color) !important;
+        padding: 9px 8px;
+        vertical-align: middle;
+        font-size: 0.78rem;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .table-custom td:last-child {
+        white-space: nowrap;
+        word-break: normal;
+    }
+
+    .table-custom tbody td:first-child {
+        border-left: none !important;
+    }
+
+    .table-custom tbody td:last-child {
+        border-right: none !important;
+    }
+
+    #tablePeserta_wrapper > .row:first-child,
+    #tablePeserta_wrapper .dt-layout-row:first-child {
+        padding: 14px 18px 10px 18px;
+        margin: 0 !important;
+    }
+
+    #tablePeserta_wrapper > .row:last-child,
+    #tablePeserta_wrapper .dt-layout-row:last-child {
+        padding: 12px 18px 16px 18px;
+        margin: 0 !important;
+        border-top: 1px solid var(--ent-grid-border);
+    }
+</style>
+
+<!-- 1. BANNER HEADER WHATSAPP TICKET -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card ent-header-banner p-1">
+            <div class="card-body p-3 p-md-4 text-white position-relative">
+                <i class="fab fa-whatsapp position-absolute text-white" style="font-size: 9rem; right: -16px; bottom: -26px; opacity: 0.08; pointer-events: none;"></i>
+                <div class="row align-items-center gy-3 position-relative" style="z-index: 2;">
+                    <div class="col-lg-8 d-flex align-items-center">
+                        <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width: 58px; height: 58px;">
+                            <i class="fab fa-whatsapp fa-lg text-success"></i>
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                <span class="ent-badge" style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.45); color: #6ee7b7;">
+                                    <i class="fas fa-ticket-alt me-1"></i> WHATSAPP TICKET DISPATCH
+                                </span>
+                                <span style="color: #cbd5e1; font-size: 0.75rem; font-weight: 600;">Pengiriman Pesan &amp; Tautan WhatsApp</span>
+                            </div>
+                            <h4 class="mb-0 fw-bold" style="letter-spacing: -0.02em; color: #ffffff;">
+                                Pengiriman WhatsApp Tiket Peserta
+                            </h4>
+                            <p class="mb-0 small" style="color: #cbd5e1;">
+                                Filter bertingkat Event &rarr; Sub Event &rarr; Kelas untuk mengirim tiket peserta secara satuan maupun massal.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        <span class="ent-badge" style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.22); color: #ffffff;">
+                            <i class="fas fa-calendar-alt me-1"></i> {{ count($events) }} Event Tersedia
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. FILTER CARD -->
+<div class="ent-card mb-3">
+    <div class="card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-filter text-primary"></i>
+            <div>
+                <h6 class="mb-0 fw-bold">Filter Data Peserta</h6>
+                <small class="text-muted" style="font-size: 0.72rem;">Pilih event utama dan sub event untuk memuat daftar penerima tiket WhatsApp</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body p-3 p-md-4 ent-body-surface">
         <div class="row g-3">
             <div class="col-md-4">
-                <label class="form-label fw-semibold text-secondary small">1. Pilih Event Utama</label>
-                <select id="selectEvent" class="form-select form-select-lg rounded-3">
+                <label class="form-label fw-bold small text-uppercase mb-1" style="font-size: 0.7rem;">1. Pilih Event Utama</label>
+                <select id="selectEvent" class="form-select ent-filter-select">
                     <option value="">-- Pilih Event --</option>
                     @foreach($events as $event)
                     <option value="{{ $event->id_event_data }}">{{ $event->event_data_tittle }}</option>
@@ -23,15 +246,15 @@
             </div>
 
             <div class="col-md-4" id="wrapperSubEvent" style="display: none;">
-                <label class="form-label fw-semibold text-secondary small">2. Pilih Sub Event</label>
-                <select id="selectSubEvent" class="form-select form-select-lg rounded-3">
+                <label class="form-label fw-bold small text-uppercase mb-1" style="font-size: 0.7rem;">2. Pilih Sub Event</label>
+                <select id="selectSubEvent" class="form-select ent-filter-select">
                     <option value="">-- Pilih Sub Event --</option>
                 </select>
             </div>
 
             <div class="col-md-4" id="wrapperClass" style="display: none;">
-                <label class="form-label fw-semibold text-secondary small">3. Pilih Kelas (Opsional)</label>
-                <select id="selectClass" class="form-select form-select-lg rounded-3">
+                <label class="form-label fw-bold small text-uppercase mb-1" style="font-size: 0.7rem;">3. Pilih Kelas (Opsional)</label>
+                <select id="selectClass" class="form-select ent-filter-select">
                     <option value="">-- Semua Kelas --</option>
                 </select>
             </div>
@@ -39,43 +262,44 @@
     </div>
 </div>
 
-<!-- Table Card -->
-<div class="card border-0 shadow-sm rounded-4" id="wrapperTablePeserta" style="display: none;">
-    <div class="card-header bg-white py-3 border-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div class="d-flex align-items-center gap-2">
-            <h5 class="mb-0 fw-bold text-dark">Daftar Peserta</h5>
-            <span class="badge bg-primary rounded-pill px-3 py-2" id="badgeTotalPeserta">0 Peserta</span>
+<!-- 3. TABLE CARD -->
+<div class="ent-card mb-4" id="wrapperTablePeserta" style="display: none;">
+    <div class="card-header py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <i class="fas fa-users text-primary"></i>
+            <h6 class="mb-0 fw-bold">Daftar Peserta</h6>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 font-mono-code" id="badgeTotalPeserta">0 Peserta</span>
         </div>
 
         <!-- Filter Status WA & Tombol Kirim Massal -->
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <div class="btn-group btn-group-sm" role="group" aria-label="Filter Status WhatsApp">
                 <input type="radio" class="btn-check" name="filterStatusWa" id="filterAll" value="all" checked autocomplete="off">
-                <label class="btn btn-outline-secondary px-3" for="filterAll">Semua Peserta</label>
+                <label class="btn btn-outline-primary px-3 fw-semibold" for="filterAll">Semua Peserta</label>
 
                 <input type="radio" class="btn-check" name="filterStatusWa" id="filterUnsent" value="unsent" autocomplete="off">
-                <label class="btn btn-outline-warning text-dark fw-semibold px-3" for="filterUnsent">Belum Terkirim</label>
+                <label class="btn btn-outline-warning px-3 fw-semibold" for="filterUnsent">Belum Terkirim</label>
             </div>
 
-            <button class="btn btn-sm btn-success rounded-3 px-3 py-2 fw-semibold" id="btnKirimSemua" onclick="sendWaBulk()">
+            <button class="btn btn-sm btn-success ent-btn px-3" id="btnKirimSemua" onclick="sendWaBulk()">
                 <i class="fab fa-whatsapp me-1"></i> Kirim Semua WA
             </button>
         </div>
     </div>
 
-    <div class="card-body p-3">
-        <div class="table-responsive">
-            <table id="tablePeserta" class="table table-hover align-middle w-100">
-                <thead class="bg-light">
-                    <tr class="text-uppercase small text-secondary">
-                        <th width="5%">No</th>
+    <div class="card-body p-0 ent-body-surface">
+        <div class="ent-table-wrap">
+            <table id="tablePeserta" class="table table-custom align-middle mb-0 w-100">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 48px;">No</th>
                         <th>QR Token</th>
                         <th>Nama Peserta</th>
                         <th>Kelas</th>
                         <th>No. WhatsApp</th>
-                        <th>Status WA</th>
-                        <th>Status Bayar</th>
-                        <th class="text-center" width="15%">Aksi</th>
+                        <th class="text-center">Status WA</th>
+                        <th class="text-center">Status Bayar</th>
+                        <th class="text-center" style="width: 165px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="tbodyPeserta"></tbody>
@@ -179,7 +403,7 @@
         resetTableAndData();
 
         $('#wrapperTablePeserta').show();
-        $('#tbodyPeserta').html('<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-success"></div><div class="mt-2 text-muted">Memuat data peserta...</div></td></tr>');
+        $('#tbodyPeserta').html('<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary"></div><div class="mt-2 text-muted small">Memuat data peserta...</div></td></tr>');
 
         $.ajax({
             url: '{{ route("event.wa.get_participants") }}',
@@ -195,7 +419,7 @@
             },
             error: function() {
                 resetTableAndData();
-                $('#tbodyPeserta').html('<tr><td colspan="8" class="text-center py-4 text-danger">Gagal mengambil data peserta.</td></tr>');
+                $('#tbodyPeserta').html('<tr><td colspan="8" class="text-center py-4 text-danger small">Gagal mengambil data peserta.</td></tr>');
             }
         });
     }
@@ -220,34 +444,33 @@
         if (displayData.length > 0) {
             $.each(displayData, function(i, item) {
                 let paymentBadge = item.payment_status === 'paid' ?
-                    '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Paid</span>' :
-                    '<span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">' + (item.payment_status || 'Pending') + '</span>';
+                    '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.68rem;">Paid</span>' :
+                    '<span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.68rem;">' + (item.payment_status || 'Pending') + '</span>';
 
-                // Badge Status Pengiriman WhatsApp
                 let waStatusBadge = item.wa_sent_at ?
-                    `<span class="badge bg-success text-white" title="${item.wa_sent_at}"><i class="fas fa-check-circle me-1"></i> Terkirim</span>` :
-                    `<span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i> Belum</span>`;
+                    `<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.68rem;" title="${item.wa_sent_at}"><i class="fas fa-check-circle me-1"></i> Terkirim</span>` :
+                    `<span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.68rem;"><i class="fas fa-clock me-1"></i> Belum</span>`;
 
                 let phoneFormatted = item.phone_number ? item.phone_number.replace(/^0/, '62').replace(/[^0-9]/g, '') : '';
 
                 tbodyHtml += `
                 <tr>
-                    <td>${i + 1}</td>
-                    <td><span class="badge bg-light text-dark border font-monospace">${item.qr_code_token || '-'}</span></td>
+                    <td class="text-center font-mono-code fw-bold">${i + 1}</td>
+                    <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono-code px-2 py-1" style="font-size: 0.68rem;">${item.qr_code_token || '-'}</span></td>
                     <td>
-                        <div class="fw-bold text-dark">${item.full_name || '-'}</div>
-                        <small class="text-muted">${item.institution || '-'}</small>
+                        <div class="fw-bold">${item.full_name || '-'}</div>
+                        <small class="text-muted" style="font-size: 0.72rem;">${item.institution || '-'}</small>
                     </td>
-                    <td><span class="badge bg-primary-subtle text-primary">${item.event_data_sub_class_name || '-'}</span></td>
-                    <td>${item.phone_number || '-'}</td>
-                    <td>${waStatusBadge}</td>
-                    <td>${paymentBadge}</td>
+                    <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1" style="font-size: 0.68rem;">${item.event_data_sub_class_name || '-'}</span></td>
+                    <td class="font-mono-code">${item.phone_number || '-'}</td>
+                    <td class="text-center">${waStatusBadge}</td>
+                    <td class="text-center">${paymentBadge}</td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-success rounded-3 me-1" onclick="sendWaSingle('${item.id_registration}', '${item.full_name}')">
+                        <button class="btn btn-sm btn-success ent-btn py-1 px-2 me-1" onclick="sendWaSingle('${item.id_registration}', '${item.full_name}')">
                             <i class="fab fa-whatsapp me-1"></i> Kirim WA
                         </button>
                         ${phoneFormatted ? `
-                        <a href="https://wa.me/${phoneFormatted}" target="_blank" class="btn btn-sm btn-outline-success rounded-3" title="Chat via WhatsApp Web">
+                        <a href="https://wa.me/${phoneFormatted}" target="_blank" class="btn btn-sm btn-outline-success ent-btn py-1 px-2" title="Chat via WhatsApp Web">
                             <i class="fas fa-external-link-alt"></i>
                         </a>` : ''}
                     </td>
@@ -258,7 +481,7 @@
             $('#tbodyPeserta').html(tbodyHtml);
 
             dataTableInstance = $('#tablePeserta').DataTable({
-                responsive: true,
+                responsive: false,
                 autoWidth: false,
                 language: {
                     search: "Cari Peserta:",
@@ -267,10 +490,9 @@
                     zeroRecords: "Tidak ada data peserta"
                 }
             });
-
         } else {
             let msg = filterType === 'unsent' ? 'Semua peserta sudah menerima pesan WhatsApp.' : 'Tidak ada data peserta.';
-            $('#tbodyPeserta').html(`<tr><td colspan="8" class="text-center py-4 text-muted">${msg}</td></tr>`);
+            $('#tbodyPeserta').html(`<tr><td colspan="8" class="text-center py-4 text-muted small">${msg}</td></tr>`);
         }
     }
 
@@ -280,6 +502,7 @@
             text: 'Sistem akan mengirimkan pesan WhatsApp ke ' + name,
             icon: 'question',
             showCancelButton: true,
+            confirmButtonColor: '#059669',
             confirmButtonText: 'Ya, Kirim',
             cancelButtonText: 'Batal'
         }).then((result) => {
@@ -329,6 +552,7 @@
             text: `Sistem akan mengirim WhatsApp ke ${targetIds.length} peserta yang belum terkirim. Lanjutkan?`,
             icon: 'warning',
             showCancelButton: true,
+            confirmButtonColor: '#059669',
             confirmButtonText: 'Ya, Kirim Semua',
             cancelButtonText: 'Batal'
         }).then((result) => {

@@ -145,99 +145,148 @@ class MasterController extends Controller
     }
     public function master_barang_show_data(Request $request)
     {
-        $draw = $request->get('draw');
-        $start = $request->get("start");
-        $rowperpage = $request->get("length"); // Rows display per page
+        $draw       = (int) $request->get('draw', 1);
+        $start      = (int) $request->get('start', 0);
+        $rowperpage = (int) $request->get('length', 10);
 
-        $columnIndex_arr = $request->get('order');
-        $columnName_arr = $request->get('columns');
-        $order_arr = $request->get('order');
-        $search_arr = $request->get('search');
+        $columnIndex_arr = $request->get('order', []);
+        $columnName_arr  = $request->get('columns', []);
+        $search_arr      = $request->get('search', []);
 
-        $columnIndex = $columnIndex_arr[0]['column']; // Column index
-        $columnName = $columnName_arr[$columnIndex]['data']; // Column name
-        $columnSortOrder = $order_arr[0]['dir']; // asc or desc
-        $searchValue = $search_arr['value']; // Search value
+        $columnIndex     = $columnIndex_arr[0]['column'] ?? 0;
+        $columnSortOrder = strtolower($columnIndex_arr[0]['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+        $searchValue     = trim($search_arr['value'] ?? '');
 
-        // Total records
-        $totalRecords = DB::table('inv_data_master')->where('inv_data_master_cabang', Auth::user()->access_cabang)->count();
-        $totalRecordswithFilter = DB::table('inv_data_master')->select('count(*) as allcount')->where('inv_data_master_name', 'like', '%' . $searchValue . '%')->where('inv_data_master_cabang', Auth::user()->access_cabang)->count();
+        $cabang = Auth::user()->access_cabang;
 
-        // Fetch records
-        $records = DB::table('inv_data_master')->orderBy('id_inv_data_master', $columnSortOrder)
-            // ->join('tbl_pemeriksaan','tbl_pemeriksaan.kd_pemeriksaan','=','tbl_perusahaan_paket_log.kd_pemeriksaan')
-            ->where('inv_data_master.inv_data_master_name', 'like', '%' . $searchValue . '%')
-            ->where('inv_data_master_cabang', Auth::user()->access_cabang)
-            ->select('inv_data_master.*')
-            ->skip($start)
-            ->take($rowperpage)
-            ->get();
+        // Mapping kolom DataTables ke kolom tabel inv_data_master
+        $sortableColumns = [
+            'id'              => 'id_inv_data_master',
+            'nama_barang'     => 'inv_data_master_name',
+            'no_inventaris'   => 'inv_data_master_code',
+            'kd_inventaris'   => 'id_inv_data_class_code',
+            'merk'            => 'inv_data_master_merk',
+            'tglbeli'         => 'inv_data_master_tgl_beli',
+            'harga_perolehan' => 'inv_data_master_harga',
+            'kd_lokasi'       => 'inv_data_location_code',
+            'status'          => 'inv_data_master_status',
+        ];
 
-        $data_arr = array();
-        // $no = 1;
-        foreach ($records as $record) {
-            $id = $record->id_inv_data_master;
-            $nama_barang = $record->inv_data_master_name;
-            $kd_lokasi = $record->inv_data_location_code;
-            $no_inventaris = $record->inv_data_master_code;
-            $harga_perolehan = $record->inv_data_master_harga;
-            $kd_inventaris = $record->id_inv_data_class_code;
-            $merk = $record->inv_data_master_merk . ' <br> ' . $record->inv_data_master_type . ' <br> ' . $record->inv_data_master_seri;
-            $tglbeli = date('d-m-Y', strtotime($record->inv_data_master_tgl_beli));
-            $button = '<div class="btn-group" role="group">
-                            <button class="btn btn-sm btn-falcon-primary dropdown-toggle" id="btnGroupVerticalDrop2"
-                                type="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-Option="false"><span
-                                    class="fas fa-align-left me-1" data-fa-transform="shrink-3"></span>Menu</button>
-                            <div class="dropdown-menu" aria-labelledby="btnGroupVerticalDrop2">
-                                <button class="dropdown-item" data-bs-toggle="modal"
-                                    data-bs-target="#modal-master-barang-xl" id="button-update-barang"
-                                    data-code="' . $record->inv_data_location_code . '"><span class="far fa-edit"></span>
-                                    Edit Barang</button>
-                                <div class="dropdown-divider"></div>
-                                <button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-cabang"
-                                    // id="button-data-barang-cabang" data-code="' . $record->inv_data_location_code . '"><span
-                                        class="fas fa-file-import"></span> -
-                                    Import Excel</button>
-                            </div>
-                        </div>';
-            // $ruangan = DB::table('tbl_nomor_ruangan_cabang')->where('id_nomor_ruangan_cbaang', $record->id_nomor_ruangan_cbaang)->first();
-            if ($record->inv_data_master_file == "") {
-                $gambar = '<div class="avatar avatar-3xl"> <img src="' . asset("img/app.png") . '" alt="" /> </div>';
-            } else {
-                $gambar = '<div class="avatar avatar-3xl"> <img src="' . Storage::url($record->inv_data_master_file) . '" alt="" /> </div>';
-            }
-            if ($record->inv_data_master_status == 0) {
-                $status = '<span class="text-danger">Belum Aktif</span>';
-            } elseif ($record->inv_data_master_status == 1) {
-                $status = '<span class="text-primary">Aktif</span>';
-            }
+        $dtColName = $columnName_arr[$columnIndex]['data'] ?? null;
+        $orderByCol = $sortableColumns[$dtColName] ?? 'id_inv_data_master';
 
+        // Total records per cabang
+        $totalRecords = DB::table('inv_data_master')
+            ->where('inv_data_master_cabang', $cabang)
+            ->count();
 
-            $data_arr[] = array(
-                "id" => $id,
-                "nama_barang" => $nama_barang,
-                "no_inventaris" => $no_inventaris,
-                "harga_perolehan" => '<span class="text-warning">Rp.' . number_format($harga_perolehan, 0, ",", ".") . '</span>',
-                "kd_inventaris" => $kd_inventaris,
-                "kd_lokasi" => $kd_lokasi,
-                "merk" => $merk,
-                "tglbeli" => $tglbeli,
-                "status_barang" => $kd_lokasi,
-                "gambar" => $gambar,
-                "status" => $status,
-                "btn" => $button
-            );
+        // Base query dengan filter cabang & pencarian
+        $baseQuery = DB::table('inv_data_master')
+            ->where('inv_data_master_cabang', $cabang);
+
+        if ($searchValue !== '') {
+            $baseQuery->where(function ($query) use ($searchValue) {
+                $query->where('inv_data_master_name', 'like', '%' . $searchValue . '%')
+                    ->orWhere('inv_data_master_code', 'like', '%' . $searchValue . '%')
+                    ->orWhere('id_inv_data_class_code', 'like', '%' . $searchValue . '%')
+                    ->orWhere('inv_data_master_merk', 'like', '%' . $searchValue . '%')
+                    ->orWhere('inv_data_master_type', 'like', '%' . $searchValue . '%')
+                    ->orWhere('inv_data_master_seri', 'like', '%' . $searchValue . '%')
+                    ->orWhere('inv_data_location_code', 'like', '%' . $searchValue . '%');
+            });
         }
 
-        $response = array(
-            "draw" => intval($draw),
-            "iTotalRecords" => $totalRecords,
-            "iTotalDisplayRecords" => $totalRecordswithFilter,
-            "aaData" => $data_arr
-        );
+        $totalRecordswithFilter = (clone $baseQuery)->count();
 
-        echo json_encode($response);
-        exit;
+        $recordsQuery = (clone $baseQuery)
+            ->select('inv_data_master.*')
+            ->orderBy($orderByCol, $columnSortOrder);
+
+        if ($rowperpage > 0) {
+            $recordsQuery->skip($start)->take($rowperpage);
+        }
+
+        $records = $recordsQuery->get();
+
+        $data_arr = [];
+        $no = $start + 1;
+
+        foreach ($records as $record) {
+            $nama_barang   = e($record->inv_data_master_name ?? '-');
+            $kd_lokasi     = e($record->inv_data_location_code ?? '-');
+            $no_inventaris = '<span class="font-mono-code">' . e($record->inv_data_master_code ?? '-') . '</span>';
+            $kd_inventaris = '<span class="font-mono-code">' . e($record->id_inv_data_class_code ?? '-') . '</span>';
+
+            $hargaVal        = is_numeric($record->inv_data_master_harga) ? (float) $record->inv_data_master_harga : 0;
+            $harga_perolehan = '<span class="font-mono-code fw-bold text-warning">Rp ' . number_format($hargaVal, 0, ',', '.') . '</span>';
+
+            $merkParts = array_filter([
+                $record->inv_data_master_merk ?? null,
+                $record->inv_data_master_type ?? null,
+                $record->inv_data_master_seri ?? null,
+            ], fn($val) => trim((string) $val) !== '');
+
+            $merk = !empty($merkParts)
+                ? implode('<br>', array_map('e', $merkParts))
+                : '<span class="text-muted">-</span>';
+
+            $tglbeli = !empty($record->inv_data_master_tgl_beli)
+                ? '<span class="font-mono-code">' . date('d-m-Y', strtotime($record->inv_data_master_tgl_beli)) . '</span>'
+                : '<span class="text-muted">-</span>';
+
+            $button = '<div class="btn-group" role="group">
+                        <button class="btn btn-sm btn-falcon-primary dropdown-toggle" id="btnActionBarang' . (int) $record->id_inv_data_master . '"
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end" aria-labelledby="btnActionBarang' . (int) $record->id_inv_data_master . '">
+                            <button class="dropdown-item" type="button" data-bs-toggle="modal"
+                                data-bs-target="#modal-master-barang-xl" id="button-update-barang"
+                                data-code="' . e($record->inv_data_master_code ?? $record->inv_data_location_code) . '">
+                                <i class="far fa-edit me-2 text-primary"></i>Edit Barang
+                            </button>
+                            <div class="dropdown-divider"></div>
+                            <button class="dropdown-item" type="button" data-bs-toggle="modal"
+                                data-bs-target="#modal-cabang" id="button-data-barang-cabang"
+                                data-code="' . e($record->inv_data_location_code) . '">
+                                <i class="fas fa-file-import me-2 text-success"></i>Import Excel
+                            </button>
+                        </div>
+                    </div>';
+
+            if (empty($record->inv_data_master_file)) {
+                $gambar = '<img src="' . asset('img/app.png') . '" alt="' . $nama_barang . '" class="img-thumbnail" style="width:44px;height:44px;object-fit:cover;border-radius:8px;" />';
+            } else {
+                $gambar = '<img src="' . Storage::url($record->inv_data_master_file) . '" alt="' . $nama_barang . '" class="img-thumbnail" style="width:44px;height:44px;object-fit:cover;border-radius:8px;" />';
+            }
+
+            if ((string) $record->inv_data_master_status === '1') {
+                $status = '<span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">Aktif</span>';
+            } else {
+                $status = '<span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle">Belum Aktif</span>';
+            }
+
+            $data_arr[] = [
+                'id'              => '<span class="font-mono-code fw-semibold">' . $no++ . '</span>',
+                'gambar'          => $gambar,
+                'nama_barang'     => '<span class="fw-bold">' . $nama_barang . '</span>',
+                'no_inventaris'   => $no_inventaris,
+                'kd_inventaris'   => $kd_inventaris,
+                'merk'            => $merk,
+                'tglbeli'         => $tglbeli,
+                'harga_perolehan' => $harga_perolehan,
+                'kd_lokasi'       => '<span class="font-mono-code">' . $kd_lokasi . '</span>',
+                'status'          => $status,
+                'btn'             => $button,
+            ];
+        }
+
+        return response()->json([
+            'draw'                 => $draw,
+            'iTotalRecords'        => $totalRecords,
+            'iTotalDisplayRecords' => $totalRecordswithFilter,
+            'aaData'               => $data_arr,
+        ]);
     }
     // PENERIMAAN NOTA
     public function inventaris_penerimaan_nota($akses, $id)
@@ -263,5 +312,68 @@ class MasterController extends Controller
     public function inventaris_penerimaan_nota_save(Request $request)
     {
         return 123;
+    }
+    public function master_barang_edit(Request $request)
+    {
+        $code = $request->input('code');
+        $data = DB::table('inv_data_master')
+            ->where('inv_data_master_code', $code)
+            ->where('inv_data_master_cabang', Auth::user()->access_cabang)
+            ->first();
+        if (!$data) {
+            return response('<div class="alert alert-danger m-3 rounded-3">Data barang tidak ditemukan.</div>', 404);
+        }
+        $class = DB::table('inv_data_class')
+            ->orderBy('id_inv_data_class_name', 'asc')
+            ->get();
+        $locations = DB::table('inv_data_location')
+            ->orderBy('inv_data_location_name', 'asc')
+            ->get();
+        return view('app-inventaris.master.master-barang.form-edit-barang', compact('data', 'class', 'locations'));
+    }
+    public function master_barang_update_save_data(Request $request)
+    {
+        $code = $request->input('code');
+        $existing = DB::table('inv_data_master')
+            ->where('inv_data_master_code', $code)
+            ->where('inv_data_master_cabang', Auth::user()->access_cabang)
+            ->first();
+        if (!$existing) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Data barang tidak ditemukan atau akses ditolak.'
+            ], 404);
+        }
+        // Bersihkan format Rupiah menjadi angka bulat untuk kolom bigInteger
+        $hargaClean = preg_replace('/[^0-9]/', '', (string) $request->input('harga_perolehan'));
+        $updateData = [
+            'inv_data_master_name'     => $request->input('nama_barang'),
+            'inv_data_location_code'   => $request->input('lokasi'),
+            'id_inv_data_class_code'   => $request->input('klasifikasi'),
+            'inv_data_master_merk'     => $request->input('merk') ?? '',
+            'inv_data_master_type'     => $request->input('type') ?? '',
+            'inv_data_master_seri'     => $request->input('seri') ?? '',
+            'inv_data_master_aset'     => (int) $request->input('jenis', $existing->inv_data_master_aset),
+            'inv_data_master_tgl_beli' => $request->input('tgl_beli'),
+            'inv_data_master_harga'    => $hargaClean !== '' ? (int) $hargaClean : 0,
+            'inv_data_master_no'       => $request->input('no_barang') ?? $existing->inv_data_master_no,
+            'inv_data_master_supplier' => $request->input('suplier') ?? '',
+            'inv_data_master_status'   => (string) $request->input('status', $existing->inv_data_master_status),
+            'updated_at'               => now(),
+        ];
+        if ($request->filled('link')) {
+            if (!empty($existing->inv_data_master_file) && Storage::exists($existing->inv_data_master_file)) {
+                Storage::delete($existing->inv_data_master_file);
+            }
+            $updateData['inv_data_master_file'] = $request->input('link');
+        }
+        DB::table('inv_data_master')
+            ->where('inv_data_master_code', $code)
+            ->where('inv_data_master_cabang', Auth::user()->access_cabang)
+            ->update($updateData);
+        return response()->json([
+            'status'  => true,
+            'message' => 'Data barang inventaris berhasil diperbarui.'
+        ]);
     }
 }

@@ -32,6 +32,22 @@ class InvDataMaster extends Migration
             $table->string('inv_data_master_status');
             $table->timestamps();
         });
+        Schema::create('inv_data_class', function (Blueprint $table) {
+            $table->id('id_inv_data_class');
+            $table->string('id_inv_data_class_code')->unique();
+            $table->string('inv_data_cat_code');
+            $table->string('id_inv_data_class_name');
+            $table->string('id_inv_data_class_pic')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('inv_data_location', function (Blueprint $table) {
+            $table->id('id_inv_data_location');
+            $table->string('inv_data_location_code')->unique();
+            $table->string('inv_master_location_code');
+            $table->string('inv_data_location_name');
+            $table->string('inv_data_location_pic')->nullable();
+            $table->timestamps();
+        });
     }
 
     /**
@@ -42,5 +58,7 @@ class InvDataMaster extends Migration
     public function down()
     {
         Schema::dropIfExists('inv_data_master');
+        Schema::dropIfExists('inv_data_class');
+        Schema::dropIfExists('inv_data_location');
     }
 }

@@ -219,16 +219,6 @@
             overflow: hidden;
         }
 
-        .sub-menu-list {
-            margin: 0;
-            padding-left: 1.1rem;
-            font-size: 0.8rem;
-        }
-
-        .sub-menu-list li {
-            margin-bottom: 2px;
-        }
-
         /* Sembunyikan search bawaan DataTables karena sudah ada di header card */
         div.dt-container .dt-search {
             display: none;
@@ -245,8 +235,15 @@
 
 @section('content')
     @php
-        $totalMenu = count($data);
-        $totalSubMenu = DB::table('z_menu_sub_main')->count();
+        $hasSuperTable = \Illuminate\Support\Facades\Schema::hasTable('z_menu_super');
+        $hasMenuTable  = \Illuminate\Support\Facades\Schema::hasTable('z_menu');
+
+        $superMap      = $hasSuperTable ? DB::table('z_menu_super')->get()->keyBy('menu_super_code') : collect();
+        $menuMap       = $hasMenuTable ? DB::table('z_menu')->get()->keyBy('menu_code') : collect();
+
+        $totalSuper    = $superMap->count();
+        $totalMenu     = $menuMap->count();
+        $totalSubMenu  = count($data);
     @endphp
 
     <!-- Hero / Welcome Banner Master Menu -->
@@ -257,7 +254,7 @@
                     <div class="ent-glass-pill d-inline-flex align-items-center rounded-pill px-3 py-1 mb-2">
                         <span class="pulse-badge me-2"></span>
                         <small class="fw-semibold" style="font-size: 0.78rem; color: #cbd5e1;">
-                            Innoventra Management System &bull; Navigasi &amp; Hak Akses
+                            Innoventra Management System &bull; Hirarki Super Menu &rarr; Menu &rarr; Sub Menu (Kode {{ $akses ?? '-' }})
                         </small>
                     </div>
 
@@ -265,13 +262,13 @@
                         Master Menu
                     </h2>
                     <p class="mb-0" style="color: #cbd5e1; font-size: 0.88rem; line-height: 1.6;">
-                        Kelola struktur menu utama, tautan rute modul, opsi konfigurasi, ikon, dan daftar sub menu aplikasi.
+                        Kelola kepala super menu (<code>z_menu_super</code>), menu induk (<code>z_menu</code>), sub menu (<code>z_menu_sub</code>), tautan rute, opsi, dan ikon navigasi.
                     </p>
                 </div>
 
                 <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
                     <button type="button" class="btn ent-btn ent-btn-light px-4 py-2" data-bs-toggle="modal"
-                        data-bs-target="#modal-menu" id="button-tambah-data-menu" data-code="123">
+                        data-bs-target="#modal-menu" id="button-tambah-data-menu" data-code="{{ $akses ?? '123' }}">
                         <i class="fas fa-plus-circle me-2 text-primary"></i> Tambah Menu
                     </button>
                 </div>
@@ -286,13 +283,13 @@
                 <div class="d-flex align-items-center">
                     <div class="icon-shape-md me-3"
                         style="background-color: rgba(79, 70, 229, 0.14); color: #818cf8; border: 1px solid rgba(79, 70, 229, 0.3);">
-                        <i class="fas fa-sitemap fs-4"></i>
+                        <i class="fas fa-crown fs-4"></i>
                     </div>
                     <div>
                         <span class="opacity-75 fw-semibold d-block" style="font-size: 0.72rem; text-transform: uppercase;">
-                            Total Menu Utama
+                            Kepala Super Menu (z_menu_super)
                         </span>
-                        <h5 class="fw-bold mb-0 font-mono-code" style="font-size: 1.1rem;">{{ $totalMenu }}</h5>
+                        <h5 class="fw-bold mb-0 font-mono-code" style="font-size: 1.1rem;">{{ $totalSuper }}</h5>
                     </div>
                 </div>
             </div>
@@ -303,13 +300,13 @@
                 <div class="d-flex align-items-center">
                     <div class="icon-shape-md me-3"
                         style="background-color: rgba(2, 132, 199, 0.14); color: #0ea5e9; border: 1px solid rgba(2, 132, 199, 0.3);">
-                        <i class="fas fa-layer-group fs-4"></i>
+                        <i class="fas fa-sitemap fs-4"></i>
                     </div>
                     <div>
                         <span class="opacity-75 fw-semibold d-block" style="font-size: 0.72rem; text-transform: uppercase;">
-                            Total Sub Menu
+                            Kepala Menu Induk (z_menu)
                         </span>
-                        <h5 class="fw-bold mb-0 font-mono-code" style="font-size: 1.1rem;">{{ $totalSubMenu }}</h5>
+                        <h5 class="fw-bold mb-0 font-mono-code" style="font-size: 1.1rem;">{{ $totalMenu }}</h5>
                     </div>
                 </div>
             </div>
@@ -320,17 +317,17 @@
                 <div class="d-flex align-items-center">
                     <div class="icon-shape-md me-3"
                         style="background-color: rgba(5, 150, 105, 0.14); color: #10b981; border: 1px solid rgba(5, 150, 105, 0.3);">
-                        <i class="fas fa-shield-alt fs-4"></i>
+                        <i class="fas fa-layer-group fs-4"></i>
                     </div>
                     <div>
                         <span class="opacity-75 fw-semibold d-block" style="font-size: 0.72rem; text-transform: uppercase;">
-                            Status Konfigurasi
+                            Total Sub Menu (z_menu_sub)
                         </span>
                         <div class="d-flex align-items-center gap-2">
-                            <h5 class="fw-bold mb-0" style="font-size: 1rem;">Aktif</h5>
+                            <h5 class="fw-bold mb-0 font-mono-code" style="font-size: 1.1rem;">{{ $totalSubMenu }}</h5>
                             <span class="ent-badge"
                                 style="background-color: rgba(5, 150, 105, 0.14); color: #10b981; border: 1px solid rgba(5, 150, 105, 0.3);">
-                                Tersinkron
+                                Aktif
                             </span>
                         </div>
                     </div>
@@ -346,12 +343,12 @@
                 <span class="icon-shape-sm" style="background-color: rgba(79, 70, 229, 0.14); color: #6366f1;">
                     <i class="fas fa-list-ul"></i>
                 </span>
-                Daftar Master Menu
+                Daftar Master Menu &amp; Struktur Kepala
             </h6>
 
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <input type="text" id="menuSearchInput" class="form-control" style="max-width: 240px;"
-                    placeholder="Cari nama menu, link, sub menu...">
+                <input type="text" id="menuSearchInput" class="form-control" style="max-width: 280px;"
+                    placeholder="Cari super menu, kepala menu, sub menu...">
                 <div class="btn-group" role="group">
                     <button class="btn ent-btn ent-btn-primary px-3 py-1 dropdown-toggle" type="button"
                         data-bs-toggle="dropdown" aria-expanded="false">
@@ -362,7 +359,7 @@
                         <li>
                             <button type="button" class="dropdown-item fw-semibold" style="font-size: 0.82rem;"
                                 data-bs-toggle="modal" data-bs-target="#modal-menu" id="button-tambah-data-menu-dropdown"
-                                data-code="123">
+                                data-code="{{ $akses ?? '123' }}">
                                 <i class="fas fa-plus me-2 text-primary"></i>Tambah Menu
                             </button>
                         </li>
@@ -377,11 +374,13 @@
                     <thead>
                         <tr>
                             <th class="py-3 ps-4" style="width: 60px;">No</th>
-                            <th class="py-3">Nama Menu</th>
+                            <th class="py-3">Kepala Super Menu</th>
+                            <th class="py-3">Kepala Menu (Induk)</th>
+                            <th class="py-3">Nama Sub Menu</th>
                             <th class="py-3">Link Menu</th>
                             <th class="py-3">Option Menu</th>
-                            <th class="py-3">Sub Menu</th>
                             <th class="py-3">Icon Menu</th>
+                            <th class="py-3">Status</th>
                             <th class="py-3 pe-4 text-end" style="width: 120px;">Action</th>
                         </tr>
                     </thead>
@@ -391,12 +390,59 @@
                         @endphp
                         @foreach ($data as $datas)
                             @php
-                                $cek = DB::table('z_menu_sub_main')
-                                    ->where('menu_sub_code', $datas->menu_sub_code)
-                                    ->get();
+                                $parentMenu = $menuMap->get($datas->menu_code);
+                                $superMenu  = ($parentMenu && !empty($parentMenu->menu_super_code))
+                                    ? $superMap->get($parentMenu->menu_super_code)
+                                    : null;
                             @endphp
                             <tr>
                                 <td class="ps-4 fw-bold font-mono-code">{{ $no++ }}</td>
+                                <td>
+                                    @if ($superMenu)
+                                        <div class="d-flex align-items-center gap-2">
+                                            @if (!empty($superMenu->menu_super_icon))
+                                                <span class="icon-shape-sm"
+                                                    style="background-color: rgba(245, 158, 11, 0.14); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.32);">
+                                                    <i class="{{ $superMenu->menu_super_icon }}"></i>
+                                                </span>
+                                            @endif
+                                            <div>
+                                                <div class="fw-bold text-warning">{{ $superMenu->menu_super_name }}</div>
+                                                <div class="opacity-75 font-mono-code" style="font-size: 0.72rem;">
+                                                    {{ $superMenu->menu_super_code }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @else
+                                        <div class="fw-bold opacity-75">Tanpa Super Menu</div>
+                                        <div class="opacity-50 font-mono-code" style="font-size: 0.72rem;">
+                                            {{ $parentMenu->menu_super_code ?? '-' }}
+                                        </div>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($parentMenu)
+                                        <div class="d-flex align-items-center gap-2">
+                                            @if (!empty($parentMenu->menu_icon))
+                                                <span class="icon-shape-sm"
+                                                    style="background-color: rgba(79, 70, 229, 0.14); color: #818cf8; border: 1px solid rgba(79, 70, 229, 0.3);">
+                                                    <i class="{{ $parentMenu->menu_icon }}"></i>
+                                                </span>
+                                            @endif
+                                            <div>
+                                                <div class="fw-bold text-primary">{{ $parentMenu->menu_name }}</div>
+                                                <div class="opacity-75 font-mono-code" style="font-size: 0.72rem;">
+                                                    {{ $parentMenu->menu_code }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @else
+                                        <div class="fw-bold text-danger">Induk Tidak Ditemukan</div>
+                                        <div class="opacity-75 font-mono-code" style="font-size: 0.72rem;">
+                                            Code: {{ $datas->menu_code ?? '-' }}
+                                        </div>
+                                    @endif
+                                </td>
                                 <td>
                                     <div class="fw-bold">{{ $datas->menu_sub_name }}</div>
                                     <div class="opacity-75 font-mono-code" style="font-size: 0.72rem;">
@@ -424,20 +470,6 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($cek->count() > 0)
-                                        <ul class="sub-menu-list">
-                                            @foreach ($cek as $ceks)
-                                                <li>{{ $ceks->menu_main_sub_name }}</li>
-                                            @endforeach
-                                        </ul>
-                                    @else
-                                        <span class="ent-badge"
-                                            style="background-color: rgba(100, 116, 139, 0.14); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.28);">
-                                            Tidak ada sub menu
-                                        </span>
-                                    @endif
-                                </td>
-                                <td>
                                     @if (!empty($datas->menu_sub_icon))
                                         <div class="d-inline-flex align-items-center gap-2">
                                             <span class="icon-shape-sm"
@@ -450,6 +482,19 @@
                                         </div>
                                     @else
                                         <span class="opacity-50" style="font-size: 0.78rem;">-</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ((string) $datas->menu_sub_status === '1' || strtolower((string) $datas->menu_sub_status) === 'active' || strtolower((string) $datas->menu_sub_status) === 'aktif')
+                                        <span class="ent-badge"
+                                            style="background-color: rgba(5, 150, 105, 0.14); color: #10b981; border: 1px solid rgba(5, 150, 105, 0.3);">
+                                            Aktif
+                                        </span>
+                                    @else
+                                        <span class="ent-badge"
+                                            style="background-color: rgba(100, 116, 139, 0.14); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.28);">
+                                            {{ $datas->menu_sub_status }}
+                                        </span>
                                     @endif
                                 </td>
                                 <td class="pe-4 text-end">

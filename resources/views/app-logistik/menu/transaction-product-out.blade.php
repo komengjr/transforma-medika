@@ -3,94 +3,67 @@
 @section('base.css')
 <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.bootstrap5.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.4/css/responsive.bootstrap5.css">
+<link href="{{ asset('vendors/choices/choices.min.css') }}" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
     :root {
         --ent-indigo: #4f46e5;
-        --ent-indigo-dark: #4338ca;
-        --ent-grid-border: rgba(99, 102, 241, 0.14);
-        --ent-surface: #ffffff;
-        --ent-text: #0f172a;
+        --ent-amber: #d97706;
+        --ent-grid-border: rgba(99, 102, 241, 0.28);
+        --ent-dropdown-bg: #ffffff;
+        --ent-dropdown-text: #0f172a;
     }
 
     [data-bs-theme="dark"],
-    .dark,
-    body.dark-mode {
-        --ent-surface: #0f172a;
-        --ent-text: #f8fafc;
-        --ent-grid-border: rgba(148, 163, 184, 0.16);
+    .dark {
+        --ent-dropdown-bg: #0f172a;
+        --ent-dropdown-text: #f8fafc;
     }
 
     body {
         font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 1rem;
     }
 
-    /* Skala Font Standar: fs-2 (default), fs-1, fs--1, fs--2 */
-    .fs-2 {
-        font-size: 1rem !important;
-        line-height: 1.55;
+    .font-mono-code {
+        font-family: 'JetBrains Mono', monospace;
     }
 
-    .fs-1 {
-        font-size: 1.15rem !important;
-        line-height: 1.4;
+    .ent-card {
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+        background-color: transparent;
+        overflow: hidden;
     }
 
-    .fs--1 {
-        font-size: 0.875rem !important;
-        line-height: 1.5;
+    .ent-card-dropdown-safe,
+    .ent-card-dropdown-safe .card-body {
+        overflow: visible !important;
     }
 
-    .fs--2 {
-        font-size: 0.75rem !important;
-        line-height: 1.4;
+    .ent-card > .card-header {
+        background-color: transparent !important;
+        border-bottom: 1px solid var(--ent-grid-border) !important;
     }
 
     .ent-header-banner {
-        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
-        border: 1px solid rgba(99, 102, 241, 0.25) !important;
-        border-radius: 14px;
-        box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.2);
+        background: linear-gradient(135deg, #0f172a 0%, #312e81 55%, #78350f 100%);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        border-radius: 16px;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.24);
         color: #ffffff;
         position: relative;
         overflow: hidden;
     }
 
-    .ent-header-banner::before {
-        content: '';
-        position: absolute;
-        top: -50%;
-        right: -5%;
-        width: 320px;
-        height: 320px;
-        background: radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, transparent 70%);
-        pointer-events: none;
-    }
-
     .ent-glass-pill {
         background: rgba(255, 255, 255, 0.09);
         backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 12px;
         color: #ffffff;
-    }
-
-    .ent-card {
-        border: 1px solid var(--ent-grid-border) !important;
-        border-radius: 14px;
-        background-color: var(--bs-body-bg, var(--ent-surface));
-        box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.05);
-        transition: all 0.25s ease;
-    }
-
-    .ent-card-header {
-        background-color: rgba(79, 70, 229, 0.05) !important;
-        border-bottom: 1px solid var(--ent-grid-border) !important;
-        border-top-left-radius: 14px;
-        border-top-right-radius: 14px;
-        padding: 14px 20px;
     }
 
     .ent-badge {
@@ -100,39 +73,19 @@
         text-transform: uppercase;
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        font-size: 0.68rem;
         letter-spacing: 0.03em;
-    }
-
-    .ent-input,
-    .ent-select {
-        min-height: 40px;
-        border-radius: 10px !important;
-        border: 1px solid var(--ent-grid-border) !important;
-        background-color: var(--bs-body-bg, var(--ent-surface)) !important;
-        color: var(--bs-body-color, var(--ent-text)) !important;
-        padding: 7px 12px !important;
-    }
-
-    .ent-input:focus,
-    .ent-select:focus {
-        border-color: var(--ent-indigo) !important;
-        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12) !important;
-        outline: none;
-    }
-
-    .ent-input[readonly] {
-        opacity: 0.85;
-        background-color: rgba(79, 70, 229, 0.04) !important;
     }
 
     .ent-btn {
         font-weight: 600 !important;
         border-radius: 10px;
         transition: all 0.18s ease;
+        cursor: pointer;
+        font-size: 0.82rem;
     }
 
-    .ent-btn:hover:not(:disabled) {
+    .ent-btn:hover {
         transform: translateY(-1px);
     }
 
@@ -140,179 +93,427 @@
         background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
         border: none;
         color: #ffffff;
-        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
     }
 
-    .ent-btn-primary:hover:not(:disabled) {
+    .ent-btn-warning-custom {
+        background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+        border: none;
         color: #ffffff;
+    }
+
+    .form-floating-custom {
+        position: relative;
+        z-index: 1;
+    }
+
+    .form-floating-custom:focus-within,
+    .form-floating-custom.is-open {
+        z-index: 1085 !important;
+    }
+
+    .form-floating-custom label {
+        position: absolute;
+        top: 5px;
+        left: 11px;
+        font-size: 0.64rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--bs-secondary-color, #64748b);
+        pointer-events: none;
+        z-index: 5;
+    }
+
+    .ent-input,
+    .form-select {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        color: var(--bs-body-color) !important;
+        background-color: var(--ent-dropdown-bg) !important;
+        padding-top: 18px !important;
+        padding-bottom: 5px !important;
+        padding-left: 11px !important;
+        font-size: 0.8rem !important;
+        height: 44px !important;
+    }
+
+    .ent-input:focus,
+    .form-select:focus {
+        border-color: var(--ent-indigo) !important;
+        box-shadow: 0 0 0 3.5px rgba(79, 70, 229, 0.15) !important;
+        outline: none;
+    }
+
+    .form-floating-custom .choices {
+        position: relative;
+        margin-bottom: 0 !important;
+    }
+
+    .form-floating-custom .choices.is-open {
+        z-index: 1090 !important;
+    }
+
+    .form-floating-custom .choices__inner {
+        min-height: 44px !important;
+        height: 44px !important;
+        padding: 15px 28px 4px 11px !important;
+        border-radius: 10px !important;
+        background-color: var(--ent-dropdown-bg) !important;
+        border: 1px solid var(--ent-grid-border) !important;
+        color: var(--ent-dropdown-text) !important;
+        font-size: 0.8rem !important;
+        font-weight: 600 !important;
+        display: flex;
+        align-items: center;
+    }
+
+    .form-floating-custom .choices__list--dropdown,
+    .form-floating-custom .choices__list[aria-expanded] {
+        position: absolute !important;
+        top: calc(100% + 4px) !important;
+        left: 0 !important;
+        right: 0 !important;
+        background-color: var(--ent-dropdown-bg) !important;
+        color: var(--ent-dropdown-text) !important;
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 10px !important;
+        box-shadow: 0 16px 32px -6px rgba(15, 23, 42, 0.28) !important;
+        max-height: 240px !important;
+        overflow-y: auto !important;
+        z-index: 1095 !important;
+    }
+
+    .form-floating-custom .choices__input {
+        background-color: var(--ent-dropdown-bg) !important;
+        color: var(--ent-dropdown-text) !important;
+        font-size: 0.8rem !important;
+        margin-bottom: 0 !important;
+    }
+
+    .form-floating-custom .choices__list--dropdown .choices__item--selectable.is-highlighted {
+        background-color: var(--ent-indigo) !important;
+        color: #ffffff !important;
     }
 
     .table-custom {
         width: 100% !important;
         border-collapse: collapse !important;
         margin-bottom: 0 !important;
+        background-color: transparent !important;
+        --bs-table-bg: transparent;
+        --bs-table-hover-bg: rgba(79, 70, 229, 0.07);
+        --bs-table-color: var(--bs-body-color);
+        --bs-table-border-color: var(--ent-grid-border);
     }
 
     .table-custom thead th {
-        background-color: rgba(79, 70, 229, 0.06) !important;
-        border-bottom: 1px solid var(--ent-grid-border) !important;
+        background-color: rgba(79, 70, 229, 0.09) !important;
+        color: var(--bs-body-color) !important;
+        font-size: 0.71rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.03em;
-        padding: 11px 14px;
-        white-space: nowrap;
+        border: 1px solid var(--ent-grid-border) !important;
+        border-bottom: 2px solid rgba(79, 70, 229, 0.45) !important;
+        padding: 11px 12px;
     }
 
-    .table-custom tbody td {
-        border-bottom: 1px solid var(--ent-grid-border) !important;
-        padding: 10px 14px;
+    .table-custom td {
+        background-color: transparent !important;
+        border: 1px solid var(--ent-grid-border) !important;
+        color: var(--bs-body-color) !important;
+        padding: 9px 10px;
         vertical-align: middle;
+        font-size: 0.82rem;
     }
 
-    .table-custom tbody tr:hover {
-        background-color: rgba(79, 70, 229, 0.04) !important;
-    }
-
-    .ent-mono {
-        font-family: 'JetBrains Mono', monospace;
+    .cell-input {
+        height: 36px !important;
+        padding: 4px 8px !important;
+        font-size: 0.8rem !important;
+        border-radius: 8px !important;
     }
 </style>
 @endsection
 
 @section('content')
-{{-- Hero Banner Header --}}
-<header class="mb-3 fs-2">
-    <div class="card ent-header-banner p-1">
-        <div class="card-body p-3 p-md-4 text-white position-relative" style="z-index: 2;">
-            <div class="row align-items-center justify-content-between gy-3">
-                <div class="col-lg-8 d-flex align-items-center">
-                    <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
-                        <img src="{{ asset('img/app.png') }}" alt="Logo" width="36" />
-                    </div>
-                    <div>
-                        <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
-                            <span class="ent-badge fs--2" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.35); color: #7dd3fc;">
-                                <i class="fas fa-truck"></i> Trans Management System
-                            </span>
-                            <span class="fs--2 fw-semibold" style="color: #94a3b8;">Menu: Transaksi Barang Keluar</span>
+@php
+    $gudangTerpilih = $gudangAktif ?? 'FARMASI';
+    $listGudang     = $daftarGudang ?? [
+        'FARMASI'  => 'Gudang Farmasi (Obat & Alkes)',
+        'KOPERASI' => 'Gudang Koperasi',
+        'SDM'      => 'Gudang SDM',
+        'UMUM'     => 'Gudang Umum / Lainnya',
+    ];
+    $listJenisKeluar = $daftarJenisKeluar ?? [
+        'DISTRIBUSI_UNIT'    => 'Distribusi ke Unit / Depo',
+        'PEMAKAIAN_INTERNAL' => 'Pemakaian Internal',
+        'RETUR_SUPPLIER'     => 'Retur / Pengeluaran Khusus',
+    ];
+    $listUnitTujuan = $daftarUnitTujuan ?? [
+        'Depo Farmasi Rawat Jalan',
+        'Depo Farmasi Rawat Inap',
+        'Unit Gawat Darurat (IGD)',
+        'Poliklinik Umum & Spesialis',
+        'Instalasi Rawat Inap (IRNA)',
+    ];
+    $listBarang  = $daftarBarangKeluar ?? collect();
+    $listRiwayat = $riwayatKeluar ?? collect();
+@endphp
+
+<!-- 1. HERO BANNER -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card ent-header-banner p-1">
+            <div class="card-body p-3 p-md-4 text-white position-relative" style="z-index: 2;">
+                <div class="row align-items-center gy-3">
+                    <div class="col-lg-8 d-flex align-items-center">
+                        <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width: 60px; height: 60px;">
+                            <i class="fas fa-dolly fa-2x text-warning"></i>
                         </div>
-                        <h4 class="text-white fw-bold mb-0 fs-1" style="letter-spacing: -0.02em;">
-                            Barang Keluar (Delivery Order)
-                        </h4>
-                        <p class="mb-0 fs--1" style="color: #cbd5e1;">
-                            Pencatatan distribusi &amp; pengeluaran barang ke unit layanan (Delivery Order) beserta petugas penanggung jawab.
-                        </p>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                <span class="ent-badge" style="background: rgba(251, 191, 36, 0.2); border: 1px solid rgba(251, 191, 36, 0.45); color: #fcd34d;">
+                                    <i class="fas fa-arrow-up-from-bracket me-1"></i> PENGELUARAN &amp; DISTRIBUSI GUDANG
+                                </span>
+                                <span style="color: #cbd5e1; font-size: 0.75rem; font-weight: 600;">Validasi Stok Otomatis</span>
+                            </div>
+                            <h4 class="fw-bold mb-0" style="letter-spacing: -0.02em; color: #ffffff;">
+                                Barang Keluar <span class="fw-normal" style="color: #e2e8f0;">Logistik</span>
+                            </h4>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 text-lg-end">
+                        <div class="ent-glass-pill d-inline-flex align-items-center px-3 py-2">
+                            <span class="font-mono-code fw-bold small">
+                                <i class="fas fa-warehouse me-1 text-warning"></i> GUDANG ASAL: {{ $gudangTerpilih }}
+                            </span>
+                        </div>
                     </div>
                 </div>
-                <div class="col-lg-4 text-lg-end">
-                    <button type="button" class="btn ent-btn px-4 py-2 fs--1 fw-bold"
-                        style="background: rgba(56, 189, 248, 0.24); border: 1px solid rgba(56, 189, 248, 0.45); color: #ffffff;"
-                        data-bs-toggle="modal" data-bs-target="#modalBarangKeluar">
-                        <i class="fas fa-plus-circle me-1"></i> Tambah DO
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. FORM PENGELUARAN BARANG DARI GUDANG -->
+<form id="formBarangKeluar" action="{{ route('store_transaction_product_out') }}" method="POST">
+    @csrf
+
+    <div class="ent-card ent-card-dropdown-safe mb-3">
+        <div class="card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fas fa-sliders text-primary"></i>
+                <h6 class="fw-bold mb-0">Informasi Pengeluaran &amp; Unit Tujuan</h6>
+            </div>
+            <span class="badge bg-warning bg-opacity-10 text-dark">Pastikan Stok Mencukupi Sebelum Proses</span>
+        </div>
+
+        <div class="card-body p-3 p-md-4">
+            <div class="row g-2 mb-3">
+                <div class="col-12 col-md-3">
+                    <div class="form-floating-custom">
+                        <label for="selectGudangOut">Gudang Asal</label>
+                        <select id="selectGudangOut" name="gudang_code" class="form-select ent-input" required>
+                            @foreach ($listGudang as $gKode => $gNama)
+                                <option value="{{ $gKode }}" {{ $gudangTerpilih === $gKode ? 'selected' : '' }}>
+                                    {{ $gNama }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <div class="form-floating-custom">
+                        <label for="selectJenisKeluar">Jenis Pengeluaran</label>
+                        <select id="selectJenisKeluar" name="jenis_keluar" class="form-select ent-input" required>
+                            @foreach ($listJenisKeluar as $jkKode => $jkNama)
+                                <option value="{{ $jkKode }}">{{ $jkNama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <div class="form-floating-custom">
+                        <label for="selectUnitTujuan">Unit / Depo Tujuan</label>
+                        <select id="selectUnitTujuan" name="unit_tujuan" class="form-select ent-input" required>
+                            <option value="">-- Pilih Unit Tujuan --</option>
+                            @foreach ($listUnitTujuan as $ut)
+                                <option value="{{ $ut }}">{{ $ut }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <div class="form-floating-custom">
+                        <label for="inputNoReferensiOut">No. Permintaan / Referensi</label>
+                        <input type="text" id="inputNoReferensiOut" name="no_referensi" class="form-control ent-input"
+                            placeholder="Opsional, misal REQ-001">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-7">
+                    <div class="form-floating-custom">
+                        <label for="selectBarangKeluar">Pilih Barang / Obat dari Gudang {{ $gudangTerpilih }}</label>
+                        <select id="selectBarangKeluar" class="form-select ent-input">
+                            <option value="">-- Pilih Barang untuk Ditambahkan ke Daftar Keluar --</option>
+                            @foreach ($listBarang as $brg)
+                                <option value="{{ $brg->item_code }}"
+                                    data-code="{{ $brg->item_code }}"
+                                    data-name="{{ $brg->item_name }}"
+                                    data-satuan="{{ $brg->satuan }}"
+                                    data-batch="{{ $brg->no_batch }}"
+                                    data-stok="{{ $brg->stok_tersedia }}"
+                                    data-harga="{{ $brg->harga_satuan }}">
+                                    [{{ $brg->item_code }}] {{ $brg->item_name }} &mdash; Stok: {{ $brg->stok_tersedia }} {{ $brg->satuan }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <div class="form-floating-custom">
+                        <label for="inputQtyTambahKeluar">Qty Keluar</label>
+                        <input type="number" id="inputQtyTambahKeluar" class="form-control ent-input font-mono-code"
+                            min="0.01" step="0.01" value="1">
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <button type="button" id="btnTambahBarangKeluar" class="btn ent-btn ent-btn-warning-custom w-100"
+                        style="height: 44px;">
+                        <i class="fas fa-plus-circle me-1"></i> Tambah ke Daftar
                     </button>
                 </div>
             </div>
         </div>
     </div>
-</header>
 
-{{-- Filter Card --}}
-<div class="card ent-card mb-3 fs-2">
-    <div class="card-body p-3 p-md-4">
-        <form id="filterDoForm" class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label fw-bold fs--1 mb-1">
-                    <i class="far fa-calendar-alt me-1 text-primary"></i> Dari Tanggal
-                </label>
-                <input type="date" id="filterDariTanggalDo" class="form-control ent-input ent-mono fs-2">
+    <!-- 3. TABEL DAFTAR BARANG KELUAR -->
+    <div class="ent-card mb-3">
+        <div class="card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fas fa-boxes-packing text-primary"></i>
+                <h6 class="fw-bold mb-0">Daftar Barang yang Akan Dikeluarkan</h6>
             </div>
-            <div class="col-md-3">
-                <label class="form-label fw-bold fs--1 mb-1">
-                    <i class="far fa-calendar-check me-1 text-primary"></i> Sampai Tanggal
-                </label>
-                <input type="date" id="filterSampaiTanggalDo" class="form-control ent-input ent-mono fs-2">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-bold fs--1 mb-1">
-                    <i class="fas fa-hospital-user me-1 text-primary"></i> Unit Tujuan
-                </label>
-                <select id="filterUnitTujuan" class="form-select ent-select fs-2">
-                    <option value="">Semua Unit</option>
-                    <option value="Unit Farmasi">Unit Farmasi</option>
-                    <option value="Unit IGD">Unit IGD</option>
-                    <option value="Unit Radiologi">Unit Radiologi</option>
-                </select>
-            </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn ent-btn ent-btn-primary w-100 py-2 fs-2">
-                    <i class="fas fa-filter me-1"></i> Tampilkan
-                </button>
-                <button type="button" id="btnResetDo" class="btn ent-btn btn-light border px-3 py-2 fs-2" title="Reset Filter">
-                    <i class="fas fa-redo-alt"></i>
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-{{-- Data Table --}}
-<div class="card ent-card mb-3 fs-2">
-    <div class="ent-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <div>
-            <h6 class="mb-0 fw-bold fs-1"><i class="fas fa-shipping-fast text-primary me-2"></i>Riwayat Barang Keluar</h6>
-            <span class="opacity-75 fs--1">Daftar transaksi pengeluaran barang (DO) berdasarkan unit tujuan dan petugas.</span>
+            <span class="badge bg-primary bg-opacity-10 text-white font-mono-code" id="badgeGudangOut">
+                Gudang: {{ $gudangTerpilih }}
+            </span>
         </div>
-        <span class="ent-badge fs--2" style="background: rgba(79, 70, 229, 0.1); color: #6366f1; border: 1px solid rgba(79, 70, 229, 0.2);">
-            <i class="fas fa-file-invoice"></i> Delivery Order
-        </span>
+
+        <div class="card-body p-3 p-md-4">
+            <div class="table-responsive">
+                <table class="table table-custom align-middle text-center" id="tabelBarangKeluar">
+                    <thead>
+                        <tr>
+                            <th style="width: 45px;">No</th>
+                            <th style="width: 125px;">Kode Barang</th>
+                            <th class="text-start">Nama Barang</th>
+                            <th style="width: 115px;">Stok Tersedia</th>
+                            <th style="width: 125px;">Qty Keluar</th>
+                            <th style="width: 155px;">Harga Satuan</th>
+                            <th style="width: 155px;">Subtotal</th>
+                            <th style="width: 55px;">Hapus</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyBarangKeluar">
+                        <tr id="rowKosongKeluar">
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                Pilih barang pada dropdown di atas lalu klik <strong>Tambah ke Daftar</strong>.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row g-2 mt-3">
+                <div class="col-12">
+                    <div class="form-floating-custom">
+                        <label for="inputKeteranganOut">Catatan / Keterangan Pengeluaran</label>
+                        <input type="text" id="inputKeteranganOut" name="keterangan" class="form-control ent-input"
+                            placeholder="Catatan distribusi unit atau keperluan pengeluaran...">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4 pt-3 border-top">
+                <div class="d-flex align-items-center gap-4">
+                    <div>
+                        <div class="text-muted small">Jumlah Item</div>
+                        <div class="fw-bold font-mono-code fs-3" id="totalItemKeluar">0</div>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Total Qty Keluar</div>
+                        <div class="fw-bold font-mono-code fs-3 text-warning" id="totalQtyKeluar">0</div>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Total Nilai</div>
+                        <div class="fw-bold font-mono-code fs-3 text-primary" id="totalNilaiKeluar">Rp 0</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn ent-btn ent-btn-primary px-4 py-2.5" id="btnSimpanBarangKeluar">
+                    <i class="fas fa-paper-plane me-1"></i> Proses Barang Keluar Gudang
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- 4. RIWAYAT BARANG KELUAR GUDANG -->
+<div class="ent-card mb-3">
+    <div class="card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-clock-rotate-left text-primary"></i>
+            <h6 class="fw-bold mb-0">Riwayat Barang Keluar Gudang ({{ $gudangTerpilih }})</h6>
+        </div>
+        <span class="badge bg-secondary bg-opacity-10 text-muted font-mono-code">{{ $listRiwayat->count() }} Transaksi</span>
     </div>
 
     <div class="card-body p-3 p-md-4">
-        <div class="table-responsive rounded-3" style="border: 1px solid var(--ent-grid-border);">
-            <table id="tabelDo" class="table table-hover table-custom align-middle mb-0 w-100 fs-2">
+        <div class="table-responsive">
+            <table class="table table-custom align-middle text-center">
                 <thead>
-                    <tr class="fs--2">
-                        <th class="text-center" style="width: 48px;">No</th>
-                        <th>Tanggal &amp; No. DO</th>
-                        <th>Unit Tujuan &amp; Petugas</th>
-                        <th class="text-center">Jumlah Item</th>
-                        <th class="text-end">Total Qty</th>
-                        <th class="text-center" style="width: 140px;">Aksi</th>
+                    <tr>
+                        <th style="width: 45px;">No</th>
+                        <th>No. Pengeluaran</th>
+                        <th>Tanggal</th>
+                        <th>Unit Tujuan</th>
+                        <th>Jenis</th>
+                        <th>Total Item</th>
+                        <th>Total Qty</th>
+                        <th class="text-end">Total Nilai</th>
                     </tr>
                 </thead>
-                <tbody class="fs--1">
-                    <tr>
-                        <td class="text-center ent-mono fw-semibold">1</td>
-                        <td class="ent-mono">
-                            <div class="fw-bold fs-2 text-primary">DO-001/10/2025</div>
-                            <div class="opacity-75 fs--2"><i class="far fa-calendar me-1"></i>2025-10-24</div>
-                        </td>
-                        <td>
-                            <div class="fw-bold fs-2">Unit IGD</div>
-                            <div class="mt-1 d-flex align-items-center gap-2">
-                                <span class="ent-badge fs--2" style="background: rgba(16, 185, 129, 0.14); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25);">
-                                    <i class="fas fa-user-check"></i> Agus Raharjo
-                                </span>
-                            </div>
-                        </td>
-                        <td class="text-center ent-mono">
-                            <span class="ent-badge fs--2" style="background: rgba(2, 132, 199, 0.12); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.24);">
-                                4 Item
-                            </span>
-                        </td>
-                        <td class="text-end ent-mono fw-bold fs-2">150</td>
-                        <td class="text-center text-nowrap">
-                            <button type="button" class="btn btn-sm ent-btn btn-outline-primary px-2 py-1 fs--2" title="Detail DO">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm ent-btn btn-outline-warning px-2 py-1 fs--2" title="Edit DO">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm ent-btn btn-outline-danger px-2 py-1 fs--2" title="Hapus DO">
-                                <i class="fas fa-trash-alt"></i>
-                            </button>
-                        </td>
-                    </tr>
+                <tbody>
+                    @forelse ($listRiwayat as $idx => $rw)
+                        <tr>
+                            <td class="font-mono-code">{{ $idx + 1 }}</td>
+                            <td class="font-mono-code fw-bold text-primary">{{ $rw->no_pengeluaran ?? '-' }}</td>
+                            <td class="font-mono-code">{{ $rw->tgl_keluar ?? '-' }}</td>
+                            <td class="text-start fw-semibold">{{ $rw->unit_tujuan ?? '-' }}</td>
+                            <td><span class="badge bg-warning bg-opacity-10 text-dark">{{ $rw->jenis_keluar ?? '-' }}</span></td>
+                            <td class="font-mono-code">{{ $rw->total_item ?? 0 }}</td>
+                            <td class="font-mono-code fw-bold text-warning">{{ $rw->total_qty ?? 0 }}</td>
+                            <td class="text-end font-mono-code fw-bold text-primary">
+                                Rp {{ number_format((float) ($rw->total_nilai ?? 0), 0, ',', '.') }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                Belum ada transaksi barang keluar yang tersimpan untuk gudang {{ $gudangTerpilih }}.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
@@ -321,183 +522,306 @@
 @endsection
 
 @section('base.js')
-<div class="modal fade" id="modal-pr" data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1"
-    aria-labelledby="staticBackdropLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 95%;">
-        <div class="modal-content ent-card border-0 shadow-lg">
-            <div class="position-absolute top-0 end-0 mt-3 me-3" style="z-index: 10;">
-                <button class="btn-close btn btn-sm btn-circle d-flex flex-center transition-base"
-                    data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div id="menu-pr"></div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="modalBarangKeluar" tabindex="-1" aria-labelledby="modalBarangKeluarLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content ent-card border-0 shadow-lg fs-2">
-            <div class="modal-header text-white py-3 px-4"
-                style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); border-top-left-radius: 14px; border-top-right-radius: 14px;">
-                <div class="d-flex align-items-center">
-                    <i class="fas fa-shipping-fast me-2 fs-1 text-warning"></i>
-                    <h5 class="modal-title fs-1 fw-bold text-white mb-0" id="modalBarangKeluarLabel">Tambah Data Barang Keluar (DO)</h5>
-                </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-
-            <div class="modal-body p-3 p-md-4">
-                <form id="formBarangKeluar" class="row g-3">
-
-                    <!-- Data Umum DO -->
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold fs--1 mb-1">Tanggal</label>
-                        <input type="date" class="form-control ent-input ent-mono fs-2" value="{{ date('Y-m-d') }}" required>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold fs--1 mb-1">No. Dokumen (DO)</label>
-                        <input type="text" class="form-control ent-input ent-mono fw-bold fs-2" id="noDO" readonly>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold fs--1 mb-1">Unit Tujuan</label>
-                        <select class="form-select ent-select fs-2" required>
-                            <option value="">-- Pilih Unit --</option>
-                            <option value="Unit Farmasi">Unit Farmasi</option>
-                            <option value="Unit IGD">Unit IGD</option>
-                            <option value="Unit Radiologi">Unit Radiologi</option>
-                            <option value="Unit Rawat Inap">Unit Rawat Inap</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold fs--1 mb-1">Petugas</label>
-                        <input type="text" class="form-control ent-input fs-2" placeholder="Nama Petugas" required>
-                    </div>
-
-                    <hr class="my-3" style="border-color: var(--ent-grid-border);">
-
-                    <!-- Tabel Barang -->
-                    <div class="col-12 d-flex align-items-center justify-content-between flex-wrap gap-2">
-                        <h6 class="fw-bold fs-1 mb-0"><i class="fas fa-boxes me-2 text-primary"></i>Daftar Barang yang Dikeluarkan</h6>
-                        <button type="button" class="btn btn-sm ent-btn btn-outline-primary px-3 py-1 fs--2" onclick="tambahBaris()">
-                            <i class="fas fa-plus me-1"></i> Tambah Barang
-                        </button>
-                    </div>
-
-                    <div class="col-12">
-                        <div class="table-responsive rounded-3" style="border: 1px solid var(--ent-grid-border);">
-                            <table class="table table-hover table-custom align-middle mb-0 fs-2" id="tabelBarangKeluar">
-                                <thead>
-                                    <tr class="fs--2">
-                                        <th style="min-width: 200px;">Nama Barang</th>
-                                        <th style="min-width: 140px;">Kategori</th>
-                                        <th style="width: 110px;">Qty</th>
-                                        <th style="width: 120px;">Satuan</th>
-                                        <th style="min-width: 180px;">Keterangan</th>
-                                        <th class="text-center" style="width: 60px;">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="fs--1">
-                                    <tr>
-                                        <td><input type="text" class="form-control ent-input fs-2" placeholder="Nama Barang" required></td>
-                                        <td><input type="text" class="form-control ent-input fs-2" placeholder="Kategori"></td>
-                                        <td><input type="number" class="form-control ent-input ent-mono fs-2" min="1" required></td>
-                                        <td><input type="text" class="form-control ent-input fs-2" placeholder="Box / Pcs"></td>
-                                        <td><input type="text" class="form-control ent-input fs-2" placeholder="Keterangan (opsional)"></td>
-                                        <td class="text-center">
-                                            <button type="button" class="btn btn-sm ent-btn btn-outline-danger px-2 py-1 fs--2" onclick="hapusBaris(this)" title="Hapus Baris">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                </form>
-            </div>
-
-            <div class="modal-footer px-4 py-3 gap-2" style="border-top: 1px solid var(--ent-grid-border);">
-                <button type="button" class="btn ent-btn btn-secondary px-4 fs--1" data-bs-dismiss="modal">Batal</button>
-                <button type="button" class="btn ent-btn ent-btn-primary px-4 fs--1">
-                    <i class="fas fa-save me-1"></i> Simpan DO
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
-<script src="https://cdn.datatables.net/2.2.2/js/dataTables.bootstrap5.js"></script>
-<script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.js"></script>
-<script src="https://cdn.datatables.net/responsive/3.0.4/js/responsive.bootstrap5.js"></script>
+<script src="{{ asset('vendors/choices/choices.min.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <script>
-    $(document).ready(function() {
-        const table = new DataTable('#tabelDo', {
-            responsive: true,
-            language: {
-                search: "Cari Cepat:",
-                lengthMenu: "Tampilkan _MENU_ data",
-                info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ transaksi DO",
-                paginate: {
-                    first: '<i class="fas fa-angle-double-left"></i>',
-                    last: '<i class="fas fa-angle-double-right"></i>',
-                    next: '<i class="fas fa-angle-right"></i>',
-                    previous: '<i class="fas fa-angle-left"></i>'
-                }
-            }
+    @php
+        $stokBarangMapData = $listBarang->mapWithKeys(function ($b) {
+            $k = strtoupper(trim((string) $b->item_code));
+            return [
+                $k => [
+                    'item_code'     => $b->item_code,
+                    'item_name'     => $b->item_name,
+                    'satuan'        => $b->satuan ?: 'PCS',
+                    'no_batch'      => $b->no_batch ?: '-',
+                    'stok_tersedia' => (float) $b->stok_tersedia,
+                    'harga_satuan'  => (float) $b->harga_satuan,
+                ]
+            ];
+        })->all();
+    @endphp
+    const STOK_BARANG_MAP = {!! json_encode($stokBarangMapData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
+
+    let keluarRowIdx = 0;
+    let barangKeluarChoices = null;
+    let unitTujuanChoices = null;
+
+    function formatIdrOut(val) {
+        return 'Rp ' + Number(val || 0).toLocaleString('id-ID');
+    }
+
+    function hitungUlangKeluar() {
+        let jmlItem = 0;
+        let totQty = 0;
+        let totNilai = 0;
+
+        $('#tbodyBarangKeluar tr.keluar-barang-row').each(function (i) {
+            jmlItem++;
+            $(this).find('.no-urut').text(i + 1);
+
+            const qty = parseFloat($(this).find('.qty-keluar').val()) || 0;
+            const harga = parseFloat($(this).find('.harga-keluar').val()) || 0;
+            const sub = qty * harga;
+
+            totQty += qty;
+            totNilai += sub;
+            $(this).find('.subtotal-keluar').text(formatIdrOut(sub));
         });
 
-        $('#filterDoForm').on('submit', function(e) {
-            e.preventDefault();
-            const dari = $('#filterDariTanggalDo').val().trim();
-            const sampai = $('#filterSampaiTanggalDo').val().trim();
-            const unit = $('#filterUnitTujuan').val().trim();
-            const keyword = [unit, dari, sampai].filter(Boolean).join(' ');
-            table.search(keyword).draw();
-        });
+        $('#totalItemKeluar').text(jmlItem);
+        $('#totalQtyKeluar').text(totQty);
+        $('#totalNilaiKeluar').text(formatIdrOut(totNilai));
+    }
 
-        $('#btnResetDo').on('click', function() {
-            $('#filterDoForm')[0].reset();
-            table.search('').draw();
-        });
+    document.addEventListener('DOMContentLoaded', function () {
+        const elBarang = document.getElementById('selectBarangKeluar');
+        if (elBarang && typeof Choices !== 'undefined') {
+            barangKeluarChoices = new Choices(elBarang, {
+                searchEnabled: true,
+                shouldSort: false,
+                itemSelectText: '',
+                noResultsText: 'Data tidak ditemukan',
+                noChoicesText: 'Tidak ada pilihan'
+            });
+
+            elBarang.addEventListener('showDropdown', function () {
+                $(this).closest('.form-floating-custom').addClass('is-open');
+            });
+
+            elBarang.addEventListener('hideDropdown', function () {
+                $(this).closest('.form-floating-custom').removeClass('is-open');
+            });
+        }
+
+        const elTujuan = document.getElementById('selectUnitTujuan');
+        if (elTujuan && typeof Choices !== 'undefined') {
+            unitTujuanChoices = new Choices(elTujuan, {
+                searchEnabled: true,
+                shouldSort: false,
+                itemSelectText: '',
+                noResultsText: 'Data tidak ditemukan',
+                noChoicesText: 'Tidak ada pilihan'
+            });
+
+            elTujuan.addEventListener('showDropdown', function () {
+                $(this).closest('.form-floating-custom').addClass('is-open');
+            });
+
+            elTujuan.addEventListener('hideDropdown', function () {
+                $(this).closest('.form-floating-custom').removeClass('is-open');
+            });
+        }
     });
 
-    // Generate Nomor DO otomatis
-    function generateDO() {
-        const now = new Date();
-        const bulan = (now.getMonth() + 1).toString().padStart(2, '0');
-        const tahun = now.getFullYear();
-        const random = Math.floor(Math.random() * 900) + 100;
-        document.getElementById('noDO').value = `DO-${random}/${bulan}/${tahun}`;
-    }
-    document.getElementById('modalBarangKeluar').addEventListener('shown.bs.modal', generateDO);
+    $('#selectGudangOut').on('change', function () {
+        const gudangVal = $(this).val();
+        const url = new URL(window.location.href);
+        url.searchParams.set('gudang', gudangVal);
+        window.location.href = url.toString();
+    });
 
-    // Tambah dan hapus baris barang
-    function tambahBaris() {
-        const table = document.getElementById("tabelBarangKeluar").querySelector("tbody");
-        const row = document.createElement("tr");
-        row.innerHTML = `
-            <td><input type="text" class="form-control ent-input fs-2" placeholder="Nama Barang" required></td>
-            <td><input type="text" class="form-control ent-input fs-2" placeholder="Kategori"></td>
-            <td><input type="number" class="form-control ent-input ent-mono fs-2" min="1" required></td>
-            <td><input type="text" class="form-control ent-input fs-2" placeholder="Box / Pcs"></td>
-            <td><input type="text" class="form-control ent-input fs-2" placeholder="Keterangan (opsional)"></td>
-            <td class="text-center">
-                <button type="button" class="btn btn-sm ent-btn btn-outline-danger px-2 py-1 fs--2" onclick="hapusBaris(this)" title="Hapus Baris">
-                    <i class="fas fa-trash-alt"></i>
-                </button>
-            </td>
-        `;
-        table.appendChild(row);
-    }
+    $('#btnTambahBarangKeluar').on('click', function () {
+        const selectedVal = barangKeluarChoices
+            ? barangKeluarChoices.getValue(true)
+            : $('#selectBarangKeluar').val();
 
-    function hapusBaris(btn) {
-        const tbody = btn.closest("tbody");
-        if (tbody.rows.length > 1) {
-            btn.closest("tr").remove();
+        const kodeDipilih = (Array.isArray(selectedVal) ? (selectedVal[0] || '') : (selectedVal || ''))
+            .toString()
+            .trim()
+            .toUpperCase();
+
+        if (!kodeDipilih) {
+            Swal.fire({ icon: 'warning', title: 'Pilih Barang', text: 'Silakan pilih barang terlebih dahulu.' });
+            return;
         }
-    }
+
+        const infoBarang = STOK_BARANG_MAP[kodeDipilih];
+        const opt = $('#selectBarangKeluar option').filter(function () {
+            return ($(this).attr('value') || '').toString().trim().toUpperCase() === kodeDipilih;
+        }).first();
+
+        const kode = (infoBarang?.item_code || opt.attr('data-code') || kodeDipilih).toString().trim();
+        const nama = (infoBarang?.item_name || opt.attr('data-name') || kode).toString().trim();
+        const satuan = (infoBarang?.satuan || opt.attr('data-satuan') || 'PCS').toString().trim();
+        const stokTersedia = infoBarang !== undefined
+            ? parseFloat(infoBarang.stok_tersedia) || 0
+            : (parseFloat(opt.attr('data-stok')) || 0);
+        const hargaDefault = infoBarang !== undefined
+            ? parseFloat(infoBarang.harga_satuan) || 0
+            : (parseFloat(opt.attr('data-harga')) || 0);
+        const qtyInput = parseFloat($('#inputQtyTambahKeluar').val()) || 0;
+
+        if (qtyInput <= 0) {
+            Swal.fire({ icon: 'warning', title: 'Qty Tidak Valid', text: 'Qty keluar harus lebih dari 0.' });
+            return;
+        }
+        if (stokTersedia <= 0) {
+            Swal.fire({ icon: 'error', title: 'Stok Kosong', text: `Stok ${nama} (${kode}) sedang kosong.` });
+            return;
+        }
+        if (qtyInput > stokTersedia) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Melebihi Stok Tersedia',
+                text: `Stok tersedia hanya ${stokTersedia} ${satuan}.`
+            });
+            return;
+        }
+
+        const existingRow = $(`#tbodyBarangKeluar tr.keluar-barang-row[data-code="${kode}"]`);
+        if (existingRow.length > 0) {
+            const currentQty = parseFloat(existingRow.find('.qty-keluar').val()) || 0;
+            const nextQty = currentQty + qtyInput;
+            if (nextQty > stokTersedia) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Melebihi Stok Tersedia',
+                    text: `Total qty keluar (${nextQty}) melebihi stok tersedia (${stokTersedia} ${satuan}).`
+                });
+                return;
+            }
+            existingRow.find('.qty-keluar').val(nextQty);
+            hitungUlangKeluar();
+            return;
+        }
+
+        $('#rowKosongKeluar').remove();
+        const idx = keluarRowIdx++;
+
+        $('#tbodyBarangKeluar').append(`
+            <tr class="keluar-barang-row" data-code="${kode}">
+                <td class="font-mono-code fw-bold no-urut"></td>
+                <td class="font-mono-code small">
+                    ${kode}
+                    <input type="hidden" name="items[${idx}][item_code]" value="${kode}">
+                    <input type="hidden" name="items[${idx}][item_name]" value="${nama}">
+                </td>
+                <td class="text-start">
+                    <div class="fw-bold">${nama}</div>
+                    <div class="text-muted font-mono-code" style="font-size: 0.7rem;">Satuan: ${satuan}</div>
+                </td>
+                <td class="font-mono-code fw-bold text-success">${stokTersedia}</td>
+                <td>
+                    <input type="number" name="items[${idx}][qty]"
+                        class="form-control cell-input font-mono-code text-end qty-keluar"
+                        min="0.01" max="${stokTersedia}" step="0.01" value="${qtyInput}" required>
+                </td>
+                <td>
+                    <input type="number" name="items[${idx}][harga]"
+                        class="form-control cell-input font-mono-code text-end harga-keluar"
+                        min="0" step="0.01" value="${hargaDefault}">
+                </td>
+                <td class="text-end font-mono-code fw-bold subtotal-keluar">${formatIdrOut(qtyInput * hargaDefault)}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-danger js-hapus-keluar-row" title="Hapus">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `);
+
+        hitungUlangKeluar();
+    });
+
+    $(document).on('input', '.qty-keluar, .harga-keluar', function () {
+        if ($(this).hasClass('qty-keluar')) {
+            const maxStok = parseFloat($(this).attr('max'));
+            const valQty = parseFloat($(this).val()) || 0;
+            if (!isNaN(maxStok) && valQty > maxStok) {
+                $(this).val(maxStok);
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Disesuaikan ke Stok Maksimal',
+                    text: `Qty keluar disesuaikan menjadi ${maxStok} sesuai stok tersedia.`
+                });
+            }
+        }
+        hitungUlangKeluar();
+    });
+
+    $(document).on('click', '.js-hapus-keluar-row', function () {
+        $(this).closest('tr').remove();
+        if ($('#tbodyBarangKeluar tr.keluar-barang-row').length === 0) {
+            $('#tbodyBarangKeluar').html(`
+                <tr id="rowKosongKeluar">
+                    <td colspan="8" class="text-center py-4 text-muted">
+                        Pilih barang pada dropdown di atas lalu klik <strong>Tambah ke Daftar</strong>.
+                    </td>
+                </tr>
+            `);
+        }
+        hitungUlangKeluar();
+    });
+
+    $('#formBarangKeluar').on('submit', function (e) {
+        e.preventDefault();
+
+        if ($('#tbodyBarangKeluar tr.keluar-barang-row').length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Belum Ada Barang',
+                text: 'Tambahkan minimal satu barang ke daftar sebelum memproses barang keluar.'
+            });
+            return;
+        }
+
+        const tujuanVal = unitTujuanChoices
+            ? unitTujuanChoices.getValue(true)
+            : $('#selectUnitTujuan').val();
+        const unitTujuan = (Array.isArray(tujuanVal) ? (tujuanVal[0] || '') : (tujuanVal || '')).toString().trim();
+
+        if (!unitTujuan) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Unit Tujuan Kosong',
+                text: 'Pilih unit / depo tujuan pengeluaran terlebih dahulu.'
+            });
+            return;
+        }
+
+        const formEl = this;
+        const actionUrl = $(formEl).attr('action');
+        const formData = new FormData(formEl);
+        formData.set('unit_tujuan', unitTujuan);
+
+        $('#btnSimpanBarangKeluar').prop('disabled', true);
+
+        fetch(actionUrl, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: formData
+        })
+        .then(async (res) => {
+            const data = await res.json();
+            if (!res.ok || data.status === 'error') {
+                throw new Error(data.message || 'Terjadi kesalahan saat memproses barang keluar.');
+            }
+            return data;
+        })
+        .then((data) => {
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil Diproses',
+                text: data.message || 'Barang keluar berhasil diproses dari gudang.'
+            }).then(() => {
+                window.location.reload();
+            });
+        })
+        .catch((err) => {
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal Memproses',
+                text: err.message
+            });
+        })
+        .finally(() => {
+            $('#btnSimpanBarangKeluar').prop('disabled', false);
+        });
+    });
 </script>
 @endsection

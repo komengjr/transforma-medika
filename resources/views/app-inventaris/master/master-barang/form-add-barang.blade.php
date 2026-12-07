@@ -1,59 +1,175 @@
 <style>
-    input[type="file"] {
-        display: none;
+    .ent-modal-header-grad {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+        border-bottom: 1px solid rgba(99, 102, 241, 0.35);
+        /* color: #ffffff; */
     }
 
-    .modal-header-gradient {
-        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
-        border-top-left-radius: 0.5rem;
-        border-top-right-radius: 0.5rem;
-    }
-
-    .upload-box {
-        border: 2px dashed #0d6efd;
+    .ent-modal-pill {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.18);
         border-radius: 12px;
-        background-color: #f8f9fa;
-        padding: 1.5rem;
-        transition: all 0.3s ease;
+        width: 46px;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .ent-modal-badge {
+        border-radius: 9999px;
+        padding: 3px 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.66rem;
+        letter-spacing: 0.04em;
+        background: rgba(56, 189, 248, 0.2);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        /* color: #7dd3fc; */
+    }
+
+    .ent-section-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #6366f1;
+        margin-bottom: 0.9rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 1px solid rgba(99, 102, 241, 0.25);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .ent-preview-box {
+        border: 1px solid rgba(99, 102, 241, 0.28);
+        border-radius: 14px;
+        padding: 10px;
+        background: rgba(79, 70, 229, 0.04);
+        overflow: hidden;
+    }
+
+    .ent-preview-box img {
+        max-height: 210px;
+        width: 100%;
+        object-fit: cover;
+        border-radius: 10px;
+    }
+
+    .ent-upload-box {
+        border: 2px dashed rgba(99, 102, 241, 0.45);
+        border-radius: 14px;
+        background: rgba(79, 70, 229, 0.04);
+        padding: 1.15rem 1rem;
+        transition: all 0.2s ease;
         cursor: pointer;
     }
 
-    .upload-box:hover {
-        background-color: #e9ecef;
-        border-color: #0a58ca;
+    .ent-upload-box:hover {
+        background: rgba(79, 70, 229, 0.1);
+        border-color: #4f46e5;
+        transform: translateY(-1px);
     }
 
-    .preview-img-container {
+    #browseFile {
+        display: none;
+    }
+
+    .ent-form-floating {
         position: relative;
-        overflow: hidden;
-        border-radius: 10px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
 
-    .preview-img-container img {
-        object-fit: cover;
-        max-height: 240px;
-        width: 100%;
-    }
-
-    .section-title {
-        font-size: 0.85rem;
+    .ent-form-floating label {
+        position: absolute;
+        top: 5px;
+        left: 11px;
+        font-size: 0.62rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #0d6efd;
-        margin-bottom: 1rem;
-        border-bottom: 2px solid #e9ecef;
-        padding-bottom: 0.4rem;
+        letter-spacing: 0.04em;
+        color: var(--bs-secondary-color, #64748b);
+        pointer-events: none;
+        z-index: 5;
+    }
+
+    .ent-modal-input {
+        border: 1px solid rgba(99, 102, 241, 0.28) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        color: var(--bs-body-color) !important;
+        background-color: var(--bs-body-bg) !important;
+        padding-top: 19px !important;
+        padding-bottom: 5px !important;
+        padding-left: 11px !important;
+        font-size: 0.82rem !important;
+        height: 45px !important;
+        transition: all 0.2s ease;
+    }
+
+    .ent-modal-select {
+        border: 1px solid rgba(99, 102, 241, 0.28) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        color: var(--bs-body-color) !important;
+        background-color: var(--bs-body-bg) !important;
+        padding-top: 17px !important;
+        padding-bottom: 5px !important;
+        padding-left: 11px !important;
+        font-size: 0.82rem !important;
+        height: 45px !important;
+        transition: all 0.2s ease;
+    }
+
+    .ent-modal-input:focus,
+    .ent-modal-select:focus {
+        border-color: #4f46e5 !important;
+        box-shadow: 0 0 0 3.5px rgba(79, 70, 229, 0.15) !important;
+        outline: none;
+    }
+
+    .ent-btn-save-barang {
+        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 9px 20px;
+        font-size: 0.82rem;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        transition: all 0.18s ease;
+    }
+
+    .ent-btn-save-barang:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+        color: #ffffff;
+    }
+
+    .ent-modal-footer {
+        border-top: 1px solid rgba(99, 102, 241, 0.22);
     }
 </style>
 
 <div class="modal-body p-0">
     <!-- Header Modal -->
-    <div class="modal-header-gradient text-white py-3 px-4 d-flex justify-content-between align-items-center">
-        <div>
-            <h4 class="mb-0 text-white fw-bold"><i class="fas fa-box-open me-2"></i>Tambah Barang Inventaris Baru</h4>
-            <p class="fs--2 mb-0 opacity-75">Sistem Manajemen Aset Transforma</p>
+    <div class="ent-modal-header-grad py-3 px-4 pe-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="ent-modal-pill">
+                <i class="fas fa-box-open fs-5 text-info"></i>
+            </div>
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                    <span class="ent-modal-badge">
+                        <i class="fas fa-boxes me-1"></i> MASTER INVENTARIS
+                    </span>
+                    <span class="small" style="color: #cbd5e1;">Sistem Manajemen Aset Transforma</span>
+                </div>
+                <h5 class="mb-0 fw-bold" style="color: white;">Tambah Barang Inventaris Baru</h5>
+            </div>
         </div>
     </div>
 
@@ -63,23 +179,25 @@
             <div class="row g-4">
 
                 <!-- Kolom Upload Gambar -->
-                <div class="col-lg-4 text-center border-end-lg">
-                    <div class="section-title text-start"><i class="fas fa-image me-1"></i> Foto Aset / Barang</div>
+                <div class="col-lg-4">
+                    <div class="ent-section-title">
+                        <i class="fas fa-image"></i> Foto Aset / Barang
+                    </div>
 
-                    <div class="preview-img-container mb-3 bg-light">
+                    <div class="ent-preview-box text-center mb-3">
                         <a href="#" data-fancybox="images">
-                            <img src="{{ asset('img/lab.png') }}" alt="Preview Barang" class="img-fluid rounded" id="videoPreview">
+                            <img src="{{ asset('img/lab.png') }}" alt="Preview Barang" id="videoPreview">
                         </a>
                     </div>
 
-                    <label for="browseFile" class="upload-box w-100 d-block text-center mb-3">
-                        <input type="file" id="browseFile" class="form-control" />
+                    <label for="browseFile" class="ent-upload-box w-100 d-block text-center mb-2">
+                        <input type="file" id="browseFile" />
                         <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
-                        <div class="fw-bold text-dark">Klik untuk Unggah Gambar</div>
-                        <small class="text-muted">Format: JPG, JPEG, PNG</small>
+                        <div class="fw-bold small">Klik untuk Unggah Gambar</div>
+                        <small class="text-muted d-block" style="font-size: 0.72rem;">Format: JPG, JPEG, PNG</small>
                     </label>
 
-                    <div class="progress shadow-sm" style="height: 16px; display: none;">
+                    <div class="progress shadow-sm mt-2" style="height: 16px; display: none; border-radius: 9999px; overflow: hidden;">
                         <div class="progress-bar progress-bar-striped progress-bar-animated bg-success loading"
                             role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%">0%</div>
                     </div>
@@ -87,15 +205,20 @@
 
                 <!-- Form Data Utama -->
                 <div class="col-lg-4">
-                    <div class="section-title"><i class="fas fa-info-circle me-1"></i> Informasi Utama</div>
+                    <div class="ent-section-title">
+                        <i class="fas fa-info-circle"></i> Informasi Utama
+                    </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Nama Barang <span class="text-danger">*</span></label>
-                        <input type="text" name="nama_barang" class="form-control" id="nama_barang" placeholder="Contoh: Laptop Dell Latitude" required>
+                    <div class="mb-3 ent-form-floating">
+                        <label for="nama_barang">Nama Barang <span class="text-danger">*</span></label>
+                        <input type="text" name="nama_barang" class="form-control ent-modal-input" id="nama_barang"
+                            placeholder="Contoh: Laptop Dell Latitude" required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Klasifikasi Inventaris <span class="text-danger">*</span></label>
+                        <label for="klasifikasi" class="form-label fw-bold small mb-1 text-uppercase" style="font-size: 0.65rem; color: var(--bs-secondary-color, #64748b);">
+                            Klasifikasi Inventaris <span class="text-danger">*</span>
+                        </label>
                         <select class="form-select choices-single-jenis" name="klasifikasi" id="klasifikasi" required>
                             <option value="">Pilih Jenis Inventaris</option>
                             @foreach ($class as $clas)
@@ -104,22 +227,23 @@
                         </select>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Kategori Aset <span class="text-danger">*</span></label>
-                        <select class="form-select kategori_barang" name="jenis" required>
+                    <div class="mb-3 ent-form-floating">
+                        <label for="kategori_barang">Kategori Aset <span class="text-danger">*</span></label>
+                        <select class="form-select ent-modal-select kategori_barang" id="kategori_barang" name="jenis" required>
                             <option value="1">Aset Perusahaan</option>
                             <option value="0">Non Aset / Sub-Inventaris</option>
                         </select>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Tgl Pembelian <span class="text-danger">*</span></label>
-                            <input type="date" name="tgl_beli" class="form-control" id="tgl_beli" required>
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-3 ent-form-floating">
+                            <label for="tgl_beli">Tgl Pembelian <span class="text-danger">*</span></label>
+                            <input type="date" name="tgl_beli" class="form-control ent-modal-input" id="tgl_beli" required>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Harga Perolehan <span class="text-danger">*</span></label>
-                            <input type="text" name="harga_perolehan" class="form-control" id="dengan-rupiah" placeholder="Rp 0" required>
+                        <div class="col-md-6 mb-3 ent-form-floating">
+                            <label for="dengan-rupiah">Harga Perolehan <span class="text-danger">*</span></label>
+                            <input type="text" name="harga_perolehan" class="form-control ent-modal-input" id="dengan-rupiah"
+                                placeholder="Rp 0" required>
                             <input id="link" type="text" name="link" hidden>
                         </div>
                     </div>
@@ -127,35 +251,43 @@
 
                 <!-- Form Spesifikasi & Lokasi -->
                 <div class="col-lg-4">
-                    <div class="section-title"><i class="fas fa-sliders-h me-1"></i> Detail & Penempatan</div>
+                    <div class="ent-section-title">
+                        <i class="fas fa-sliders-h"></i> Detail &amp; Penempatan
+                    </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Supplier / Vendor <span class="text-danger">*</span></label>
-                        <input type="text" name="suplier" class="form-control" id="suplier" placeholder="PT. Distributor Utama" required>
+                    <div class="mb-3 ent-form-floating">
+                        <label for="suplier">Supplier / Vendor <span class="text-danger">*</span></label>
+                        <input type="text" name="suplier" class="form-control ent-modal-input" id="suplier"
+                            placeholder="PT. Distributor Utama" required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Lokasi / Ruangan <span class="text-danger">*</span></label>
+                        <label for="lokasi" class="form-label fw-bold small mb-1 text-uppercase" style="font-size: 0.65rem; color: var(--bs-secondary-color, #64748b);">
+                            Lokasi / Ruangan <span class="text-danger">*</span>
+                        </label>
                         <select class="form-select choices-single-lokasi" name="lokasi" id="lokasi" required>
                             <option value="">Pilih Ruangan Penempatan</option>
                             <option value="1">Rumah 01</option>
                         </select>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold text-muted">Merek</label>
-                            <input type="text" name="merk" class="form-control" id="merk" placeholder="Asus, HP, dll">
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-3 ent-form-floating">
+                            <label for="merk">Merek</label>
+                            <input type="text" name="merk" class="form-control ent-modal-input" id="merk"
+                                placeholder="Asus, HP, dll">
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold text-muted">Tipe Barang</label>
-                            <input type="text" name="type" class="form-control" id="type" placeholder="Model / Type">
+                        <div class="col-md-6 mb-3 ent-form-floating">
+                            <label for="type">Tipe Barang</label>
+                            <input type="text" name="type" class="form-control ent-modal-input" id="type"
+                                placeholder="Model / Type">
                         </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-muted">Nomor Serial (S/N)</label>
-                        <input type="text" name="seri" class="form-control" id="seri" placeholder="SN-123456789">
+                    <div class="mb-3 ent-form-floating">
+                        <label for="seri">Nomor Serial (S/N)</label>
+                        <input type="text" name="seri" class="form-control ent-modal-input" id="seri"
+                            placeholder="SN-123456789">
                     </div>
                 </div>
 
@@ -163,12 +295,12 @@
         </div>
 
         <!-- Footer Modal -->
-        <div class="modal-footer bg-light px-4 py-3">
-            <button type="button" class="btn btn-secondary px-4 me-2" data-bs-dismiss="modal">
+        <div class="modal-footer px-4 py-3 ent-modal-footer d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary px-4" style="border-radius: 10px; font-weight: 600; font-size: 0.82rem;" data-bs-dismiss="modal">
                 <i class="fas fa-times me-1"></i> Batal
             </button>
             <div id="menu-simpan-data">
-                <button type="button" class="btn btn-primary px-4 fw-bold shadow-sm" id="button-simpan-data">
+                <button type="button" class="btn ent-btn-save-barang" id="button-simpan-data">
                     <i class="fas fa-save me-1"></i> Simpan Data Inventaris
                 </button>
             </div>

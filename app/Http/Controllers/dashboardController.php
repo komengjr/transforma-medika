@@ -147,6 +147,8 @@ class dashboardController extends Controller
             return view('app-photobooth.dashboard', ['akses' => $id, 'code' => $id]);
         } elseif ($id == 'brain-test') {
             return view('app-brain-test.dashboard', ['akses' => $id, 'code' => $id]);
+        } elseif ($id == 'qc-lab') {
+            return view('app-qc-lab.dashboard', ['akses' => $id, 'code' => $id]);
         } else {
             return Redirect::to('dashboard/home');
         }

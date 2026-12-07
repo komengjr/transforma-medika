@@ -348,6 +348,17 @@ Route::prefix('inventaris/')->group(function (): void {
     Route::post('master-barang/add-barang/upload-gambar', [InventarisMasterController::class, 'master_barang_add_upload_gambar'])->name('master_barang_add_upload_gambar');
     Route::post('master-barang/add-barang/save', [InventarisMasterController::class, 'master_barang_add_save_data'])->name('master_barang_add_save_data');
     Route::get('master-barang/show-data', [InventarisMasterController::class, 'master_barang_show_data'])->name('master_barang_show_data');
+    Route::post('peminjaman/barang-tersedia', [PeminjamanController::class, 'get_barang_peminjaman'])->name('peminjaman_get_barang');
+    Route::post('peminjaman/simpan', [PeminjamanController::class, 'simpan_order_peminjaman'])->name('peminjaman_simpan_order');
+    Route::post('peminjaman/data-json', [PeminjamanController::class, 'get_data_peminjaman'])->name('peminjaman_get_data');
+    Route::post('peminjaman/detail', [PeminjamanController::class, 'detail_peminjaman'])->name('peminjaman_detail');
+    Route::post('peminjaman/update-status', [PeminjamanController::class, 'update_status_peminjaman'])->name('peminjaman_update_status');
+
+    Route::post('/app-inventaris/peminjaman/kembalikan-barang', [PeminjamanController::class, 'proses_pengembalian_barang'])
+        ->name('peminjaman_proses_pengembalian');
+    // Master Barang - Edit & Update
+    Route::post('master-barang/edit', [InventarisMasterController::class, 'master_barang_edit'])->name('master_barang_edit');
+    Route::post('master-barang/update-save', [InventarisMasterController::class, 'master_barang_update_save_data'])->name('master_barang_update_save_data');
     Route::post('keuangan/penerimaan-nota/add', [InventarisMasterController::class, 'inventaris_penerimaan_nota_add'])->name('inventaris_penerimaan_nota_add');
     Route::post('keuangan/penerimaan-nota/add-barang', [InventarisMasterController::class, 'inventaris_penerimaan_nota_add_barang'])->name('inventaris_penerimaan_nota_add_barang');
     Route::post('keuangan/penerimaan-nota/save', [InventarisMasterController::class, 'inventaris_penerimaan_nota_save'])->name('inventaris_penerimaan_nota_save');
@@ -434,6 +445,7 @@ Route::prefix('supplier/')->group(function (): void {
 });
 // LOGISTIK
 Route::prefix('logistik/')->group(function (): void {
+    Route::post('transaction-product/product-in/store', [LogistikController::class, 'store_transaction_product_in'])->name('store_transaction_product_in');
     Route::post('transaction-product/product-in/add-schedule', [LogistikController::class, 'transaction_product_in_add_schedule'])->name('transaction_product_in_add_schedule');
     Route::post('transaction-product/product-in/save-schedule', [LogistikController::class, 'transaction_product_in_save_schedule'])->name('transaction_product_in_save_schedule');
     Route::post('transaction-product/product-in/incoming', [LogistikController::class, 'transaction_product_in_incoming'])->name('transaction_product_in_incoming');
@@ -442,6 +454,12 @@ Route::prefix('logistik/')->group(function (): void {
     Route::post('transaction-product/product-in/save-incoming', [LogistikController::class, 'transaction_product_in_save_incoming'])->name('transaction_product_in_save_incoming');
     Route::post('transaction-product/product-in/preview-schedule', [LogistikController::class, 'transaction_product_in_preview_schedule'])->name('transaction_product_in_preview_schedule');
     Route::post('transaction-product/product-in/preview-report', [LogistikController::class, 'transaction_product_in_preview_report'])->name('transaction_product_in_preview_report');
+    Route::post('transaction-product/product-out/store', [LogistikController::class, 'store_transaction_product_out'])->name('store_transaction_product_out');
+    Route::post('post-journal-product-in-out', [LogistikController::class, 'post_journal_product_in_out'])->name('post_journal_product_in_out');
+    Route::post('/app-logistik/stockopname/create-schedule', [LogistikController::class, 'create_schedule_stockopname'])->name('create_schedule_stockopname');
+    Route::post('/app-logistik/stockopname/save-items', [LogistikController::class, 'save_items_stockopname'])->name('save_items_stockopname');
+    Route::post('/app-logistik/stockopname/finalize', [LogistikController::class, 'finalize_stockopname'])->name('finalize_stockopname');
+
     Route::get('master-logistik/master-product/data-item', [LogistikController::class, 'master_logistik_data_item'])->name('master_logistik_data_item');
     Route::post('master-logistik/master-product/add-item', [LogistikController::class, 'master_logistik_add_item'])->name('master_logistik_add_item');
     Route::post('master-logistik/master-product/add-item-upload-file', [LogistikController::class, 'master_logistik_add_item_upload_file'])->name('master_logistik_add_item_upload_file');
@@ -560,6 +578,7 @@ include 'photoboot.php';
 include 'movies.php';
 include 'elektromedis.php';
 include 'exam.php';
+include 'qc.php';
 
 Route::post('/upload-sftp', [FileUploadController::class, 'uploadFile'])->name('upload.sftp');
 Route::post('/upload-ftp', [FileUploadController::class, 'uploadFileftp'])->name('upload.ftp');

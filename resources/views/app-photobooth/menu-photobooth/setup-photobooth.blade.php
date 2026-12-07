@@ -1,63 +1,194 @@
 @extends('layouts.layouts')
 
-@section('content')
+@section('base.css')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
 <style>
-    /* Custom Styling Photobooth Studio Dashboard */
-    .pb-header-gradient {
-        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
+    :root {
+        --ent-indigo: #4f46e5;
+        --ent-indigo-dark: #4338ca;
+        --ent-grid-border: rgba(99, 102, 241, 0.28);
+        --ent-emerald: #059669;
+        --ent-surface: #ffffff;
     }
 
-    .pb-card-glass {
-        background: rgba(255, 255, 255, 0.85);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(229, 231, 235, 0.8);
+    [data-bs-theme="dark"],
+    .dark {
+        --ent-surface: #0f172a;
+    }
+
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-mono-code {
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .ent-card {
+        border: 1px solid var(--ent-grid-border);
         border-radius: 16px;
-        transition: all 0.3s ease;
+        box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
     }
 
-    .pb-card-glass:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.08);
+    .ent-card > .card-header {
+        border-bottom: 1px solid var(--ent-grid-border) !important;
+    }
+
+    .ent-body-surface {
+        background-color: var(--bs-body-bg, var(--ent-surface));
+    }
+
+    .ent-header-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+        border: 1px solid rgba(99, 102, 241, 0.35);
+        border-radius: 16px;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+        color: #ffffff;
+        overflow: hidden;
+    }
+
+    .ent-glass-pill {
+        background: rgba(255, 255, 255, 0.09);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px;
+        color: #ffffff;
+    }
+
+    .ent-badge {
+        border-radius: 9999px;
+        padding: 4px 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.68rem;
+        letter-spacing: 0.03em;
+    }
+
+    .ent-btn {
+        font-weight: 600 !important;
+        border-radius: 10px;
+        transition: all 0.18s ease;
+        font-size: 0.82rem;
+    }
+
+    .ent-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .ent-btn-primary {
+        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        border: none;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+
+    .ent-btn-primary:hover {
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+        color: #ffffff;
+    }
+
+    .ent-input,
+    .ent-select {
+        border: 1px solid rgba(99, 102, 241, 0.28) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        color: var(--bs-body-color) !important;
+        background-color: var(--bs-body-bg) !important;
+        font-size: 0.82rem !important;
+    }
+
+    .ent-input:focus,
+    .ent-select:focus {
+        border-color: #4f46e5 !important;
+        box-shadow: 0 0 0 3.5px rgba(79, 70, 229, 0.15) !important;
+        outline: none;
     }
 
     .pb-checkerboard {
         background-color: #f8fafc;
-        background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        background-image:
+            linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
             linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
             linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
             linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
         background-size: 16px 16px;
-        background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
 
-    .pb-frame-item {
+    .pb-frame-card {
+        width: 126px;
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 12px;
+        overflow: hidden;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .pb-frame-item:hover {
-        transform: scale(1.05);
-        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12) !important;
+    .pb-frame-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    .pb-asset-box {
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 12px;
+        padding: 12px;
+    }
+
+    .pb-upload-strip {
+        border: 1px dashed rgba(99, 102, 241, 0.45);
+        border-radius: 12px;
+        padding: 14px;
+        background: rgba(79, 70, 229, 0.04);
     }
 </style>
+@endsection
 
-<!-- Header Section -->
-<div class="card pb-header-gradient text-white border-0 shadow-lg rounded-4 mb-4 overflow-hidden">
-    <div class="card-body p-4 p-md-5 d-flex flex-column flex-md-row justify-content-between align-items-md-center position-relative">
-        <div class="z-1">
-            <span class="badge bg-white text-dark fw-bold mb-2 px-3 py-2 rounded-pill shadow-sm">
-                📸 Studio Configurator
-            </span>
-            <h1 class="display-6 fw-bold mb-1">Master Setup Photobooth</h1>
-            <p class="text-white-50 mb-0">Kelola master data organisasi, logo, background, dan frame transparan photobooth Anda.</p>
+@section('content')
+<!-- 1. BANNER HEADER -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card ent-header-banner p-1">
+            <div class="card-body p-3 p-md-4 text-white position-relative" style="z-index: 2;">
+                <div class="row align-items-center gy-3">
+                    <div class="col-lg-8 d-flex align-items-center">
+                        <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width: 60px; height: 60px;">
+                            <i class="fas fa-camera-retro fa-2x text-info"></i>
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                <span class="ent-badge" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.4); color: #7dd3fc;">
+                                    <i class="fas fa-sliders-h me-1"></i> STUDIO CONFIGURATOR
+                                </span>
+                                <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 600;">Master Aset &amp; Frame Photobooth</span>
+                            </div>
+                            <h4 class="mb-0 fw-bold" style="letter-spacing: -0.02em; color: #ffffff;">
+                                Master <span class="fw-normal" style="color: #cbd5e1;">Setup Photobooth</span>
+                            </h4>
+                            <p class="mb-0 small" style="color: #cbd5e1;">Kelola master data organisasi, logo, background, dan frame transparan photobooth Anda.</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        <span class="ent-badge" style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.22); color: #ffffff;">
+                            <i class="fas fa-building me-1"></i> Total: {{ count($photobooths) }} Organisasi
+                        </span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 {{-- Alert Notifications --}}
 @if(session('success'))
-<div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
+<div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3" role="alert">
     <div class="d-flex align-items-center">
-        <i class="bi bi-check-circle-fill fs-5 me-2"></i>
+        <i class="fas fa-check-circle fs-5 me-2"></i>
         <div>{{ session('success') }}</div>
     </div>
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -65,12 +196,12 @@
 @endif
 
 @if ($errors->any())
-<div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
+<div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3" role="alert">
     <div class="d-flex align-items-start">
-        <i class="bi bi-exclamation-triangle-fill fs-5 me-2 mt-1"></i>
+        <i class="fas fa-exclamation-triangle fs-5 me-2 mt-1"></i>
         <div>
             <strong class="d-block mb-1">Gagal Menyimpan Data:</strong>
-            <ul class="mb-0 ps-3">
+            <ul class="mb-0 ps-3 small">
                 @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>
                 @endforeach
@@ -81,192 +212,198 @@
 </div>
 @endif
 
-<!-- Form Tambah Organisasi -->
-<div class="card pb-card-glass shadow-sm mb-5">
-    <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex align-items-center">
-        <div class="bg-primary bg-gradient text-white rounded-circle p-2 me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-            <i class="bi bi-plus-lg fs-5"></i>
-        </div>
-        <h5 class="card-title fw-bold text-dark mb-0">Tambah Organisasi Baru</h5>
+<!-- 2. FORM TAMBAH ORGANISASI -->
+<div class="ent-card mb-4">
+    <div class="card-header py-3 px-3 px-md-4 d-flex align-items-center gap-2">
+        <i class="fas fa-plus-circle text-primary"></i>
+        <h6 class="mb-0 fw-bold">Tambah Organisasi Baru</h6>
     </div>
-    <div class="card-body p-4">
+    <div class="card-body p-3 p-md-4 ent-body-surface">
         <form action="{{ route('photobooth.setup.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold text-secondary small">Kode Organisasi (Unik)</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-qr-code"></i></span>
-                        <input type="text" name="org_code" class="form-control border-start-0 ps-0" placeholder="Contoh: PRAMITA-SBY" value="{{ old('org_code') }}" required>
-                    </div>
+                    <label class="form-label fw-bold small text-uppercase" style="font-size: 0.65rem;">
+                        Kode Organisasi (Unik) <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" name="org_code" class="form-control ent-input font-mono-code"
+                        placeholder="Contoh: PRAMITA-PTK" value="{{ old('org_code') }}" required>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold text-secondary small">Nama Organisasi</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-building"></i></span>
-                        <input type="text" name="org_name" class="form-control border-start-0 ps-0" placeholder="Pramita Lab Surabaya" value="{{ old('org_name') }}" required>
-                    </div>
+                    <label class="form-label fw-bold small text-uppercase" style="font-size: 0.65rem;">
+                        Nama Organisasi <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" name="org_name" class="form-control ent-input"
+                        placeholder="Contoh: Pramita Lab Pontianak" value="{{ old('org_name') }}" required>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold text-secondary small">Logo Organisasi</label>
-                    <input type="file" name="logo" class="form-control" accept="image/*">
+                    <label class="form-label fw-bold small text-uppercase" style="font-size: 0.65rem;">
+                        Logo Organisasi
+                    </label>
+                    <input type="file" name="logo" class="form-control ent-input" accept="image/*">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold text-secondary small">Background Utama</label>
-                    <input type="file" name="background" class="form-control" accept="image/*">
+                    <label class="form-label fw-bold small text-uppercase" style="font-size: 0.65rem;">
+                        Background Utama
+                    </label>
+                    <input type="file" name="background" class="form-control ent-input" accept="image/*">
                 </div>
             </div>
-            <div class="mt-4 text-end">
-                <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-3 shadow-sm">
-                    <i class="bi bi-cloud-arrow-up-fill me-2"></i>Simpan Organisasi Baru
+            <div class="mt-3 text-end">
+                <button type="submit" class="btn ent-btn ent-btn-primary px-4 py-2">
+                    <i class="fas fa-cloud-upload-alt me-1"></i> Simpan Organisasi Baru
                 </button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Section Title -->
-<div class="d-flex align-items-center justify-content-between mb-3">
-    <h4 class="fw-bold text-dark mb-0 d-flex align-items-center">
-        <i class="bi bi-collection-play me-2 text-primary"></i> Daftar Photobooth Organisasi
-    </h4>
-    <span class="badge bg-secondary rounded-pill px-3 py-2">Total: {{ count($photobooths) }} Organisasi</span>
+<!-- 3. DAFTAR PHOTOBOOTH ORGANISASI -->
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <h6 class="fw-bold mb-0 d-flex align-items-center gap-2">
+        <i class="fas fa-layer-group text-primary"></i> Daftar Photobooth Organisasi
+    </h6>
+    <span class="badge rounded-pill bg-secondary px-3 py-2">Total: {{ count($photobooths) }} Organisasi</span>
 </div>
 
-<!-- Cards Loop Organisasi -->
 @forelse($photobooths as $pb)
 @php
 $logoUrl = $pb->logo_path
-? (str_contains($pb->logo_path, 'photobooth/') ? asset('storage/' . $pb->logo_path) : asset('storage/photobooth/' . $pb->logo_path))
-: null;
+    ? (str_contains($pb->logo_path, 'photobooth/') ? asset('storage/' . $pb->logo_path) : asset('storage/photobooth/' . $pb->logo_path))
+    : null;
 
 $bgUrl = $pb->bg_path
-? (str_contains($pb->bg_path, 'photobooth/') ? asset('storage/' . $pb->bg_path) : asset('storage/photobooth/' . $pb->bg_path))
-: null;
+    ? (str_contains($pb->bg_path, 'photobooth/') ? asset('storage/' . $pb->bg_path) : asset('storage/photobooth/' . $pb->bg_path))
+    : null;
 @endphp
 
-<div class="card pb-card-glass mb-4 shadow-sm">
-    <div class="card-header bg-transparent border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center">
-        <div class="d-flex align-items-center">
-            <span class="badge bg-dark text-white me-2 px-2 py-2 font-monospace">{{ $pb->org_code }}</span>
-            <h5 class="fw-bold text-dark mb-0">{{ $pb->org_name }}</h5>
+<div class="ent-card mb-4">
+    <div class="card-header py-3 px-3 px-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge bg-dark text-white px-2.5 py-1.5 font-mono-code">{{ $pb->org_code }}</span>
+            <h6 class="fw-bold mb-0">{{ $pb->org_name }}</h6>
         </div>
-        <a href="{{ route('photobooth.client_v2', $pb->org_code) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm">
-            <i class="bi bi-box-arrow-up-right me-1"></i> Buka Canvas Photobooth
+        <a href="{{ route('photobooth.client_v2', $pb->org_code) }}" target="_blank"
+            class="btn btn-sm btn-outline-primary ent-btn px-3 py-1.5">
+            <i class="fas fa-external-link-alt me-1"></i> Buka Canvas Photobooth
         </a>
     </div>
-    <div class="card-body p-4">
-        <div class="row g-4">
 
-            <!-- Left Column: Master Assets -->
-            <div class="col-lg-4 border-end-lg">
-                <div class="bg-light p-3 rounded-3 mb-3 border">
-                    <label class="form-label fw-bold text-muted small uppercase mb-2 d-block">Logo Resmi</label>
+    <div class="card-body p-3 p-md-4 ent-body-surface">
+        <div class="row g-4">
+            <!-- Kolom Kiri: Master Assets -->
+            <div class="col-lg-4">
+                <div class="pb-asset-box mb-3">
+                    <label class="form-label fw-bold small text-uppercase text-muted mb-2 d-block" style="font-size: 0.65rem;">
+                        <i class="fas fa-certificate me-1 text-primary"></i> Logo Resmi
+                    </label>
                     @if($logoUrl)
-                    <div class="p-3 bg-white rounded-3 text-center border shadow-sm">
-                        <img src="{{ $logoUrl }}" height="60" style="object-fit: contain; max-width: 100%;" alt="Logo">
+                    <div class="p-3 rounded-3 text-center border">
+                        <img src="{{ $logoUrl }}" height="56" style="object-fit: contain; max-width: 100%;" alt="Logo {{ $pb->org_name }}">
                     </div>
                     @else
-                    <div class="text-center py-3 text-muted small bg-white rounded border">
-                        <i class="bi bi-image text-secondary fs-4 d-block"></i> Belum ada logo
+                    <div class="text-center py-3 text-muted small rounded-3 border">
+                        <i class="fas fa-image fs-4 d-block mb-1 opacity-50"></i> Belum ada logo
                     </div>
                     @endif
                 </div>
 
-                <div class="bg-light p-3 rounded-3 border">
-                    <label class="form-label fw-bold text-muted small uppercase mb-2 d-block">Background Canvas</label>
+                <div class="pb-asset-box">
+                    <label class="form-label fw-bold small text-uppercase text-muted mb-2 d-block" style="font-size: 0.65rem;">
+                        <i class="fas fa-photo-video me-1 text-primary"></i> Background Canvas
+                    </label>
                     @if($bgUrl)
-                    <div class="p-1 bg-white rounded-3 border shadow-sm overflow-hidden text-center">
-                        <img src="{{ $bgUrl }}" height="110" class="w-100 rounded" style="object-fit: cover;" alt="Background">
+                    <div class="p-1 rounded-3 border overflow-hidden text-center">
+                        <img src="{{ $bgUrl }}" height="110" class="w-100 rounded-2" style="object-fit: cover;" alt="Background {{ $pb->org_name }}">
                     </div>
                     @else
-                    <div class="text-center py-4 text-muted small bg-white rounded border">
-                        <i class="bi bi-palette text-secondary fs-4 d-block"></i> Default Gradient
+                    <div class="text-center py-4 text-muted small rounded-3 border">
+                        <i class="fas fa-palette fs-4 d-block mb-1 opacity-50"></i> Default Gradient
                     </div>
                     @endif
                 </div>
             </div>
 
-            <!-- Right Column: Frames Gallery & Upload -->
+            <!-- Kolom Kanan: Frames Gallery & Upload -->
             <div class="col-lg-8">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="fw-bold text-dark mb-0">
-                        <i class="bi bi-layers me-1 text-primary"></i> Frame Transparan (Overlay PNG)
+                    <h6 class="fw-bold mb-0 small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.04em;">
+                        <i class="fas fa-th-large me-1 text-primary"></i> Frame Transparan (Overlay PNG)
                     </h6>
-                    <span class="badge bg-light text-dark border">{{ count($pb->frames) }} Frame</span>
+                    <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle">
+                        {{ count($pb->frames) }} Frame
+                    </span>
                 </div>
 
-                <!-- Gallery Frame -->
                 <div class="d-flex flex-wrap gap-3 mb-4">
                     @forelse($pb->frames as $frame)
                     @php
                     $frameUrl = str_contains($frame->frame_path, 'photobooth/')
-                    ? asset('storage/' . $frame->frame_path)
-                    : asset('storage/photobooth/' . $frame->frame_path);
+                        ? asset('storage/' . $frame->frame_path)
+                        : asset('storage/photobooth/' . $frame->frame_path);
+                    $orient = strtolower($frame->orientation ?? 'portrait');
                     @endphp
-                    <div class="pb-frame-item card border-0 shadow-sm rounded-3 overflow-hidden pb-checkerboard position-relative" style="width: 120px;">
-                        <!-- Badge Indikator Orientasi -->
-                        <span class="position-absolute top-0 start-0 m-1 badge {{ ($frame->orientation ?? 'portrait') === 'portrait' ? 'bg-primary' : 'bg-success' }}" style="font-size: 10px; opacity: 0.9;">
-                            {{ ucfirst($frame->orientation ?? 'portrait') }}
-                        </span>
-
-                        <div class="p-2 text-center d-flex align-items-center justify-content-center" style="height: 90px;">
-                            <img src="{{ $frameUrl }}" class="img-fluid" style="max-height: 80px; object-fit: contain;">
+                    <div class="pb-frame-card ent-body-surface">
+                        <div class="pb-checkerboard p-2 text-center d-flex align-items-center justify-content-center position-relative" style="height: 92px;">
+                            <span class="position-absolute top-0 start-0 m-1.5 badge {{ $orient === 'portrait' ? 'bg-primary' : 'bg-success' }}" style="font-size: 0.6rem;">
+                                {{ ucfirst($orient) }}
+                            </span>
+                            <img src="{{ $frameUrl }}" alt="{{ $frame->frame_name }}" style="max-height: 76px; max-width: 100%; object-fit: contain;">
                         </div>
-                        <div class="card-footer bg-white border-top-0 p-2 text-center">
-                            <small class="fw-bold text-dark d-block text-truncate" title="{{ $frame->frame_name }}">
+                        <div class="p-2 text-center border-top">
+                            <small class="fw-bold d-block text-truncate" title="{{ $frame->frame_name }}">
                                 {{ $frame->frame_name }}
                             </small>
                         </div>
                     </div>
                     @empty
-                    <div class="w-100 p-4 text-center border border-dashed rounded-3 bg-light">
-                        <i class="bi bi-file-earmark-image fs-3 text-muted d-block mb-1"></i>
+                    <div class="w-100 p-4 text-center rounded-3 border" style="border-style: dashed !important;">
+                        <i class="fas fa-file-image fs-3 text-muted d-block mb-1 opacity-50"></i>
                         <span class="text-muted small">Belum ada overlay frame untuk organisasi ini.</span>
                     </div>
                     @endforelse
                 </div>
 
-                <!-- Form Add New Frame -->
-                <div class="p-3 bg-light rounded-3 border">
-                    <label class="form-label fw-bold text-muted small mb-2">Upload Frame Baru (PNG Transparan)</label>
+                <div class="pb-upload-strip">
+                    <label class="form-label fw-bold small text-uppercase mb-2 d-block" style="font-size: 0.65rem;">
+                        <i class="fas fa-plus-square me-1 text-primary"></i> Upload Frame Baru (PNG Transparan)
+                    </label>
                     <form action="{{ route('photobooth.setup.frame.store', $pb->id) }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         <div class="row g-2 align-items-center">
                             <div class="col-md-3">
-                                <input type="text" name="frame_name" class="form-control form-control-sm" placeholder="Nama/Judul Frame" required>
+                                <input type="text" name="frame_name" class="form-control form-control-sm ent-input"
+                                    placeholder="Nama / Judul Frame" required>
                             </div>
                             <div class="col-md-3">
-                                <!-- Input Pilihan Orientasi -->
-                                <select name="orientation" class="form-select form-select-sm" required>
-                                    <option value="portrait" selected>📱 Portrait</option>
-                                    <option value="landscape">🖥️ Landscape</option>
+                                <select name="orientation" class="form-select form-select-sm ent-select" required>
+                                    <option value="portrait" selected>Portrait</option>
+                                    <option value="landscape">Landscape</option>
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <input type="file" name="frame_image" class="form-control form-control-sm" accept="image/png" required>
+                                <input type="file" name="frame_image" class="form-control form-control-sm ent-input"
+                                    accept="image/png" required>
                             </div>
                             <div class="col-md-2">
-                                <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold">
-                                    <i class="bi bi-plus-circle me-1"></i> Add
+                                <button type="submit" class="btn btn-sm ent-btn ent-btn-primary w-100 py-2">
+                                    <i class="fas fa-plus me-1"></i> Add
                                 </button>
                             </div>
                         </div>
                     </form>
                 </div>
-
             </div>
         </div>
     </div>
 </div>
 @empty
-<div class="card p-5 text-center border-0 shadow-sm rounded-4 bg-white">
-    <div class="my-3">
-        <i class="bi bi-camera-video-off fs-1 text-muted"></i>
-        <h5 class="fw-bold text-dark mt-2">Belum Ada Data Photobooth</h5>
+<div class="ent-card">
+    <div class="card-body p-5 text-center ent-body-surface">
+        <i class="fas fa-camera-slash fs-1 text-muted mb-2 opacity-50"></i>
+        <h6 class="fw-bold mt-2">Belum Ada Data Photobooth</h6>
         <p class="text-muted small mb-0">Silakan tambahkan organisasi baru di atas untuk mulai membuat studio photobooth.</p>
     </div>
 </div>
 @endforelse
-
 @endsection

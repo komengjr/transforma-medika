@@ -9,107 +9,200 @@
 
     <!-- Bootstrap 5.3 & Google Fonts -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <!-- FontAwesome 6 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- DataTables Bootstrap 5 -->
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
 
     <style>
         :root {
-            --sea-blue: #0284c7;
-            --ocean-cyan: #06b6d4;
-            --sand-gold: #f59e0b;
-            --sand-light: #fef3c7;
-            --bg-beach: #f0f9ff;
-            --card-glass: rgba(255, 255, 255, 0.85);
-            --gradient-ocean: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);
-            --gradient-sand: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            --ent-indigo: #4f46e5;
+            --ent-indigo-dark: #4338ca;
+            --ent-grid-border: rgba(99, 102, 241, 0.28);
+            --ent-emerald: #059669;
+            --ent-surface: #ffffff;
+        }
+
+        [data-bs-theme="dark"],
+        .dark {
+            --ent-surface: #0f172a;
         }
 
         body {
-            background-color: var(--bg-beach);
-            background-image: radial-gradient(#e0f2fe 1px, transparent 1px);
-            background-size: 24px 24px;
-            color: #0f172a;
             font-family: 'Plus Jakarta Sans', sans-serif;
             min-height: 100vh;
+            background-color: var(--bs-body-bg, var(--ent-surface));
+            color: var(--bs-body-color);
         }
 
-        .font-mono {
+        .font-mono-code {
             font-family: 'JetBrains Mono', monospace;
         }
 
-        /* Card Custom Beach Theme */
-        .glass-card-light {
-            background: var(--card-glass);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            border-radius: 1.5rem;
-            box-shadow: 0 10px 30px -5px rgba(14, 165, 233, 0.1);
+        .ent-card {
+            border: 1px solid var(--ent-grid-border);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+            overflow: visible !important;
         }
 
-        .header-ocean {
-            background: var(--gradient-ocean);
-            border-radius: 1.5rem;
-            box-shadow: 0 12px 35px -10px rgba(2, 132, 199, 0.4);
+        .ent-card > .card-header {
+            border-bottom: 1px solid var(--ent-grid-border) !important;
+            border-top-left-radius: 16px !important;
+            border-top-right-radius: 16px !important;
         }
 
-        /* Stat Cards */
-        .stat-card-total {
-            background: #ffffff;
-            border: 2px solid #e0f2fe;
+        .ent-body-surface {
+            background-color: var(--bs-body-bg, var(--ent-surface));
+            border-bottom-left-radius: 16px !important;
+            border-bottom-right-radius: 16px !important;
+        }
+
+        .ent-header-banner {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            border-radius: 16px;
+            box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .ent-glass-pill {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            color: #ffffff;
+        }
+
+        .ent-badge {
+            border-radius: 9999px;
+            padding: 4px 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.68rem;
+            letter-spacing: 0.03em;
+        }
+
+        .ent-btn {
+            font-weight: 600 !important;
+            border-radius: 10px;
+            transition: all 0.18s ease;
+            font-size: 0.78rem;
+        }
+
+        .ent-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .ent-btn-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+            border: none;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        }
+
+        .ent-btn-primary:hover {
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+        }
+
+        .input-scan-ent {
+            background-color: var(--bs-body-bg, var(--ent-surface)) !important;
+            border: 2px solid rgba(79, 70, 229, 0.45) !important;
+            color: var(--bs-body-color) !important;
+            letter-spacing: 1.5px;
+            transition: all 0.2s ease;
+        }
+
+        .input-scan-ent:focus {
+            border-color: var(--ent-indigo) !important;
+            box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.18) !important;
+        }
+
+        .stat-card-ent {
+            border: 1px solid var(--ent-grid-border);
+            border-radius: 14px;
+            background-color: var(--bs-body-bg, var(--ent-surface));
+            color: var(--bs-body-color);
+            box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08);
         }
 
         .stat-card-success {
-            background: #f0fdf4;
-            border: 2px solid #bbf7d0;
+            border-left: 4px solid var(--ent-emerald) !important;
         }
 
-        /* Input Custom Beach */
-        .input-scan-beach {
-            background: #ffffff !important;
-            border: 2px solid #38bdf8 !important;
-            color: #0369a1 !important;
-            letter-spacing: 1.5px;
-            transition: all 0.3s ease;
+        .stat-card-total {
+            border-left: 4px solid var(--ent-indigo) !important;
         }
 
-        .input-scan-beach:focus {
-            border-color: #0284c7 !important;
-            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4) !important;
+        .ent-table-wrap {
+            width: 100%;
+            overflow: visible !important;
         }
 
-        /* Table Bright Styling */
-        .table-beach {
-            --bs-table-bg: transparent;
-            --bs-table-color: #334155;
+        .table-custom {
+            width: 100% !important;
+            max-width: 100% !important;
+            border-collapse: collapse !important;
+            margin-bottom: 0 !important;
         }
 
-        .table-beach thead th {
-            background: #e0f2fe;
-            color: #0369a1;
-            border-bottom: 2px solid #bae6fd;
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 0.05em;
+        .table-custom thead th {
+            background-color: rgba(79, 70, 229, 0.12) !important;
+            color: var(--bs-body-color) !important;
+            font-size: 0.68rem;
             font-weight: 700;
+            text-transform: uppercase;
+            border: 1px solid var(--ent-grid-border) !important;
+            border-bottom: 2px solid rgba(79, 70, 229, 0.45) !important;
+            padding: 10px 8px;
+            letter-spacing: 0.03em;
+            white-space: normal;
         }
 
-        .table-beach tbody tr {
-            border-bottom: 1px solid #f1f5f9;
-            transition: background 0.2s;
+        .table-custom thead th:first-child {
+            border-left: none !important;
         }
 
-        .table-beach tbody tr:hover {
-            background: rgba(224, 242, 254, 0.4);
+        .table-custom thead th:last-child {
+            border-right: none !important;
         }
 
-        /* Pulsating animation for checked row */
-        @keyframes pulseSuccessLight {
+        .table-custom tbody tr {
+            transition: background-color 0.15s ease;
+        }
+
+        .table-custom tbody tr:hover,
+        .table-custom tbody tr:hover td {
+            background-color: rgba(79, 70, 229, 0.07) !important;
+        }
+
+        .table-custom td {
+            border: 1px solid var(--ent-grid-border) !important;
+            font-weight: 500;
+            color: var(--bs-body-color) !important;
+            padding: 9px 8px;
+            vertical-align: middle;
+            font-size: 0.78rem;
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        .table-custom tbody td:first-child {
+            border-left: none !important;
+        }
+
+        .table-custom tbody td:last-child {
+            border-right: none !important;
+        }
+
+        @keyframes pulseSuccessEnt {
             0% {
-                background-color: #dcfce7;
+                background-color: rgba(5, 150, 105, 0.22);
             }
 
             100% {
@@ -118,37 +211,20 @@
         }
 
         .row-just-checked {
-            animation: pulseSuccessLight 2.5s ease-out;
+            animation: pulseSuccessEnt 2.5s ease-out;
         }
 
-        /* DataTables Custom Overrides Bright */
-        .dataTables_wrapper .dataTables_length,
-        .dataTables_wrapper .dataTables_filter,
-        .dataTables_wrapper .dataTables_info,
-        .dataTables_wrapper .dataTables_paginate {
-            color: #475569 !important;
-            margin-bottom: 12px;
+        #tableExecuteSession_wrapper > .row:first-child,
+        #tableExecuteSession_wrapper .dt-layout-row:first-child {
+            padding: 14px 18px 10px 18px;
+            margin: 0 !important;
         }
 
-        .dataTables_wrapper .dataTables_filter input {
-            background: #ffffff !important;
-            border: 1px solid #cbd5e1 !important;
-            color: #0f172a !important;
-            border-radius: 0.75rem;
-            padding: 0.375rem 0.75rem;
-        }
-
-        .page-item.active .page-link {
-            background-color: var(--sea-blue) !important;
-            border-color: var(--sea-blue) !important;
-            color: #fff !important;
-        }
-
-        .page-link {
-            background: #ffffff !important;
-            border-color: #e2e8f0 !important;
-            color: #0284c7 !important;
-            border-radius: 0.5rem;
+        #tableExecuteSession_wrapper > .row:last-child,
+        #tableExecuteSession_wrapper .dt-layout-row:last-child {
+            padding: 12px 18px 16px 18px;
+            margin: 0 !important;
+            border-top: 1px solid var(--ent-grid-border);
         }
     </style>
 </head>
@@ -156,84 +232,110 @@
 <body>
 
     <div class="container-fluid px-3 px-md-4 py-4">
-        <!-- Header Banner Beach Theme -->
-        <div class="header-ocean p-4 mb-4 text-white d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 position-relative overflow-hidden">
-            <i class="fas fa-umbrella-beach position-absolute text-white opacity-10" style="font-size: 10rem; right: -20px; bottom: -30px;"></i>
-            <div class="position-relative z-1">
-                <span class="badge bg-warning text-dark fw-bold mb-2 px-3 py-1 rounded-pill shadow-sm">
-                    <i class="fas fa-sun text-danger me-1"></i> Session Check-In
-                </span>
-                <h2 class="fw-extrabold mb-1">{{ $session->event_data_sub_session_name }}</h2>
-                <p class="mb-0 text-white-50">
-                    Sub Event: <strong class="text-white">{{ $subEvent->event_data_sub_name }}</strong>
-                    <span class="mx-2">•</span>
-                    <!-- Session Code: <code class="bg-white text-dark px-2 py-1 rounded font-mono fw-bold">{{ $session->event_data_sub_session_code }}</code> -->
-                </p>
-            </div>
-            <div class="position-relative z-1">
-                <a href="javascript:history.back()" class="btn btn-light text-primary rounded-3 px-4 py-2 fw-bold shadow-sm">
-                    <i class="fas fa-arrow-left me-2"></i>Kembali
-                </a>
+        <!-- 1. BANNER HEADER SESSION CHECK-IN -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="card ent-header-banner p-1">
+                    <div class="card-body p-3 p-md-4 text-white position-relative">
+                        <i class="fas fa-qrcode position-absolute text-white" style="font-size: 9rem; right: -16px; bottom: -26px; opacity: 0.08; pointer-events: none;"></i>
+                        <div class="row align-items-center gy-3 position-relative" style="z-index: 2;">
+                            <div class="col-lg-8 d-flex align-items-center">
+                                <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style="width: 58px; height: 58px;">
+                                    <i class="fas fa-user-check fa-lg text-info"></i>
+                                </div>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                        <span class="ent-badge" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.45); color: #7dd3fc;">
+                                            <i class="fas fa-clock me-1"></i> SESSION CHECK-IN
+                                        </span>
+                                        <span class="font-mono-code" style="color: #cbd5e1; font-size: 0.75rem; font-weight: 600;">
+                                            {{ $session->event_data_sub_session_code }}
+                                        </span>
+                                    </div>
+                                    <h4 class="mb-0 fw-bold" style="letter-spacing: -0.02em; color: #ffffff;">
+                                        {{ $session->event_data_sub_session_name }}
+                                    </h4>
+                                    <p class="mb-0 small" style="color: #cbd5e1;">
+                                        Sub Event: <strong class="text-white">{{ $subEvent->event_data_sub_name }}</strong>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="col-lg-4 text-lg-end">
+                                <a href="javascript:history.back()" class="btn btn-light btn-sm ent-btn px-3 py-2 shadow-sm">
+                                    <i class="fas fa-arrow-left me-1"></i> Kembali
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="row g-4">
+        <div class="row g-3">
             <!-- Panel Left: Scanner & Stats -->
             <div class="col-lg-4">
                 <!-- Camera & Input Card -->
-                <div class="glass-card-light p-4 mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="fw-bold mb-0 text-dark"><i class="fas fa-water text-info me-2"></i>Scan Ticket</h5>
-                        <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-bold" id="btn-toggle-camera">
+                <div class="ent-card mb-3">
+                    <div class="card-header py-3 px-3 px-md-4 d-flex justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-barcode text-primary"></i>
+                            <h6 class="fw-bold mb-0">Scan Ticket</h6>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary ent-btn rounded-pill px-3" id="btn-toggle-camera">
                             <i class="fas fa-camera me-1"></i> Buka Kamera
                         </button>
                     </div>
 
-                    <!-- Camera Container -->
-                    <div id="reader-container" class="mb-3 d-none">
-                        <div id="reader" class="rounded-4 overflow-hidden border border-info shadow-sm"></div>
-                        <small class="text-muted d-block text-center mt-2">Arahkan QR Code Registrasi ke Kamera</small>
-                    </div>
-
-                    <!-- Input Form -->
-                    <form id="form-scan-session" autocomplete="off">
-                        @csrf
-                        <input type="hidden" name="session_code" value="{{ $session->event_data_sub_session_code }}">
-
-                        <div class="mb-3">
-                            <label for="input_registration_code" class="form-label text-secondary small fw-bold">
-                                KODE REGISTRASI PESERTA
-                            </label>
-                            <div class="input-group input-group-lg">
-                                <span class="input-group-text border-0 bg-sky-100 text-info" style="background-color: #e0f2fe;"><i class="fas fa-barcode"></i></span>
-                                <input type="text"
-                                    class="form-control form-control-lg input-scan-beach font-mono text-uppercase fw-bold"
-                                    id="input_registration_code"
-                                    name="registration_code"
-                                    placeholder="REG-XXXXX"
-                                    autofocus
-                                    required>
-                            </div>
+                    <div class="card-body p-3 p-md-4 ent-body-surface">
+                        <!-- Camera Container -->
+                        <div id="reader-container" class="mb-3 d-none">
+                            <div id="reader" class="rounded-4 overflow-hidden border shadow-sm" style="border-color: var(--ent-grid-border) !important;"></div>
+                            <small class="text-muted d-block text-center mt-2" style="font-size: 0.72rem;">Arahkan QR Code Registrasi ke Kamera</small>
                         </div>
 
-                        <button type="submit" class="btn btn-lg w-100 fw-bold rounded-3 text-white shadow-md border-0" id="btn-submit-scan" style="background: var(--gradient-ocean);">
-                            <i class="fas fa-check-circle me-2"></i> Check Session Now
-                        </button>
-                    </form>
+                        <!-- Input Form -->
+                        <form id="form-scan-session" autocomplete="off">
+                            @csrf
+                            <input type="hidden" name="session_code" value="{{ $session->event_data_sub_session_code }}">
+
+                            <div class="mb-3">
+                                <label for="input_registration_code" class="form-label small fw-bold text-uppercase mb-1" style="font-size: 0.7rem;">
+                                    Kode Registrasi Peserta
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text" style="background-color: rgba(79, 70, 229, 0.08); border-color: rgba(79, 70, 229, 0.35); color: var(--ent-indigo);">
+                                        <i class="fas fa-qrcode"></i>
+                                    </span>
+                                    <input type="text"
+                                        class="form-control form-control-lg input-scan-ent font-mono-code text-uppercase fw-bold"
+                                        id="input_registration_code"
+                                        name="registration_code"
+                                        placeholder="REG-XXXXX"
+                                        autofocus
+                                        required>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn ent-btn ent-btn-primary w-100 py-2.5" id="btn-submit-scan">
+                                <i class="fas fa-check-circle me-1"></i> Check Session Now
+                            </button>
+                        </form>
+                    </div>
                 </div>
 
                 <!-- Stats Counters -->
                 <div class="row g-3">
                     <div class="col-6">
-                        <div class="glass-card-light stat-card-total p-3 text-center rounded-4">
-                            <span class="text-muted small fw-bold text-uppercase d-block mb-1">Total Peserta</span>
-                            <h3 class="fw-bold text-primary mb-0 font-mono">{{ count($participants) }}</h3>
+                        <div class="stat-card-ent stat-card-total p-3 text-center">
+                            <span class="text-muted small fw-bold text-uppercase d-block mb-1" style="font-size: 0.68rem;">Total Peserta</span>
+                            <h3 class="fw-bold text-primary mb-0 font-mono-code">{{ count($participants) }}</h3>
                         </div>
                     </div>
                     <div class="col-6">
-                        <div class="glass-card-light stat-card-success p-3 text-center rounded-4">
-                            <span class="text-success small fw-bold text-uppercase d-block mb-1">Sudah Masuk</span>
-                            <h3 class="fw-bold text-success mb-0 font-mono" id="counter-hadir">
+                        <div class="stat-card-ent stat-card-success p-3 text-center">
+                            <span class="text-success small fw-bold text-uppercase d-block mb-1" style="font-size: 0.68rem;">Sudah Masuk</span>
+                            <h3 class="fw-bold text-success mb-0 font-mono-code" id="counter-hadir">
                                 {{ $participants->whereNotNull('executed_at')->count() }}
                             </h3>
                         </div>
@@ -243,57 +345,60 @@
 
             <!-- Panel Right: Table -->
             <div class="col-lg-8">
-                <div class="glass-card-light p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h5 class="fw-bold mb-0 text-dark">
-                            <i class="fas fa-list-check text-info me-2"></i>Daftar Kehadiran Sesi
-                        </h5>
-                        <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-3 py-2 fw-semibold">
+                <div class="ent-card mb-4">
+                    <div class="card-header py-3 px-3 px-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-list-check text-primary"></i>
+                            <h6 class="fw-bold mb-0">Daftar Kehadiran Sesi</h6>
+                        </div>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-semibold" style="font-size: 0.7rem;">
                             <i class="fas fa-sync fa-spin me-1"></i> Live Update
                         </span>
                     </div>
 
-                    <div class="table-responsive">
-                        <table id="tableExecuteSession" class="table table-beach align-middle w-100">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Kode Registrasi</th>
-                                    <th>Peserta</th>
-                                    <th>Instansi</th>
-                                    <th class="text-center">Status Sesi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($participants as $idx => $item)
-                                <tr id="row-reg-{{ $item->registration_code }}">
-                                    <td>{{ $idx + 1 }}</td>
-                                    <td>
-                                        <span class="badge bg-light text-primary border border-info border-opacity-50 font-mono px-2 py-1 fs-6 shadow-sm">
-                                            {{ $item->registration_code }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div class="fw-bold text-dark">{{ $item->full_name }}</div>
-                                        <small class="text-muted font-mono">{{ $item->participant_code }}</small>
-                                    </td>
-                                    <td><span class="text-secondary">{{ $item->institution ?? '-' }}</span></td>
-                                    <td class="status-col text-center">
-                                        @if($item->executed_at)
-                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2 fw-bold">
-                                            <i class="fas fa-circle-check me-1"></i>
-                                            <span class="time-text font-mono">{{ \Carbon\Carbon::parse($item->executed_at)->format('H:i:s') }}</span>
-                                        </span>
-                                        @else
-                                        <span class="badge bg-secondary bg-opacity-10 text-muted border border-secondary border-opacity-25 rounded-pill px-3 py-2">
-                                            <i class="fas fa-clock me-1"></i>Belum Diproses
-                                        </span>
-                                        @endif
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                    <div class="card-body p-0 ent-body-surface">
+                        <div class="ent-table-wrap">
+                            <table id="tableExecuteSession" class="table table-custom align-middle mb-0 w-100">
+                                <thead>
+                                    <tr>
+                                        <th class="text-center" style="width: 48px;">#</th>
+                                        <th>Kode Registrasi</th>
+                                        <th>Peserta</th>
+                                        <th>Instansi</th>
+                                        <th class="text-center">Status Sesi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($participants as $idx => $item)
+                                    <tr id="row-reg-{{ $item->registration_code }}">
+                                        <td class="text-center font-mono-code fw-bold">{{ $idx + 1 }}</td>
+                                        <td>
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono-code px-2.5 py-1 fw-bold" style="font-size: 0.72rem;">
+                                                {{ $item->registration_code }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold">{{ $item->full_name }}</div>
+                                            <small class="text-muted font-mono-code" style="font-size: 0.7rem;">{{ $item->participant_code }}</small>
+                                        </td>
+                                        <td>{{ $item->institution ?? '-' }}</td>
+                                        <td class="status-col text-center">
+                                            @if($item->executed_at)
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.7rem;">
+                                                <i class="fas fa-circle-check me-1"></i>
+                                                <span class="time-text font-mono-code">{{ \Carbon\Carbon::parse($item->executed_at)->format('H:i:s') }}</span>
+                                            </span>
+                                            @else
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-1.5" style="font-size: 0.7rem;">
+                                                <i class="fas fa-clock me-1"></i>Belum Diproses
+                                            </span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -321,7 +426,7 @@
                 ],
                 language: {
                     search: "",
-                    searchPlaceholder: "🔍 Cari nama / registration code..."
+                    searchPlaceholder: "Cari nama / registration code..."
                 }
             });
 
@@ -353,7 +458,6 @@
                         if (res.status === 'success') {
                             document.getElementById('sound-success').play();
 
-                            // Alert Swal Berhasil
                             Swal.fire({
                                 icon: 'success',
                                 title: 'Berhasil Check-In!',
@@ -372,10 +476,10 @@
                             if (targetRow.length) {
                                 targetRow.addClass('row-just-checked');
                                 targetRow.find('.status-col').html(`
-                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2 fw-bold">
-                                    <i class="fas fa-circle-check me-1"></i> ${nowTime}
-                                </span>
-                            `);
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-bold" style="font-size: 0.7rem;">
+                                        <i class="fas fa-circle-check me-1"></i> ${nowTime}
+                                    </span>
+                                `);
                             }
 
                             let counterElem = $('#counter-hadir');
@@ -383,13 +487,12 @@
                         } else {
                             document.getElementById('sound-error').play();
 
-                            // Alert Swal Peringatan / Gagal Logical
                             Swal.fire({
                                 icon: 'warning',
                                 title: 'Gagal Check-In',
                                 html: res.message,
                                 confirmButtonText: 'OK',
-                                confirmButtonColor: '#0284c7'
+                                confirmButtonColor: '#4f46e5'
                             });
                         }
                     },
@@ -401,13 +504,12 @@
                         let res = xhr.responseJSON;
                         let errorMessage = (res && res.message) ? res.message : 'Registration Code Tidak Valid atau Gangguan Sistem!';
 
-                        // Alert Swal Gagal / Error System
                         Swal.fire({
                             icon: 'error',
                             title: 'Scan Gagal',
                             html: errorMessage,
                             confirmButtonText: 'Coba Lagi',
-                            confirmButtonColor: '#d33'
+                            confirmButtonColor: '#ef4444'
                         });
                     }
                 });
@@ -446,13 +548,13 @@
                         container.addClass('d-none');
                     });
 
-                    $(this).removeClass('btn-outline-info').addClass('btn-danger text-white').html('<i class="fas fa-stop me-1"></i> Tutup Kamera');
+                    $(this).removeClass('btn-outline-primary').addClass('btn-danger text-white').html('<i class="fas fa-stop me-1"></i> Tutup Kamera');
                     isCameraActive = true;
                 } else {
                     if (html5QrCode) {
                         html5QrCode.stop().then(() => container.addClass('d-none'));
                     }
-                    $(this).removeClass('btn-danger text-white').addClass('btn-outline-info').html('<i class="fas fa-camera me-1"></i> Buka Kamera');
+                    $(this).removeClass('btn-danger text-white').addClass('btn-outline-primary').html('<i class="fas fa-camera me-1"></i> Buka Kamera');
                     isCameraActive = false;
                 }
             });

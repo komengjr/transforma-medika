@@ -64,8 +64,7 @@ class BrodcastController extends Controller
     public function menu_brodcast_whatsapp($akses, $id)
     {
         if ($this->url_akses($akses, $id) == true) {
-            $data = DB::table('log_schedule_product')->orderBy('id_schedule_product', 'DESC')->get();
-            return view('app-brodcast.menu.brodcast-whatsapp', ['akses' => $akses, 'code' => $id, 'data' => $data]);
+            return view('app-brodcast.menu.brodcast-whatsapp', ['akses' => $akses, 'code' => $id]);
         } else {
             return Redirect::to('dashboard/home');
         }

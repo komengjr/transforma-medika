@@ -78,9 +78,12 @@ Route::prefix('wa-gateway')->group(function () {
 });
 
 use App\Http\Controllers\Api\WhatsAppPendingApiController;
+use App\Http\Controllers\WhatsAppBroadcastController;
 
 Route::prefix('wa-gateway')->group(function () {
     Route::get('/wa/pending', [WhatsAppPendingApiController::class, 'getPendingMessages']);
     Route::post('/wa/pending/fetch-and-lock', [WhatsAppPendingApiController::class, 'fetchAndLockPending']);
     Route::post('/wa/update-status', [WhatsAppPendingApiController::class, 'updateStatus']);
 });
+
+Route::get('/get-status-brodcest', [WhatsAppBroadcastController::class, 'getStatusBroadcast']);

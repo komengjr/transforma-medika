@@ -6,64 +6,212 @@
 <link href="{{ asset('vendors/flatpickr/flatpickr.min.css') }}" rel="stylesheet" />
 <link href="{{ asset('vendors/choices/choices.min.css') }}" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
 <style>
-    .event-card {
+    :root {
+        --ent-indigo: #4f46e5;
+        --ent-indigo-dark: #4338ca;
+        --ent-grid-border: rgba(99, 102, 241, 0.28);
+        --ent-emerald: #059669;
+        --ent-surface: #ffffff;
+    }
+
+    [data-bs-theme="dark"],
+    .dark {
+        --ent-surface: #0f172a;
+    }
+
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-mono-code {
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .ent-header-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+        border: 1px solid rgba(99, 102, 241, 0.35);
+        border-radius: 16px;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+        color: #ffffff;
+        overflow: hidden;
+    }
+
+    .ent-glass-pill {
+        background: rgba(255, 255, 255, 0.09);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px;
+        color: #ffffff;
+    }
+
+    .ent-badge {
+        border-radius: 9999px;
+        padding: 4px 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.68rem;
+        letter-spacing: 0.03em;
+    }
+
+    .ent-search-box {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 12px;
+        backdrop-filter: blur(8px);
+        overflow: hidden;
+    }
+
+    .ent-search-box input {
+        background: transparent !important;
+        border: none !important;
+        color: #ffffff !important;
+        font-size: 0.85rem !important;
+        box-shadow: none !important;
+    }
+
+    .ent-search-box input::placeholder {
+        color: rgba(255, 255, 255, 0.65) !important;
+    }
+
+    .ent-card {
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+        background-color: var(--bs-body-bg, var(--ent-surface));
         transition: transform 0.2s ease, box-shadow 0.2s ease;
+        overflow: visible;
     }
 
-    .event-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    .ent-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.16);
     }
 
-    .event-card.event-disabled {
-        opacity: 0.75;
-        background-color: #f8f9fa;
+    .ent-card.event-disabled {
+        opacity: 0.78;
+    }
+
+    .event-cover-wrap {
+        border-top-left-radius: 15px;
+        border-top-right-radius: 15px;
+        overflow: hidden;
+        position: relative;
+        height: 175px;
     }
 
     .event-cover {
-        height: 180px;
+        width: 100%;
+        height: 175px;
         object-fit: cover;
+        transition: transform 0.3s ease;
     }
 
-    /* Z-Index Fix untuk Dropdown Aksi Event */
+    .ent-card:hover .event-cover {
+        transform: scale(1.03);
+    }
+
     .event-action-dropdown {
         position: relative;
-        z-index: 10;
+        z-index: 25;
+    }
+
+    .ent-btn {
+        font-weight: 600 !important;
+        border-radius: 10px;
+        transition: all 0.18s ease;
+        font-size: 0.78rem;
+    }
+
+    .ent-btn-primary {
+        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        border: none;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+
+    .ent-btn-primary:hover {
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+    }
+
+    .table-custom {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin-bottom: 0 !important;
+    }
+
+    .table-custom thead th {
+        background-color: rgba(79, 70, 229, 0.12) !important;
+        color: var(--bs-body-color) !important;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        border: 1px solid var(--ent-grid-border) !important;
+        border-bottom: 2px solid rgba(79, 70, 229, 0.45) !important;
+        padding: 9px 8px;
+        letter-spacing: 0.03em;
+    }
+
+    .table-custom td {
+        border: 1px solid var(--ent-grid-border) !important;
+        color: var(--bs-body-color) !important;
+        padding: 8px;
+        vertical-align: middle;
+        font-size: 0.78rem;
+    }
+
+    .modal-ent-content {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 18px !important;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35) !important;
+        background-color: var(--bs-body-bg, var(--ent-surface)) !important;
+        color: var(--bs-body-color);
+        overflow: hidden;
     }
 </style>
 @endsection
 
 @section('content')
 
-{{-- Header & Input Filter --}}
-<div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden" style="background: linear-gradient(135deg, #023b96 0%, #064df1 100%);">
-    <div class="card-body p-3 text-white">
-        <div class="row align-items-center g-3">
-            <!-- Left Side: Title & Info -->
-            <div class="col-lg-6">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="icon-shape bg-primary bg-opacity-25 text-primary rounded-3 p-3 d-flex align-items-center justify-content-center" style="width: 54px; height: 54px;">
-                        <i class="fas fa-calendar-alt fa-2x text-white"></i>
-                    </div>
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <h4 class="fw-bold mb-0 text-white tracking-tight">Daftar Event</h4>
-                            <span class="badge bg-primary rounded-pill fs--2 px-3 py-1">Management</span>
+{{-- 1. BANNER HEADER & PENCARIAN --}}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card ent-header-banner p-1">
+            <div class="card-body p-3 p-md-4 text-white position-relative" style="z-index: 2;">
+                <div class="row align-items-center gy-3">
+                    <div class="col-lg-7 d-flex align-items-center">
+                        <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width: 60px; height: 60px;">
+                            <i class="fas fa-calendar-alt fa-2x text-info"></i>
                         </div>
-                        <p class="text-white-50 mb-0 fs--2">Kelola, telusuri, dan verifikasi pendaftaran event secara akurat</p>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                <span class="ent-badge" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.4); color: #7dd3fc;">
+                                    <i class="fas fa-layer-group me-1"></i> EVENT MANAGEMENT
+                                </span>
+                                <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 600;">Total: {{ count($data) }} Event</span>
+                            </div>
+                            <h4 class="mb-0 fw-bold" style="letter-spacing: -0.02em; color: #ffffff;">
+                                Daftar <span class="fw-normal" style="color: #cbd5e1;">Event &amp; Kegiatan</span>
+                            </h4>
+                            <p class="mb-0 small" style="color: #cbd5e1;">Kelola, telusuri, dan verifikasi pendaftaran peserta, sesi, serta pelunasan event.</p>
+                        </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Right Side: Search Bar & Actions -->
-            <div class="col-lg-6">
-                <div class="d-flex flex-column flex-sm-row gap-2 justify-content-lg-end">
-                    <div class="input-group input-group-lg shadow-sm">
-                        <span class="input-group-text bg-white border-0 ps-3 pe-2">
-                            <i class="fas fa-search text-secondary opacity-75"></i>
-                        </span>
-                        <input type="text" id="filterTitle" class="form-control border-0 ps-2 fs-2" placeholder="Cari nama event..." style="box-shadow: none;">
+                    <div class="col-lg-5">
+                        <div class="input-group ent-search-box">
+                            <span class="input-group-text bg-transparent border-0 text-info ps-3">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text" id="filterTitle" class="form-control py-2.5"
+                                placeholder="Cari judul atau kode event...">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -71,134 +219,138 @@
     </div>
 </div>
 
-{{-- Grid Card Event --}}
-<div class="row g-3 mb-3" id="eventCardGrid">
+{{-- 2. GRID CARD EVENT --}}
+<div class="row g-3 mb-4" id="eventCardGrid">
     @forelse ($data as $item)
     @php
-    // Cek apakah tanggal deadline registrasi sudah lewat hari ini
     $isExpired = \Carbon\Carbon::parse($item->event_data_reg_deadline)->endOfDay()->isPast();
     @endphp
 
-    <div class="col-12 col-md-3 col-lg-3 event-item" data-title="{{ strtolower($item->event_data_tittle) }}">
-        <div class="card h-100 border-0 shadow-sm event-card {{ $isExpired ? 'event-disabled' : '' }} overflow-hidden">
+    <div class="col-12 col-md-6 col-lg-3 event-item" data-title="{{ strtolower($item->event_data_tittle . ' ' . $item->event_data_code) }}">
+        <div class="ent-card h-100 d-flex flex-column {{ $isExpired ? 'event-disabled' : '' }}">
             {{-- Cover Image --}}
-            @if ($item->event_data_cover)
-            <img src="{{ asset('storage/' . $item->event_data_cover) }}" class="card-img-top event-cover" alt="{{ $item->event_data_tittle }}">
-            @else
-            <div class="bg-secondary bg-gradient text-white d-flex align-items-center justify-content-center event-cover">
-                <i class="fas fa-calendar-alt fa-3x opacity-50"></i>
-            </div>
-            @endif
+            <div class="event-cover-wrap">
+                @if ($item->event_data_cover)
+                <img src="{{ asset('storage/' . $item->event_data_cover) }}" class="event-cover" alt="{{ $item->event_data_tittle }}">
+                @else
+                <div class="h-100 w-100 d-flex align-items-center justify-content-center text-white"
+                    style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);">
+                    <i class="fas fa-calendar-alt fa-3x opacity-50"></i>
+                </div>
+                @endif
 
-            <div class="card-body d-flex flex-column">
-                {{-- Header Badges --}}
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="badge bg-light text-dark fw-normal border">
-                        Code: {{ $item->event_data_code }}
+                <div class="position-absolute top-0 start-0 end-0 p-2 d-flex justify-content-between align-items-center">
+                    <span class="badge bg-dark bg-opacity-75 text-white font-mono-code" style="font-size: 0.68rem;">
+                        {{ $item->event_data_code }}
                     </span>
                     @if ($isExpired)
-                    <span class="badge bg-danger"><i class="fas fa-lock me-1"></i> Disabled / Expired</span>
+                    <span class="badge bg-danger"><i class="fas fa-lock me-1"></i> Expired</span>
                     @elseif ($item->event_data_status == 1)
                     <span class="badge bg-success">Aktif</span>
                     @else
                     <span class="badge bg-secondary">Draft</span>
                     @endif
                 </div>
+            </div>
 
+            <div class="card-body p-3 d-flex flex-column flex-grow-1">
                 {{-- Judul Event --}}
-                <h5 class="card-title fw-bold mb-2">{{ $item->event_data_tittle }}</h5>
+                <h6 class="fw-bold mb-2" style="line-height: 1.35;">{{ $item->event_data_tittle }}</h6>
 
                 {{-- Metadata --}}
-                <div class="text-muted small mb-3">
-                    <div class="mb-1">
-                        <i class="fas fa-map-marker-alt text-danger me-2"></i>
+                <div class="text-muted small mb-2" style="font-size: 0.76rem;">
+                    <div class="mb-1 text-truncate" title="{{ $item->event_data_venue }}, {{ $item->event_data_city }}">
+                        <i class="fas fa-map-marker-alt text-danger fa-fw me-1"></i>
                         {{ $item->event_data_venue }}, {{ $item->event_data_city }}
                     </div>
                     <div class="mb-1">
-                        <i class="far fa-calendar-alt text-primary me-2"></i>
+                        <i class="far fa-calendar-alt text-primary fa-fw me-1"></i>
                         {{ \Carbon\Carbon::parse($item->event_data_start_date)->translatedFormat('d M Y, H:i') }}
                     </div>
                     <div>
-                        <i class="far fa-clock {{ $isExpired ? 'text-danger' : 'text-warning' }} me-2"></i>
-                        Reg Deadline: {{ \Carbon\Carbon::parse($item->event_data_reg_deadline)->translatedFormat('d M Y') }}
+                        <i class="far fa-clock {{ $isExpired ? 'text-danger' : 'text-warning' }} fa-fw me-1"></i>
+                        Deadline: {{ \Carbon\Carbon::parse($item->event_data_reg_deadline)->translatedFormat('d M Y') }}
                     </div>
                 </div>
 
                 {{-- Deskripsi Ringkas --}}
-                <p class="card-text text-secondary small flex-grow-1">
-                    {{ Str::limit(strip_tags($item->event_data_desc), 90, '...') }}
+                <p class="text-muted small flex-grow-1 mb-3" style="font-size: 0.75rem;">
+                    {{ Str::limit(strip_tags($item->event_data_desc), 85, '...') }}
                 </p>
 
                 {{-- Action Dropdown --}}
-                <div class="pt-3 border-top mt-auto d-flex justify-content-between align-items-center position-relative">
+                <div class="pt-2 border-top mt-auto d-flex justify-content-between align-items-center">
                     <div class="dropdown event-action-dropdown">
-                        <button class="btn {{ $isExpired ? 'btn-outline-secondary' : 'btn-outline-primary' }} btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-2 dropdown-toggle" type="button" id="dropdownMenuButton{{ $item->id_event_data }}" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fas fa-cog {{ $isExpired ? 'text-secondary' : 'text-primary' }}"></i>
-                            <span class="fw-semibold">Aksi Event</span>
+                        <button class="btn {{ $isExpired ? 'btn-outline-secondary' : 'ent-btn-primary' }} btn-sm ent-btn px-3 d-inline-flex align-items-center gap-2 dropdown-toggle"
+                            type="button" id="dropdownMenuButton{{ $item->id_event_data }}" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-cog"></i>
+                            <span>Aksi Event</span>
                         </button>
 
-                        <ul class="dropdown-menu shadow-lg border-0 rounded-3 p-2 mt-2" aria-labelledby="dropdownMenuButton{{ $item->id_event_data }}" style="min-width: 220px;">
+                        <ul class="dropdown-menu shadow-lg rounded-3 p-2 mt-1" aria-labelledby="dropdownMenuButton{{ $item->id_event_data }}" style="min-width: 225px; z-index: 1055;">
                             <li>
-                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-detail {{ $isExpired ? 'disabled text-muted' : '' }}" data-code="{{ $item->event_data_code }}" {{ $isExpired ? 'disabled' : '' }}>
-                                    <i class="fas fa-info-circle fa-fw me-2 text-primary fs--2"></i>
-                                    <span class="fw-medium">Detail Event</span>
+                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-detail {{ $isExpired ? 'disabled text-muted' : '' }}"
+                                    data-code="{{ $item->event_data_code }}" {{ $isExpired ? 'disabled' : '' }}>
+                                    <i class="fas fa-info-circle fa-fw me-2 text-primary"></i>
+                                    <span class="small fw-semibold">Detail Event</span>
                                 </button>
                             </li>
                             <li>
-                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-session {{ $isExpired ? 'disabled text-muted' : '' }}" data-code="{{ $item->event_data_code }}" {{ $isExpired ? 'disabled' : '' }}>
-                                    <i class="fas fa-clock fa-fw me-2 text-warning fs--2"></i>
-                                    <span class="fw-medium">Check Session</span>
+                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-session {{ $isExpired ? 'disabled text-muted' : '' }}"
+                                    data-code="{{ $item->event_data_code }}" {{ $isExpired ? 'disabled' : '' }}>
+                                    <i class="fas fa-clock fa-fw me-2 text-warning"></i>
+                                    <span class="small fw-semibold">Check Session</span>
                                 </button>
                             </li>
                             <li>
-                                <hr class="dropdown-divider my-2 opacity-50">
+                                <hr class="dropdown-divider my-1 opacity-50">
                             </li>
-                            {{-- Hanya 2 menu ini yang SELALU BISA DIAKSES --}}
                             <li>
-                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-peserta" data-code="{{ $item->event_data_code }}">
-                                    <i class="fas fa-users fa-fw me-2 text-success fs--2"></i>
-                                    <span class="fw-medium">Lihat Peserta</span>
+                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-peserta"
+                                    data-code="{{ $item->event_data_code }}">
+                                    <i class="fas fa-users fa-fw me-2 text-success"></i>
+                                    <span class="small fw-semibold">Lihat Peserta</span>
                                 </button>
                             </li>
                             <li>
-                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-survey" data-code="{{ $item->event_data_code }}">
-                                    <i class="fas fa-poll-h fa-fw me-2 text-info fs--2"></i>
-                                    <span class="fw-medium">Data Survey Peserta</span>
+                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-survey"
+                                    data-code="{{ $item->event_data_code }}">
+                                    <i class="fas fa-poll-h fa-fw me-2 text-info"></i>
+                                    <span class="small fw-semibold">Data Survey Peserta</span>
                                 </button>
                             </li>
                             <li>
-                                <hr class="dropdown-divider my-2 opacity-50">
+                                <hr class="dropdown-divider my-1 opacity-50">
                             </li>
                             <li>
-                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-verifikasi {{ $isExpired ? 'disabled text-muted' : '' }}" data-code="{{ $item->event_data_code }}" {{ $isExpired ? 'disabled' : '' }}>
-                                    <i class="fas fa-check-circle fa-fw me-2 text-emerald text-success fs--2"></i>
-                                    <span class="fw-medium">Verifikasi Pelunasan</span>
+                                <button class="dropdown-item d-flex align-items-center rounded-2 py-2 px-3 btn-modal-verifikasi {{ $isExpired ? 'disabled text-muted' : '' }}"
+                                    data-code="{{ $item->event_data_code }}" {{ $isExpired ? 'disabled' : '' }}>
+                                    <i class="fas fa-check-circle fa-fw me-2 text-success"></i>
+                                    <span class="small fw-semibold">Verifikasi Pelunasan</span>
                                 </button>
                             </li>
                         </ul>
                     </div>
 
-                    <div class="{{ $isExpired ? 'text-secondary' : 'text-primary' }}">
-                        <i class="fas fa-calendar-alt fa-lg"></i>
-                    </div>
+                    <span class="text-muted small font-mono-code">#{{ $item->id_event_data }}</span>
                 </div>
             </div>
         </div>
     </div>
     @empty
     <div class="col-12" id="emptyDatabaseMsg">
-        <div class="text-center py-5">
-            <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
-            <h5 class="text-muted">Belum ada data event.</h5>
+        <div class="ent-card p-5 text-center">
+            <i class="fas fa-folder-open fa-3x text-muted mb-3 opacity-50"></i>
+            <h6 class="fw-bold text-muted mb-0">Belum ada data event.</h6>
         </div>
     </div>
     @endforelse
 
     {{-- Notifikasi jika pencarian kosong --}}
     <div class="col-12 d-none" id="notFoundMsg">
-        <div class="text-center py-5">
-            <i class="fas fa-search-minus fa-3x text-muted mb-3"></i>
-            <h5 class="text-muted">Event tidak ditemukan.</h5>
+        <div class="ent-card p-5 text-center">
+            <i class="fas fa-search-minus fa-3x text-muted mb-3 opacity-50"></i>
+            <h6 class="fw-bold text-muted mb-0">Event tidak ditemukan.</h6>
         </div>
     </div>
 </div>
@@ -208,21 +360,21 @@
 {{-- Modal 1: Detail Event --}}
 <div class="modal fade" id="modalDetailEvent" tabindex="-1" aria-labelledby="modalDetailEventLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="modalDetailEventLabel">
-                    <i class="fas fa-info-circle text-primary me-2"></i> Detail Event
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content modal-ent-content">
+            <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); color: #ffffff;">
+                <h6 class="modal-title fw-bold mb-0" id="modalDetailEventLabel">
+                    <i class="fas fa-info-circle text-info me-2"></i>Detail Event
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="contentModalDetail">
+            <div class="modal-body p-3 p-md-4" id="contentModalDetail">
                 <div class="text-center py-4">
                     <div class="spinner-border text-primary" role="status"></div>
-                    <p class="mt-2 text-muted mb-0">Memuat data detail event...</p>
+                    <p class="mt-2 text-muted small mb-0">Memuat data detail event...</p>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+            <div class="modal-footer px-4 py-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm ent-btn px-3" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -231,21 +383,21 @@
 {{-- Modal 2: Check Session --}}
 <div class="modal fade" id="modalSessionEvent" tabindex="-1" aria-labelledby="modalSessionEventLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="modalSessionEventLabel">
-                    <i class="fas fa-clock text-warning me-2"></i> Daftar Session & Class Event
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content modal-ent-content">
+            <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); color: #ffffff;">
+                <h6 class="modal-title fw-bold mb-0" id="modalSessionEventLabel">
+                    <i class="fas fa-clock text-warning me-2"></i>Daftar Session &amp; Class Event
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="contentModalSession">
+            <div class="modal-body p-3 p-md-4" id="contentModalSession">
                 <div class="text-center py-4">
                     <div class="spinner-border text-warning" role="status"></div>
-                    <p class="mt-2 text-muted mb-0">Memuat data session...</p>
+                    <p class="mt-2 text-muted small mb-0">Memuat data session...</p>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+            <div class="modal-footer px-4 py-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm ent-btn px-3" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -254,21 +406,21 @@
 {{-- Modal 3: Lihat Peserta --}}
 <div class="modal fade" id="modalPesertaEvent" tabindex="-1" aria-labelledby="modalPesertaEventLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="modalPesertaEventLabel">
-                    <i class="fas fa-users text-success me-2"></i> Daftar Peserta Registered
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content modal-ent-content">
+            <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); color: #ffffff;">
+                <h6 class="modal-title fw-bold mb-0" id="modalPesertaEventLabel">
+                    <i class="fas fa-users text-info me-2"></i>Daftar Peserta Registered
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="contentModalPeserta">
+            <div class="modal-body p-3 p-md-4" id="contentModalPeserta">
                 <div class="text-center py-4">
-                    <div class="spinner-border text-success" role="status"></div>
-                    <p class="mt-2 text-muted mb-0">Memuat data peserta...</p>
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2 text-muted small mb-0">Memuat data peserta...</p>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+            <div class="modal-footer px-4 py-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm ent-btn px-3" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -277,21 +429,21 @@
 {{-- Modal 4: Data Survey Peserta --}}
 <div class="modal fade" id="modalSurveyEvent" tabindex="-1" aria-labelledby="modalSurveyEventLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="modalSurveyEventLabel">
-                    <i class="fas fa-poll-h text-info me-2"></i> Data Survey Peserta Event
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content modal-ent-content">
+            <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); color: #ffffff;">
+                <h6 class="modal-title fw-bold mb-0" id="modalSurveyEventLabel">
+                    <i class="fas fa-poll-h text-info me-2"></i>Data Survey Peserta Event
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="contentModalSurvey">
+            <div class="modal-body p-3 p-md-4" id="contentModalSurvey">
                 <div class="text-center py-4">
                     <div class="spinner-border text-info" role="status"></div>
-                    <p class="mt-2 text-muted mb-0">Memuat data survey peserta...</p>
+                    <p class="mt-2 text-muted small mb-0">Memuat data survey peserta...</p>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+            <div class="modal-footer px-4 py-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm ent-btn px-3" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -303,7 +455,6 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // --- 1. SEARCH FILTER ---
         const searchInput = document.getElementById('filterTitle');
         const eventItems = document.querySelectorAll('.event-item');
         const notFoundMsg = document.getElementById('notFoundMsg');
@@ -329,19 +480,17 @@
             }
         });
 
-        // --- 2. MODAL INSTANCES ---
         const modalDetail = new bootstrap.Modal(document.getElementById('modalDetailEvent'));
         const modalSession = new bootstrap.Modal(document.getElementById('modalSessionEvent'));
         const modalPeserta = new bootstrap.Modal(document.getElementById('modalPesertaEvent'));
         const modalSurvey = new bootstrap.Modal(document.getElementById('modalSurveyEvent'));
 
-        // URL base dari Route Name Laravel
         const routeDetailUrl = "{{ route('menu_event_daftar_get_detail', ['code' => 'XXX']) }}";
         const routeSessionUrl = "{{ route('menu_event_get_session', ['code' => 'XXX']) }}";
         const routePesertaUrl = "{{ route('menu_event_daftar_get_peserta', ['code' => 'XXX']) }}";
         const routeSurveyUrl = "{{ route('menu_event_daftar_get_survay', ['code' => 'XXX']) }}";
 
-        // --- 3. AJAX DETAIL EVENT ---
+        // 1. AJAX DETAIL EVENT
         document.querySelectorAll('.btn-modal-detail:not([disabled])').forEach(button => {
             button.addEventListener('click', function() {
                 const eventCode = this.getAttribute('data-code');
@@ -350,7 +499,7 @@
                 container.innerHTML = `
                     <div class="text-center py-4">
                         <div class="spinner-border text-primary" role="status"></div>
-                        <p class="mt-2 text-muted mb-0">Memuat data detail event...</p>
+                        <p class="mt-2 text-muted small mb-0">Memuat data detail event...</p>
                     </div>`;
                 modalDetail.show();
 
@@ -363,39 +512,39 @@
                             const data = res.data;
                             container.innerHTML = `
                                 <div class="table-responsive">
-                                    <table class="table table-bordered align-middle">
-                                        <tr><th width="30%">Kode Event</th><td>${data.event_data_code}</td></tr>
+                                    <table class="table table-custom align-middle mb-0">
+                                        <tr><th width="30%">Kode Event</th><td class="font-mono-code fw-bold">${data.event_data_code}</td></tr>
                                         <tr><th>Judul Event</th><td><strong>${data.event_data_tittle}</strong></td></tr>
                                         <tr><th>Lokasi / Venue</th><td>${data.event_data_venue}, ${data.event_data_city}</td></tr>
                                         <tr><th>Alamat</th><td>${data.event_data_address}</td></tr>
-                                        <tr><th>Tanggal Mulai</th><td>${data.event_data_start_date}</td></tr>
-                                        <tr><th>Tanggal Selesai</th><td>${data.event_data_end_date}</td></tr>
-                                        <tr><th>Deadline Reg.</th><td>${data.event_data_reg_deadline}</td></tr>
+                                        <tr><th>Tanggal Mulai</th><td class="font-mono-code">${data.event_data_start_date}</td></tr>
+                                        <tr><th>Tanggal Selesai</th><td class="font-mono-code">${data.event_data_end_date}</td></tr>
+                                        <tr><th>Deadline Reg.</th><td class="font-mono-code">${data.event_data_reg_deadline}</td></tr>
                                         <tr><th>Deskripsi</th><td>${data.event_data_desc}</td></tr>
                                     </table>
                                 </div>
                             `;
                         } else {
-                            container.innerHTML = `<div class="alert alert-warning">${res.message}</div>`;
+                            container.innerHTML = `<div class="alert alert-warning mb-0">${res.message}</div>`;
                         }
                     })
-                    .catch(err => {
-                        container.innerHTML = `<div class="alert alert-danger">Gagal mengambil data dari server.</div>`;
+                    .catch(() => {
+                        container.innerHTML = `<div class="alert alert-danger mb-0">Gagal mengambil data dari server.</div>`;
                     });
             });
         });
 
-        // --- AJAX CHECK SESSION ---
+        // 2. AJAX CHECK SESSION
         document.querySelectorAll('.btn-modal-session:not([disabled])').forEach(button => {
             button.addEventListener('click', function() {
                 const eventCode = this.getAttribute('data-code');
                 const container = document.getElementById('contentModalSession');
 
                 container.innerHTML = `
-            <div class="text-center py-4">
-                <div class="spinner-border text-warning" role="status"></div>
-                <p class="mt-2 text-muted mb-0">Memuat data session...</p>
-            </div>`;
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-warning" role="status"></div>
+                        <p class="mt-2 text-muted small mb-0">Memuat data session...</p>
+                    </div>`;
                 modalSession.show();
 
                 const url = routeSessionUrl.replace('XXX', eventCode);
@@ -419,62 +568,62 @@
                                     btnClass = 'btn-outline-danger';
                                     btnIcon = 'fas fa-sign-out-alt';
                                 } else if (sessionNameLower.includes('doorprize') || sessionNameLower.includes('undian') || sessionNameLower.includes('hadiah')) {
-                                    btnClass = 'btn-outline-warning text-dark';
+                                    btnClass = 'btn-outline-warning';
                                     btnIcon = 'fas fa-gift';
                                 } else if (sessionNameLower.includes('makan') || sessionNameLower.includes('lunch') || sessionNameLower.includes('snack')) {
-                                    btnClass = 'btn-outline-info text-dark';
+                                    btnClass = 'btn-outline-info';
                                     btnIcon = 'fas fa-utensils';
                                 }
 
                                 rows += `
-                            <tr>
-                                <td>${idx + 1}</td>
-                                <td>
-                                    <strong>${item.event_data_sub_name}</strong><br>
-                                    <small class="text-muted">Sub Code: ${item.event_data_sub_code}</small>
-                                </td>
-                                <td>
-                                    <span class="fw-bold text-dark">${sessionName}</span><br>
-                                    <small class="text-muted">Sess Code: ${item.event_data_sub_session_code}</small>
-                                </td>
-                                <td>
-                                    <i class="far fa-clock text-primary me-1"></i> ${item.event_data_sub_start || '-'}<br>
-                                    <small class="text-muted">s/d ${item.event_data_sub_end || '-'}</small>
-                                </td>
-                                <td class="text-center">
-                                    <button type="button"
-                                            class="btn btn-sm ${btnClass} btn-execute-session"
-                                            data-session-code="${item.event_data_sub_session_code}"
-                                            data-session-name="${sessionName}"
-                                            data-sub-code="${item.event_data_sub_code}">
-                                        <i class="${btnIcon} me-1"></i> ${sessionName}
-                                    </button>
-                                </td>
-                            </tr>
-                        `;
+                                    <tr>
+                                        <td class="text-center font-mono-code">${idx + 1}</td>
+                                        <td>
+                                            <strong>${item.event_data_sub_name}</strong><br>
+                                            <small class="text-muted font-mono-code">Sub: ${item.event_data_sub_code}</small>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold">${sessionName}</span><br>
+                                            <small class="text-muted font-mono-code">Sess: ${item.event_data_sub_session_code}</small>
+                                        </td>
+                                        <td>
+                                            <i class="far fa-clock text-primary me-1"></i> ${item.event_data_sub_start || '-'}<br>
+                                            <small class="text-muted">s/d ${item.event_data_sub_end || '-'}</small>
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button"
+                                                    class="btn btn-sm ${btnClass} ent-btn btn-execute-session"
+                                                    data-session-code="${item.event_data_sub_session_code}"
+                                                    data-session-name="${sessionName}"
+                                                    data-sub-code="${item.event_data_sub_code}">
+                                                <i class="${btnIcon} me-1"></i> ${sessionName}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `;
                             });
 
                             container.innerHTML = `
-                        <div class="table-responsive">
-                            <table class="table table-striped table-hover align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th width="5%">#</th>
-                                        <th width="30%">Sub Event</th>
-                                        <th width="25%">Nama Session</th>
-                                        <th width="20%">Waktu Sub Event</th>
-                                        <th width="20%" class="text-center">Aksi Session</th>
-                                    </tr>
-                                </thead>
-                                <tbody>${rows}</tbody>
-                            </table>
-                        </div>
-                    `;
+                                <div class="table-responsive">
+                                    <table class="table table-custom align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th class="text-center">#</th>
+                                                <th>Sub Event</th>
+                                                <th>Nama Session</th>
+                                                <th>Waktu Sub Event</th>
+                                                <th class="text-center">Aksi Session</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>${rows}</tbody>
+                                    </table>
+                                </div>
+                            `;
                         } else {
                             container.innerHTML = `<div class="alert alert-info mb-0">Belum ada data session untuk event ini.</div>`;
                         }
                     })
-                    .catch(err => {
+                    .catch(() => {
                         container.innerHTML = `<div class="alert alert-danger mb-0">Gagal mengambil data session dari server.</div>`;
                     });
             });
@@ -489,7 +638,7 @@
             }
         });
 
-        // --- AJAX LIHAT PESERTA ---
+        // 3. AJAX LIHAT PESERTA
         let allParticipantsData = [];
         let allClassOptions = [];
         let currentPage = 1;
@@ -501,10 +650,10 @@
                 const container = document.getElementById('contentModalPeserta');
 
                 container.innerHTML = `
-            <div class="text-center py-4">
-                <div class="spinner-border text-success" role="status"></div>
-                <p class="mt-2 text-muted mb-0">Memuat data peserta & pilihan filter...</p>
-            </div>`;
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="mt-2 text-muted small mb-0">Memuat data peserta &amp; pilihan filter...</p>
+                    </div>`;
                 modalPeserta.show();
 
                 const url = routePesertaUrl.replace('XXX', eventCode);
@@ -532,54 +681,52 @@
                             }
 
                             container.innerHTML = `
-                        <div class="card bg-light border-0 mb-3">
-                            <div class="card-body p-2">
-                                <div class="row g-2">
-                                    <div class="col-md-4">
-                                        <label class="form-label small fw-bold mb-1">Cari Nama / No. Reg / Booking</label>
-                                        <input type="text" id="filterSearchName" class="form-control form-control-sm" placeholder="Ketik kata kunci...">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small fw-bold mb-1">Sub Event</label>
-                                        <select id="filterSubEvent" class="form-select form-select-sm">
-                                            ${subEventOptions}
-                                        </select>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small fw-bold mb-1">Class</label>
-                                        <select id="filterClass" class="form-select form-select-sm">
-                                            ${classOptions}
-                                        </select>
+                                <div class="p-3 rounded-3 border mb-3" style="border-color: var(--ent-grid-border) !important;">
+                                    <div class="row g-2">
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-bold mb-1">Cari Nama / No. Reg / Booking</label>
+                                            <input type="text" id="filterSearchName" class="form-control form-control-sm" placeholder="Ketik kata kunci...">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-bold mb-1">Sub Event</label>
+                                            <select id="filterSubEvent" class="form-select form-select-sm">
+                                                ${subEventOptions}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-bold mb-1">Class</label>
+                                            <select id="filterClass" class="form-select form-select-sm">
+                                                ${classOptions}
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
 
-                        <div class="table-responsive">
-                            <table class="table table-striped table-hover align-middle small mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th width="4%">#</th>
-                                        <th>No. Reg</th>
-                                        <th>No. Booking</th>
-                                        <th>Peserta</th>
-                                        <th>Sub Event</th>
-                                        <th>Class & Room</th>
-                                        <th>Bayar</th>
-                                        <th>Kehadiran</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tablePesertaBody"></tbody>
-                            </table>
-                        </div>
+                                <div class="table-responsive">
+                                    <table class="table table-custom align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th class="text-center">#</th>
+                                                <th>No. Reg</th>
+                                                <th>No. Booking</th>
+                                                <th>Peserta</th>
+                                                <th>Sub Event</th>
+                                                <th>Class &amp; Room</th>
+                                                <th class="text-center">Bayar</th>
+                                                <th class="text-center">Kehadiran</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tablePesertaBody"></tbody>
+                                    </table>
+                                </div>
 
-                        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
-                            <div class="small text-muted" id="paginationInfo">Menampilkan 0 data</div>
-                            <nav>
-                                <ul class="pagination pagination-sm mb-0" id="paginationNav"></ul>
-                            </nav>
-                        </div>
-                    `;
+                                <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                                    <div class="small text-muted" id="paginationInfo">Menampilkan 0 data</div>
+                                    <nav>
+                                        <ul class="pagination pagination-sm mb-0" id="paginationNav"></ul>
+                                    </nav>
+                                </div>
+                            `;
 
                             renderFilteredPesertaTable();
 
@@ -613,7 +760,7 @@
                             container.innerHTML = `<div class="alert alert-info mb-0">Belum ada peserta yang terdaftar pada event ini.</div>`;
                         }
                     })
-                    .catch(err => {
+                    .catch(() => {
                         container.innerHTML = `<div class="alert alert-danger mb-0">Gagal mengambil data peserta dari server.</div>`;
                     });
             });
@@ -667,57 +814,57 @@
                     p.attendance_status === 'absent' ? '<span class="badge bg-danger">Absen</span>' : '-';
 
                 rows += `
-            <tr>
-                <td>${startIndex + idx + 1}</td>
-                <td>
-                    <strong>${p.registration_code}</strong><br>
-                    <small class="text-muted">${p.registration_date}</small>
-                </td>
-                <td>
-                    ${p.qr_code_token
-                        ? `<span class="badge bg-dark font-monospace">${p.qr_code_token}</span>`
-                        : '<span class="text-muted small">-</span>'}
-                </td>
-                <td>
-                    <strong>${p.full_name}</strong><br>
-                    <small class="text-muted">${p.email} | ${p.phone_number || '-'}</small>
-                </td>
-                <td>
-                    ${p.event_data_sub_name
-                        ? `<strong class="text-primary">${p.event_data_sub_name}</strong>`
-                        : '<span class="text-muted small">-</span>'}
-                </td>
-                <td>
-                    ${p.event_data_sub_class_name
-                        ? `<strong>${p.event_data_sub_class_name}</strong><br>
-                           <small class="text-muted"><i class="fas fa-door-open me-1"></i> ${p.event_data_sub_class_room || '-'}</small>`
-                        : '<span class="text-muted small">-</span>'}
-                </td>
-                <td>${paymentBadge}</td>
-                <td>${attendanceBadge}</td>
-            </tr>
-        `;
+                    <tr>
+                        <td class="text-center font-mono-code">${startIndex + idx + 1}</td>
+                        <td>
+                            <strong class="font-mono-code">${p.registration_code}</strong><br>
+                            <small class="text-muted">${p.registration_date}</small>
+                        </td>
+                        <td>
+                            ${p.qr_code_token
+                                ? `<span class="badge bg-dark font-mono-code">${p.qr_code_token}</span>`
+                                : '<span class="text-muted small">-</span>'}
+                        </td>
+                        <td>
+                            <strong>${p.full_name}</strong><br>
+                            <small class="text-muted">${p.email} | ${p.phone_number || '-'}</small>
+                        </td>
+                        <td>
+                            ${p.event_data_sub_name
+                                ? `<strong class="text-primary">${p.event_data_sub_name}</strong>`
+                                : '<span class="text-muted small">-</span>'}
+                        </td>
+                        <td>
+                            ${p.event_data_sub_class_name
+                                ? `<strong>${p.event_data_sub_class_name}</strong><br>
+                                   <small class="text-muted"><i class="fas fa-door-open me-1"></i> ${p.event_data_sub_class_room || '-'}</small>`
+                                : '<span class="text-muted small">-</span>'}
+                        </td>
+                        <td class="text-center">${paymentBadge}</td>
+                        <td class="text-center">${attendanceBadge}</td>
+                    </tr>
+                `;
             });
 
             tbody.innerHTML = rows;
             pageInfo.innerHTML = `Menampilkan <strong>${startIndex + 1}</strong> - <strong>${endIndex}</strong> dari <strong>${totalData}</strong> data`;
 
             let navHtml = `
-        <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
-            <button class="page-link" onclick="changePage(${currentPage - 1})">&laquo;</button>
-        </li>`;
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <button class="page-link" onclick="changePage(${currentPage - 1})">&laquo;</button>
+                </li>`;
 
             for (let i = 1; i <= totalPages; i++) {
                 navHtml += `
-            <li class="page-item ${i === currentPage ? 'active' : ''}">
-                <button class="page-link" onclick="changePage(${i})">${i}</button>
-            </li>`;
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <button class="page-link" onclick="changePage(${i})">${i}</button>
+                    </li>`;
             }
 
             navHtml += `
-        <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
-            <button class="page-link" onclick="changePage(${currentPage + 1})">&raquo;</button>
-        </li>`;
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <button class="page-link" onclick="changePage(${currentPage + 1})">&raquo;</button>
+                </li>`;
 
             pageNav.innerHTML = navHtml;
         }
@@ -727,7 +874,7 @@
             renderFilteredPesertaTable();
         };
 
-        // --- 4. AJAX DATA SURVEY PESERTA (GROUPED PER PARTICIPANT) ---
+        // 4. AJAX DATA SURVEY PESERTA
         document.querySelectorAll('.btn-modal-survey').forEach(button => {
             button.addEventListener('click', function() {
                 const eventCode = this.getAttribute('data-code');
@@ -736,7 +883,7 @@
                 container.innerHTML = `
                     <div class="text-center py-4">
                         <div class="spinner-border text-info" role="status"></div>
-                        <p class="mt-2 text-muted mb-0">Memuat data survey peserta...</p>
+                        <p class="mt-2 text-muted small mb-0">Memuat data survey peserta...</p>
                     </div>`;
                 modalSurvey.show();
 
@@ -755,10 +902,10 @@
                                     participant.surveys.forEach((s, sIdx) => {
                                         surveyAnswersRows += `
                                             <tr>
-                                                <td width="5%" class="text-center fw-bold text-secondary">${sIdx + 1}</td>
-                                                <td width="55%" class="fw-semibold text-dark">${s.survey_question}</td>
+                                                <td width="5%" class="text-center fw-bold font-mono-code">${sIdx + 1}</td>
+                                                <td width="55%" class="fw-semibold">${s.survey_question}</td>
                                                 <td width="40%">
-                                                    <span class="badge bg-light text-dark border px-2 py-1">${s.survey_answer}</span>
+                                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">${s.survey_answer}</span>
                                                 </td>
                                             </tr>
                                         `;
@@ -769,10 +916,10 @@
 
                                 rows += `
                                     <tr>
-                                        <td class="text-center">${idx + 1}</td>
+                                        <td class="text-center font-mono-code">${idx + 1}</td>
                                         <td>
-                                            <strong class="text-dark">${participant.full_name}</strong><br>
-                                            <small class="text-muted"><i class="fas fa-id-badge me-1"></i> ${participant.participant_code || '-'}</small>
+                                            <strong>${participant.full_name}</strong><br>
+                                            <small class="text-muted font-mono-code"><i class="fas fa-id-badge me-1"></i> ${participant.participant_code || '-'}</small>
                                         </td>
                                         <td>${participant.email || '-'}</td>
                                         <td>${participant.phone_number || '-'}</td>
@@ -782,19 +929,19 @@
                                             </span>
                                         </td>
                                         <td class="text-center">
-                                            <button class="btn btn-sm btn-outline-info rounded-pill px-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSurvey${participant.id_participant}" aria-expanded="false">
+                                            <button class="btn btn-sm btn-outline-info ent-btn rounded-pill px-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSurvey${participant.id_participant}" aria-expanded="false">
                                                 <i class="fas fa-list me-1"></i> Lihat Jawaban
                                             </button>
                                         </td>
                                     </tr>
                                     <tr class="collapse" id="collapseSurvey${participant.id_participant}">
-                                        <td colspan="6" class="p-3 bg-light">
-                                            <div class="card card-body border-0 shadow-sm p-3 rounded-3">
-                                                <h6 class="fw-bold text-info mb-2">
-                                                    <i class="fas fa-clipboard-list me-2"></i> Rincian Jawaban Survey (${participant.full_name})
+                                        <td colspan="6" class="p-3">
+                                            <div class="p-3 rounded-3 border" style="border-color: var(--ent-grid-border) !important;">
+                                                <h6 class="fw-bold text-info mb-2 small">
+                                                    <i class="fas fa-clipboard-list me-2"></i>Rincian Jawaban Survey (${participant.full_name})
                                                 </h6>
-                                                <table class="table table-sm table-bordered align-middle mb-0 bg-white">
-                                                    <thead class="table-secondary">
+                                                <table class="table table-custom align-middle mb-0">
+                                                    <thead>
                                                         <tr>
                                                             <th class="text-center">No</th>
                                                             <th>Pertanyaan Survey</th>
@@ -813,15 +960,15 @@
 
                             container.innerHTML = `
                                 <div class="table-responsive">
-                                    <table class="table table-striped table-hover align-middle small mb-0">
-                                        <thead class="table-light">
+                                    <table class="table table-custom align-middle mb-0">
+                                        <thead>
                                             <tr>
-                                                <th width="4%" class="text-center">#</th>
-                                                <th width="25%">Nama Peserta</th>
-                                                <th width="20%">Email</th>
-                                                <th width="15%">No. WA</th>
-                                                <th width="18%" class="text-center">Status Survey</th>
-                                                <th width="18%" class="text-center">Aksi Rincian</th>
+                                                <th class="text-center">#</th>
+                                                <th>Nama Peserta</th>
+                                                <th>Email</th>
+                                                <th>No. WA</th>
+                                                <th class="text-center">Status Survey</th>
+                                                <th class="text-center">Aksi Rincian</th>
                                             </tr>
                                         </thead>
                                         <tbody>${rows}</tbody>
@@ -832,7 +979,7 @@
                             container.innerHTML = `<div class="alert alert-info mb-0">Belum ada data survey yang diisi oleh peserta pada event ini.</div>`;
                         }
                     })
-                    .catch(err => {
+                    .catch(() => {
                         container.innerHTML = `<div class="alert alert-danger mb-0">Gagal mengambil data survey dari server.</div>`;
                     });
             });
@@ -852,8 +999,8 @@
                 showCancelButton: true,
                 confirmButtonText: '<i class="fas fa-check me-1"></i> Verifikasi',
                 cancelButtonText: 'Batal',
-                confirmButtonColor: '#198754',
-                cancelButtonColor: '#6c757d',
+                confirmButtonColor: '#059669',
+                cancelButtonColor: '#64748b',
                 inputValidator: (value) => {
                     if (!value) {
                         return 'Nomor registrasi wajib diisi!';
@@ -872,10 +1019,7 @@
                         }
                     });
 
-                    // 1. Definisikan Route dengan dummy parameter 'XXX'
                     const rawRoute = "{{ route('menu_event_daftar_verifikasi_pelunasan', ['code' => 'XXX']) }}";
-
-                    // 2. Ganti 'XXX' dengan eventCode asli
                     const finalUrl = rawRoute.replace('XXX', eventCode);
 
                     fetch(finalUrl, {
@@ -909,7 +1053,7 @@
                                 });
                             }
                         })
-                        .catch(err => {
+                        .catch(() => {
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Terjadi Kesalahan',
