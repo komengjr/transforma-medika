@@ -33,11 +33,12 @@ class CreateQcTable extends Migration
             $table->string('qc_role_lab', 30)->default('operator'); // operator | verifier | admin
             $table->boolean('can_input')->default(true);
             $table->boolean('can_verify')->default(false);
-            $table->tinyInteger('status')->default(1);
+            $table->tinyInteger('status')->default(1); // 1 = aktif, 0 = non-aktif
+            $table->string('updated_by', 60)->nullable();
             $table->timestamps();
 
-            $table->unique(['userid', 'qc_lab_code']);
-            $table->index('qc_lab_code');
+            $table->unique(['userid', 'qc_lab_code'], 'uq_qc_lab_akses_user_lab');
+            $table->index(['qc_lab_code', 'status'], 'idx_qc_lab_akses_lab_status');
         });
         Schema::create('qc_standar_kontrol', function (Blueprint $table) {
             $table->id('id_qc_standar');

@@ -2082,6 +2082,9 @@ class QcController extends Controller
     public function master_qc_access_user($akses, $id)
     {
         if ($this->url_akses($akses, $id) == true) {
+            $loginUser    = Auth::user();
+            $isMasterLogin = strtolower(trim((string) ($loginUser->access_code ?? ''))) === 'master';
+
             $selectedLabCode = strtoupper(trim((string) (request('lab_code') ?: '')));
             $statusFilter    = request('status_filter');
 
@@ -2090,22 +2093,22 @@ class QcController extends Controller
                 ->orderBy('qc_lab_code')
                 ->get();
 
-            // Ambil daftar user dari tabel users (jika tersedia) untuk memudahkan pemilihan di modal
-            $userOptions = collect();
-            if (Schema::hasTable('users')) {
-                $userCols = Schema::getColumnListing('users');
-                $uidCol   = in_array('userid', $userCols, true) ? 'userid' : (in_array('username', $userCols, true) ? 'username' : 'id');
-                $nameCol  = in_array('fullname', $userCols, true) ? 'fullname' : (in_array('name', $userCols, true) ? 'name' : $uidCol);
+            // Ambil daftar user dari user_mains sesuai access_code user login
+            $userOptions = DB::table('user_mains')
+                ->where('access_status', 1)
+                ->when(!$isMasterLogin, function ($q) {
+                    $q->whereRaw("LOWER(TRIM(COALESCE(access_code, ''))) != 'master'");
+                })
+                ->select('userid', 'fullname', 'access_code', 'access_cabang')
+                ->orderBy('fullname')
+                ->get();
 
-                $userOptions = DB::table('users')
-                    ->select($uidCol . ' as userid', $nameCol . ' as fullname')
-                    ->whereNotNull($uidCol)
-                    ->orderBy($nameCol)
-                    ->limit(300)
-                    ->get();
-            }
+            // Map userid -> info user_mains untuk menyaring & menampilkan fullname
+            $usersById = $userOptions->keyBy(function ($u) {
+                return strtoupper(trim((string) $u->userid));
+            });
 
-            $accessList = DB::table('qc_lab_akses as a')
+            $rawAccessList = DB::table('qc_lab_akses as a')
                 ->leftJoin('qc_lab_master as m', 'a.qc_lab_code', '=', 'm.qc_lab_code')
                 ->select(
                     'a.*',
@@ -2121,11 +2124,22 @@ class QcController extends Controller
                 ->orderBy('a.userid')
                 ->get();
 
-            // Map nama lengkap user jika tabel users ada
-            $userNameMap = $userOptions->pluck('fullname', 'userid')->toArray();
-            foreach ($accessList as $row) {
-                $row->user_fullname = $userNameMap[$row->userid] ?? ($userNameMap[strtoupper((string)$row->userid)] ?? null);
-            }
+            $accessList = $rawAccessList->filter(function ($row) use ($isMasterLogin, $usersById) {
+                $uidKey = strtoupper(trim((string) $row->userid));
+                $uInfo  = $usersById->get($uidKey);
+
+                if (!$isMasterLogin) {
+                    // Jika login bukan master, sembunyikan akses milik user dengan access_code = master
+                    if ($uInfo && strtolower(trim((string) ($uInfo->access_code ?? ''))) === 'master') {
+                        return false;
+                    }
+                }
+
+                $row->user_fullname      = $uInfo->fullname ?? ($row->userid ?? '-');
+                $row->user_access_code   = $uInfo->access_code ?? null;
+                $row->user_access_cabang = $uInfo->access_cabang ?? null;
+                return true;
+            })->values();
 
             return view('app-qc-lab.master.access-user', [
                 'akses'           => $akses,
@@ -2135,21 +2149,26 @@ class QcController extends Controller
                 'accessList'      => $accessList,
                 'selectedLabCode' => $selectedLabCode,
                 'statusFilter'    => $statusFilter,
+                'isMasterLogin'   => $isMasterLogin,
             ]);
         } else {
             return Redirect::to('dashboard/home');
         }
     }
+
     public function store_qc_access_user(Request $request, $akses, $id)
     {
         if ($this->url_akses($akses, $id) != true) {
             return response()->json(['status' => false, 'message' => 'Akses ditolak.'], 403);
         }
 
+        $loginUser     = Auth::user();
+        $isMasterLogin = strtolower(trim((string) ($loginUser->access_code ?? ''))) === 'master';
+
         $validated = $request->validate([
             'userid'      => 'required|string|max:60',
             'qc_lab_code' => 'required|string|max:30|exists:qc_lab_master,qc_lab_code',
-            'qc_role_lab' => 'required|string|in:analyst,supervisor,qc_lead,viewer',
+            'qc_role_lab' => 'required|string|in:operator,verifier,admin,analyst,supervisor,qc_lead,viewer',
             'can_input'   => 'nullable|integer|in:0,1',
             'can_verify'  => 'nullable|integer|in:0,1',
             'status'      => 'required|integer|in:0,1',
@@ -2157,8 +2176,24 @@ class QcController extends Controller
 
         $useridClean  = strtoupper(trim((string)$validated['userid']));
         $labCodeClean = strtoupper(trim((string)$validated['qc_lab_code']));
-        $actor        = Auth::user();
-        $uidActor     = strtoupper(trim((string) ($actor->userid ?? ($actor->id ?? 'SYSTEM'))));
+
+        $targetUser = DB::table('user_mains')
+            ->whereRaw('UPPER(TRIM(userid)) = ?', [$useridClean])
+            ->first();
+
+        if (!$targetUser) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Data user tidak ditemukan pada user_mains.',
+            ], 422);
+        }
+
+        if (!$isMasterLogin && strtolower(trim((string) ($targetUser->access_code ?? ''))) === 'master') {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Anda tidak memiliki izin mengelola akses untuk user master.',
+            ], 403);
+        }
 
         $exists = DB::table('qc_lab_akses')
             ->whereRaw('UPPER(TRIM(userid)) = ?', [$useridClean])
@@ -2168,7 +2203,7 @@ class QcController extends Controller
         if ($exists) {
             return response()->json([
                 'status'  => false,
-                'message' => "User {$useridClean} sudah terdaftar pada laboratorium {$labCodeClean}. Gunakan menu Edit untuk mengubahnya.",
+                'message' => "Akses untuk {$targetUser->fullname} pada laboratorium {$labCodeClean} sudah terdaftar. Gunakan menu Edit untuk mengubahnya.",
             ], 422);
         }
 
@@ -2179,36 +2214,47 @@ class QcController extends Controller
             'can_input'   => (int) ($validated['can_input'] ?? 0),
             'can_verify'  => (int) ($validated['can_verify'] ?? 0),
             'status'      => (int)$validated['status'],
-            'updated_by'  => $uidActor,
             'created_at'  => now(),
             'updated_at'  => now(),
         ]);
 
         return response()->json([
             'status'  => true,
-            'message' => "Akses user {$useridClean} untuk lab {$labCodeClean} berhasil ditambahkan.",
+            'message' => "Akses {$targetUser->fullname} untuk lab {$labCodeClean} berhasil ditambahkan.",
         ]);
     }
+
     public function update_qc_access_user(Request $request, $akses, $id, $accessId)
     {
         if ($this->url_akses($akses, $id) != true) {
             return response()->json(['status' => false, 'message' => 'Akses ditolak.'], 403);
         }
 
+        $loginUser     = Auth::user();
+        $isMasterLogin = strtolower(trim((string) ($loginUser->access_code ?? ''))) === 'master';
+
         $record = DB::table('qc_lab_akses')->where('id_qc_lab_akses', (int)$accessId)->first();
         if (!$record) {
             return response()->json(['status' => false, 'message' => 'Data akses user tidak ditemukan.'], 404);
         }
 
+        $targetUser = DB::table('user_mains')
+            ->whereRaw('UPPER(TRIM(userid)) = ?', [strtoupper(trim((string) $record->userid))])
+            ->first();
+
+        if (!$isMasterLogin && $targetUser && strtolower(trim((string) ($targetUser->access_code ?? ''))) === 'master') {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Anda tidak memiliki izin mengubah akses user master.',
+            ], 403);
+        }
+
         $validated = $request->validate([
-            'qc_role_lab' => 'required|string|in:analyst,supervisor,qc_lead,viewer',
+            'qc_role_lab' => 'required|string|in:operator,verifier,admin,analyst,supervisor,qc_lead,viewer',
             'can_input'   => 'nullable|integer|in:0,1',
             'can_verify'  => 'nullable|integer|in:0,1',
             'status'      => 'required|integer|in:0,1',
         ]);
-
-        $actor    = Auth::user();
-        $uidActor = strtoupper(trim((string) ($actor->userid ?? ($actor->id ?? 'SYSTEM'))));
 
         DB::table('qc_lab_akses')
             ->where('id_qc_lab_akses', (int) $accessId)
@@ -2217,7 +2263,6 @@ class QcController extends Controller
                 'can_input'   => (int) ($validated['can_input'] ?? 0),
                 'can_verify'  => (int) ($validated['can_verify'] ?? 0),
                 'status'      => (int)$validated['status'],
-                'updated_by'  => $uidActor,
                 'updated_at'  => now(),
             ]);
 
@@ -2260,7 +2305,6 @@ class QcController extends Controller
             return Redirect::to('dashboard/home');
         }
     }
-
     public function store_qc_instrument_alat(Request $request, $akses, $id)
     {
         if ($this->url_akses($akses, $id) != true) {

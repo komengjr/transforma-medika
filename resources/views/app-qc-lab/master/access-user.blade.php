@@ -243,7 +243,7 @@
                                 Manajemen Hak Akses User per Laboratorium QC
                             </h4>
                             <p class="mb-0 small" style="color: #cbd5e1;">
-                                Pengaturan otorisasi user, peran laboratorium, hak input hasil QC, dan hak verifikasi/persetujuan run &amp; investigasi.
+                                Pengaturan otorisasi nama user, peran laboratorium, hak input hasil QC, dan hak verifikasi/persetujuan run &amp; investigasi.
                             </p>
                         </div>
                     </div>
@@ -356,7 +356,7 @@
                 <thead>
                     <tr>
                         <th class="text-center" style="width: 48px;">No</th>
-                        <th>User ID &amp; Nama</th>
+                        <th>Nama User</th>
                         <th>Laboratorium</th>
                         <th class="text-center">Peran Lab</th>
                         <th class="text-center">Hak Input</th>
@@ -370,8 +370,10 @@
                         <tr>
                             <td class="text-center font-mono-code fw-bold">{{ $idx + 1 }}</td>
                             <td>
-                                <div class="fw-bold font-mono-code text-primary">{{ $acc->userid }}</div>
-                                <small class="text-muted">{{ $acc->user_fullname ?: 'User Sistem' }}</small>
+                                <div class="fw-bold">{{ $acc->user_fullname }}</div>
+                                @if(!empty($acc->user_access_code))
+                                    <small class="text-muted">Level: {{ strtoupper((string) $acc->user_access_code) }}</small>
+                                @endif
                             </td>
                             <td>
                                 <div class="fw-bold">{{ $acc->qc_lab_name ?: $acc->qc_lab_code }}</div>
@@ -442,16 +444,15 @@
                 <div class="modal-body p-4 ent-body-surface">
                     <div class="row g-3">
                         <div class="col-12">
-                            <label class="form-label small fw-bold mb-1">User ID <span class="text-danger">*</span></label>
-                            <input type="text" name="userid" list="datalistUsers" class="form-control font-mono-code"
-                                placeholder="Ketik atau pilih User ID..." required>
-                            @if($usersCollection->isNotEmpty())
-                                <datalist id="datalistUsers">
-                                    @foreach($usersCollection as $uOpt)
-                                        <option value="{{ $uOpt->userid }}">{{ $uOpt->fullname }}</option>
-                                    @endforeach
-                                </datalist>
-                            @endif
+                            <label class="form-label small fw-bold mb-1">Nama User <span class="text-danger">*</span></label>
+                            <select name="userid" class="form-select" required>
+                                <option value="">-- Pilih Nama User --</option>
+                                @foreach($usersCollection as $uOpt)
+                                    <option value="{{ $uOpt->userid }}">
+                                        {{ $uOpt->fullname }}{{ !empty($uOpt->access_cabang) ? ' (' . $uOpt->access_cabang . ')' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div class="col-md-6">
@@ -468,10 +469,9 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-bold mb-1">Peran di Lab <span class="text-danger">*</span></label>
                             <select name="qc_role_lab" class="form-select" required>
-                                <option value="analyst">Analyst (Analis)</option>
-                                <option value="supervisor">Supervisor (Penyelia)</option>
-                                <option value="qc_lead">QC Lead (Penanggung Jawab)</option>
-                                <option value="viewer">Viewer (Hanya Lihat)</option>
+                                <option value="operator">Operator</option>
+                                <option value="verifier">Verifier</option>
+                                <option value="admin">Admin</option>
                             </select>
                         </div>
 
@@ -517,7 +517,7 @@
         <div class="modal-content modal-ent-content">
             <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); color: #ffffff;">
                 <h6 class="modal-title mb-0 fw-bold text-white">
-                    <i class="fas fa-pen-to-square me-2 text-info"></i>Edit Akses User (<span id="editAccessUserLabel" class="font-mono-code"></span>)
+                    <i class="fas fa-pen-to-square me-2 text-info"></i>Edit Akses User (<span id="editAccessUserLabel"></span>)
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -535,10 +535,9 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-bold mb-1">Peran di Lab <span class="text-danger">*</span></label>
                             <select name="qc_role_lab" id="editRoleLab" class="form-select" required>
-                                <option value="analyst">Analyst (Analis)</option>
-                                <option value="supervisor">Supervisor (Penyelia)</option>
-                                <option value="qc_lead">QC Lead (Penanggung Jawab)</option>
-                                <option value="viewer">Viewer (Hanya Lihat)</option>
+                                <option value="operator">Operator</option>
+                                <option value="verifier">Verifier</option>
+                                <option value="admin">Admin</option>
                             </select>
                         </div>
 
@@ -593,7 +592,7 @@
             responsive: true,
             language: {
                 search: "_INPUT_",
-                searchPlaceholder: "Cari user ID / nama / lab...",
+                searchPlaceholder: "Cari nama user / lab...",
                 lengthMenu: "Tampilkan _MENU_ data",
                 info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ mapping akses"
             }
@@ -637,9 +636,9 @@
 
     function openEditAccessModal(data) {
         $('#editAccessId').val(data.id_qc_lab_akses);
-        $('#editAccessUserLabel').text(data.userid || '');
+        $('#editAccessUserLabel').text(data.user_fullname || '');
         $('#editAccessLabLabel').text((data.qc_lab_name || '') + ' (' + (data.qc_lab_code || '') + ')');
-        $('#editRoleLab').val(data.qc_role_lab || 'analyst');
+        $('#editRoleLab').val(data.qc_role_lab || 'operator');
         $('#editAccessStatus').val(String(data.status ?? 1));
         $('#editCanInput').val(String(data.can_input ?? 0));
         $('#editCanVerify').val(String(data.can_verify ?? 0));
