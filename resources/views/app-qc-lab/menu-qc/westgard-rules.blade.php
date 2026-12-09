@@ -148,6 +148,41 @@
         color: #a5b4fc;
     }
 
+    .wg-chart-panel {
+        border: 1px solid var(--ent-grid-border);
+        border-radius: 14px;
+        padding: 14px;
+        background-color: var(--bs-body-bg, var(--ent-surface));
+    }
+
+    .wg-callout-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 26px;
+        margin-bottom: 8px;
+    }
+
+    .wg-rule-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: #e2e8f0;
+        color: #0f172a;
+        border: 1px solid #94a3b8;
+    }
+
+    .wg-rule-tag.reject {
+        background: rgba(244, 63, 94, 0.15);
+        color: #e11d48;
+        border-color: rgba(244, 63, 94, 0.45);
+    }
+
     .form-control,
     .form-select {
         border: 1px solid var(--ent-grid-border) !important;
@@ -231,6 +266,7 @@
     $labsCollection       = collect($labs ?? []);
     $rulesCollection      = collect($rules ?? []);
     $violationsCollection = collect($violations ?? []);
+    $seriesCollection     = collect($qcSeries ?? []);
 
     $activeLabCode = $selectedLabCode ?? ($labsCollection->first()->qc_lab_code ?? '');
     $dtStart       = $startDate ?? date('Y-m-d', strtotime('-14 days'));
@@ -240,6 +276,24 @@
     $cntRejectRules = $rulesCollection->where('qc_rule_status', 1)->where('qc_action_type', 'reject')->count();
     $cntViolations  = $violationsCollection->count();
     $cntRejectHits  = $violationsCollection->where('severity', 'reject')->count();
+
+    $paramOptions = $seriesCollection
+        ->map(fn($s) => [
+            'code' => $s['qc_parameter_code'] ?? '',
+            'name' => $s['qc_parameter_name'] ?? '',
+        ])
+        ->filter(fn($p) => $p['code'] !== '')
+        ->unique('code')
+        ->values();
+
+    $levelOptions = $seriesCollection
+        ->pluck('qc_level')
+        ->filter()
+        ->unique()
+        ->values();
+    if ($levelOptions->isEmpty()) {
+        $levelOptions = collect(['Level 1', 'Level 2']);
+    }
 @endphp
 
 <!-- 1. BANNER HEADER -->
@@ -264,10 +318,10 @@
                                 </span>
                             </div>
                             <h4 class="mb-0 fw-bold" style="letter-spacing: -0.02em; color: #ffffff;">
-                                Konfigurasi &amp; Audit Westgard Rules
+                                Konfigurasi, Grafik &amp; Audit Westgard Rules
                             </h4>
                             <p class="mb-0 small" style="color: #cbd5e1;">
-                                Pengaturan aturan kontrol statistik (1-2s, 1-3s, 2-2s, R-4s, 4-1s, 10-x̄) dan deteksi pelanggaran otomatis pada hasil QC lab.
+                                Pengaturan aturan kontrol statistik (1-2s, 1-3s, 2-2s, R-4s, 4-1s, 10-x̄), grafik Multi Rule &amp; Single Rule, dan deteksi pelanggaran otomatis.
                             </p>
                         </div>
                     </div>
@@ -363,7 +417,58 @@
     </div>
 </div>
 
-<!-- 4. MATRIKS KONFIGURASI WESTGARD RULES PER LAB -->
+<!-- 4. GRAFIK RULE QC: MULTI RULE & SINGLE RULE -->
+<div class="ent-card mb-3">
+    <div class="card-header py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2 ent-body-surface">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-chart-line text-primary"></i>
+            <h6 class="mb-0 fw-bold">Grafik Rule QC — Multi Rule &amp; Single Rule</h6>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <select id="wgParamFilter" class="form-select form-select-sm" style="width: auto; min-width: 190px;">
+                <option value="">Semua Pemeriksaan</option>
+                @foreach($paramOptions as $pOpt)
+                    <option value="{{ $pOpt['code'] }}">{{ $pOpt['name'] }} ({{ $pOpt['code'] }})</option>
+                @endforeach
+            </select>
+
+            <select id="wgSingleLevelFilter" class="form-select form-select-sm" style="width: auto; min-width: 140px;">
+                @foreach($levelOptions as $lvlOpt)
+                    <option value="{{ $lvlOpt }}">{{ strtolower($lvlOpt) }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
+    <div class="card-body p-3 p-md-4 ent-body-surface">
+        <!-- GRAFIK MULTI RULE -->
+        <div class="wg-chart-panel mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                <div class="fw-bold small">Rule QC : Multi Rule</div>
+                <small class="text-muted font-mono-code">Garis ambang &plusmn;1s, &plusmn;2s, &plusmn;3s</small>
+            </div>
+            <div id="multiRuleCallouts" class="wg-callout-strip"></div>
+            <div style="position: relative; height: 245px; width: 100%;">
+                <canvas id="westgardMultiRuleChart"></canvas>
+            </div>
+        </div>
+
+        <!-- GRAFIK SINGLE RULE -->
+        <div class="wg-chart-panel">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                <div class="fw-bold small" id="singleRuleTitle">Single Rule</div>
+                <small class="text-muted font-mono-code">Fokus 1 level kontrol</small>
+            </div>
+            <div id="singleRuleCallouts" class="wg-callout-strip"></div>
+            <div style="position: relative; height: 225px; width: 100%;">
+                <canvas id="westgardSingleRuleChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 5. MATRIKS KONFIGURASI WESTGARD RULES PER LAB -->
 <div class="ent-card mb-3">
     <div class="card-header py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2 ent-body-surface">
         <div class="d-flex align-items-center gap-2">
@@ -445,7 +550,7 @@
     </div>
 </div>
 
-<!-- 5. HASIL AUDIT PELANGGARAN WESTGARD DARI DATA HASIL QC LAB -->
+<!-- 6. HASIL AUDIT PELANGGARAN WESTGARD DARI DATA HASIL QC LAB -->
 <div class="ent-card mb-4">
     <div class="card-header py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2 ent-body-surface">
         <div class="d-flex align-items-center gap-2">
@@ -683,9 +788,167 @@
 <script src="https://cdn.datatables.net/2.2.2/js/dataTables.bootstrap5.js"></script>
 <script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.js"></script>
 <script src="https://cdn.datatables.net/responsive/3.0.4/js/responsive.bootstrap5.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
+    const QC_WESTGARD_SERIES = @json($seriesCollection->values());
+    let multiRuleChart = null;
+    let singleRuleChart = null;
+
+    const paletteColors = ['#2563eb', '#ea580c', '#0d9488', '#9333ea', '#16a34a'];
+
+    function renderWestgardCharts() {
+        const paramCode   = ($('#wgParamFilter').val() || '').trim().toUpperCase();
+        const singleLevel = ($('#wgSingleLevelFilter').val() || 'Level 1').trim();
+
+        const rows = QC_WESTGARD_SERIES.filter(r => {
+            return !paramCode || String(r.qc_parameter_code || '').trim().toUpperCase() === paramCode;
+        });
+
+        // Kumpulkan daftar level unik
+        const levels = ['Level 1', 'Level 2'];
+        rows.forEach(r => {
+            const lvl = String(r.qc_level || 'Level 1').trim();
+            if (!levels.includes(lvl)) levels.push(lvl);
+        });
+
+        // Urutan run 1..N berdasarkan indeks kemunculan dalam periode
+        const maxRuns = Math.max(1, rows.length);
+        const runLabels = Array.from({ length: maxRuns }, (_, i) => String(i + 1));
+
+        // --- 1. MULTI RULE CHART ---
+        const multiDatasets = [];
+        levels.forEach((lvl, idx) => {
+            const color = paletteColors[idx % paletteColors.length];
+            const pts = rows.filter(r => String(r.qc_level || 'Level 1').trim() === lvl);
+            const dataArr = runLabels.map((_, i) => pts[i] ? parseFloat(pts[i].z_score) : null);
+
+            multiDatasets.push({
+                label: lvl.toLowerCase(),
+                data: dataArr,
+                borderColor: color,
+                backgroundColor: color,
+                tension: 0.15,
+                pointRadius: 3.5,
+                spanGaps: true
+            });
+        });
+
+        // Garis batas SD (-2, 0, +2, +3)
+        [2, 0, -2].forEach(sdLine => {
+            multiDatasets.push({
+                label: sdLine === 0 ? 'Mean (0s)' : `${sdLine > 0 ? '+' : ''}${sdLine}s`,
+                data: runLabels.map(() => sdLine),
+                borderColor: sdLine === 0 ? '#64748b' : (Math.abs(sdLine) >= 2 ? '#ef4444' : '#94a3b8'),
+                borderDash: [4, 4],
+                pointRadius: 0,
+                borderWidth: 1.2
+            });
+        });
+
+        const multiViolations = rows.filter(r => r.rule_label);
+        const multiCalloutEl = $('#multiRuleCallouts').empty();
+        if (!multiViolations.length) {
+            multiCalloutEl.append('<span class="text-muted small">Tidak ada pelanggaran rule pada data terpilih.</span>');
+        } else {
+            multiViolations.forEach((v, i) => {
+                const isRej = v.severity === 'reject';
+                multiCalloutEl.append(`
+                    <span class="wg-rule-tag ${isRej ? 'reject' : ''}" title="${v.detail || ''}">
+                        #${i + 1} ${v.rule_label} (${v.qc_level}, Z=${v.z_score})
+                    </span>
+                `);
+            });
+        }
+
+        if (multiRuleChart) multiRuleChart.destroy();
+        multiRuleChart = new Chart(document.getElementById('westgardMultiRuleChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: runLabels, datasets: multiDatasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'right' } },
+                scales: {
+                    y: { title: { display: true, text: 'SD / Z-Score' } },
+                    x: { title: { display: true, text: 'Run / Urutan Pemeriksaan' } }
+                }
+            }
+        });
+
+        // --- 2. SINGLE RULE CHART ---
+        $('#singleRuleTitle').text(`Single Rule — ${singleLevel}`);
+        const singleRows = rows.filter(r => String(r.qc_level || 'Level 1').trim().toLowerCase() === singleLevel.toLowerCase());
+        const sLabels = singleRows.map((_, i) => String(i + 1));
+        const sValues = singleRows.map(r => parseFloat(r.z_score));
+
+        const singleDatasets = [
+            {
+                label: singleLevel.toLowerCase(),
+                data: sValues,
+                borderColor: '#2563eb',
+                backgroundColor: '#2563eb',
+                tension: 0.15,
+                pointRadius: 3.5
+            },
+            {
+                label: '+2s',
+                data: sLabels.map(() => 2),
+                borderColor: '#ef4444',
+                borderDash: [4, 4],
+                pointRadius: 0,
+                borderWidth: 1.2
+            },
+            {
+                label: 'Mean (0s)',
+                data: sLabels.map(() => 0),
+                borderColor: '#64748b',
+                borderDash: [4, 4],
+                pointRadius: 0,
+                borderWidth: 1.2
+            },
+            {
+                label: '-2s',
+                data: sLabels.map(() => -2),
+                borderColor: '#ef4444',
+                borderDash: [4, 4],
+                pointRadius: 0,
+                borderWidth: 1.2
+            }
+        ];
+
+        const singleViolations = singleRows.filter(r => r.rule_label);
+        const singleCalloutEl = $('#singleRuleCallouts').empty();
+        if (!singleViolations.length) {
+            singleCalloutEl.append('<span class="text-muted small">Tidak ada sinyal rule pada level ini.</span>');
+        } else {
+            singleViolations.forEach((v, i) => {
+                const isRej = v.severity === 'reject';
+                singleCalloutEl.append(`
+                    <span class="wg-rule-tag ${isRej ? 'reject' : ''}" title="${v.detail || ''}">
+                        Run ${i + 1}: ${v.rule_label} (Z=${v.z_score})
+                    </span>
+                `);
+            });
+        }
+
+        if (singleRuleChart) singleRuleChart.destroy();
+        singleRuleChart = new Chart(document.getElementById('westgardSingleRuleChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: sLabels, datasets: singleDatasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'right' } },
+                scales: {
+                    y: { title: { display: true, text: 'SD / Z-Score' } },
+                    x: { title: { display: true, text: 'Run / Urutan Pemeriksaan' } }
+                }
+            }
+        });
+    }
+
     $(document).ready(function() {
         new DataTable('#tableWestgardRules', {
             responsive: true,
@@ -706,6 +969,9 @@
                 info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ temuan"
             }
         });
+
+        renderWestgardCharts();
+        $('#wgParamFilter, #wgSingleLevelFilter').on('change', renderWestgardCharts);
 
         $('#formTambahWestgard').on('submit', function(e) {
             e.preventDefault();

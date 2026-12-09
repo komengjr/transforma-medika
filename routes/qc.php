@@ -19,7 +19,8 @@ Route::prefix('{akses}/{id}')->group(function () {
     Route::post('menu-qc-lab/worklist/generate', [QcController::class, 'generate_qc_worklist'])->name('menu_qc_worklist_generate');
     Route::post('menu-qc-lab/worklist/store', [QcController::class, 'store_qc_worklist'])->name('menu_qc_worklist_store');
     Route::post('menu-qc-lab/worklist/{worklistId}/complete', [QcController::class, 'complete_qc_worklist'])->name('menu_qc_worklist_complete');
-    Route::get('menu-qc-lab/hasil-qc/alat-data', [QcController::class, 'fetch_qc_alat_hasil'])->name('menu_qc_lab_alat_hasil');
+    Route::get('menu-qc-lab/hasil-qc/alat-data', [QcController::class, 'menu_qc_lab_alat_hasil'])->name('menu_qc_lab_alat_hasil');
+    Route::post('menu-qc-lab/worklist/hasil/store', [QcController::class, 'store_qc_worklist_hasil'])->name('menu_qc_worklist_hasil_store');
 
     Route::get('menu-qc-lab/westgard-rules', [QcController::class, 'menu_qc_westgard_rules'])->name('menu_qc_westgard_rules');
     Route::post('menu-qc-lab/westgard-rules/store', [QcController::class, 'store_qc_westgard_rule'])->name('menu_qc_westgard_rule_store');
@@ -44,4 +45,11 @@ Route::prefix('{akses}/{id}')->group(function () {
     Route::post('master-qc-lab/master-instrument/store', [QcController::class, 'store_qc_instrument_alat'])->name('qc_instrument_store');
     Route::post('master-qc-lab/master-instrument/{instId}/update', [QcController::class, 'update_qc_instrument_alat'])->name('qc_instrument_update');
     Route::get('master-qc-lab/master-instrument/lookup', [QcController::class, 'lookup_qc_instruments'])->name('qc_instrument_lookup');
+    Route::post('master-qc-lab/master-instrument/{instId}/parameters/store', [QcController::class, 'store_qc_instrument_parameter'])->name('qc_instrument_param_store');
+    Route::delete('master-qc-lab/master-instrument/parameters/{paramId}', [QcController::class, 'delete_qc_instrument_parameter'])->name('qc_instrument_param_delete');
+    Route::get('master-qc-lab/master-instrument/parameters/lookup', [QcController::class, 'lookup_qc_instrument_parameters'])->name('qc_instrument_param_lookup');
+
+    Route::get('master-qc-lab/data-laboratorium', [QcController::class, 'master_qc_data_laboratorium'])->name('master_qc_data_laboratorium');
+    Route::post('master-qc-lab/data-laboratorium/store', [QcController::class, 'store_qc_data_laboratorium'])->name('qc_data_laboratorium_store');
+    Route::post('master-qc-lab/data-laboratorium/{labId}/update', [QcController::class, 'update_qc_data_laboratorium'])->name('qc_data_laboratorium_update');
 });

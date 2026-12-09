@@ -202,8 +202,9 @@
     $resCollection   = collect($results ?? []);
     $labsCollection  = collect($labs ?? []);
     $stdsCollection  = collect($standards ?? []);
+    $instCollection  = collect($instruments ?? []);
     $activeDate      = $testDate ?? ($scheduleDate ?? date('Y-m-d'));
-    $activeLabCode   = $selectedLabCode ?? ($labsCollection->first()->qc_lab_code ?? '');
+    $activeLabCode   = strtoupper(trim((string) ($selectedLabCode ?? ($labsCollection->first()->qc_lab_code ?? ''))));
     $cntTotal        = $resCollection->count();
     $cntPass         = $resCollection->where('qc_status', 'pass')->count();
     $cntWarn         = $resCollection->where('qc_status', 'warning')->count();
@@ -298,7 +299,7 @@
                 <label class="form-label small fw-bold text-uppercase mb-1" style="font-size: 0.68rem;">Pilih Laboratorium</label>
                 <select name="lab_code" id="filterLabCode" class="form-select" required>
                     @forelse($labsCollection as $lab)
-                        <option value="{{ $lab->qc_lab_code }}" {{ $activeLabCode == $lab->qc_lab_code ? 'selected' : '' }}>
+                        <option value="{{ $lab->qc_lab_code }}" {{ $activeLabCode == strtoupper(trim((string) $lab->qc_lab_code)) ? 'selected' : '' }}>
                             {{ $lab->qc_lab_name }} ({{ $lab->qc_lab_code }})
                         </option>
                     @empty
@@ -376,10 +377,10 @@
 
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label small fw-bold mb-1">Laboratorium <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-bold mb-1">1. Laboratorium <span class="text-danger">*</span></label>
                     <select name="qc_lab_code" id="qcLabCode" class="form-select" required>
                         @foreach($labsCollection as $lab)
-                            <option value="{{ $lab->qc_lab_code }}" {{ $activeLabCode == $lab->qc_lab_code ? 'selected' : '' }}>
+                            <option value="{{ $lab->qc_lab_code }}" {{ $activeLabCode == strtoupper(trim((string) $lab->qc_lab_code)) ? 'selected' : '' }}>
                                 {{ $lab->qc_lab_name }} ({{ $lab->qc_lab_code }})
                             </option>
                         @endforeach
@@ -387,11 +388,19 @@
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label small fw-bold mb-1">Standar / Parameter Kontrol</label>
+                    <label class="form-label small fw-bold mb-1">2. Alat / Analyzer Lab</label>
+                    <select id="qcInstrumentSelect" class="form-select">
+                        <option value="">-- Pilih Alat / Analyzer --</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1">3. Standar / Preset Parameter Kontrol</label>
                     <select name="id_qc_standar" id="qcStandarSelect" class="form-select">
                         <option value="">-- Pilih Standar Kontrol --</option>
                         @foreach($stdsCollection as $std)
                             <option value="{{ $std->id_qc_standar }}"
+                                data-lab-code="{{ $std->qc_lab_code }}"
                                 data-param-code="{{ $std->qc_parameter_code }}"
                                 data-param-name="{{ $std->qc_parameter_name }}"
                                 data-level="{{ $std->qc_level }}"
@@ -405,12 +414,6 @@
                             </option>
                         @endforeach
                     </select>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label small fw-bold mb-1">Waktu Pemeriksaan <span id="reqTestedAt" class="text-danger">*</span></label>
-                    <input type="datetime-local" name="qc_tested_at" id="qcTestedAt" class="form-control font-mono-code"
-                        value="{{ date('Y-m-d\TH:i') }}" required>
                 </div>
 
                 <div class="col-md-3">
@@ -463,19 +466,25 @@
                         placeholder="0.0000">
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small fw-bold mb-1">Nilai Hasil QC <span id="reqResultVal" class="text-danger">*</span></label>
                     <input type="number" step="0.0001" name="qc_result_value" id="qcResultValue" class="form-control font-mono-code"
                         placeholder="0.0000" required>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">Waktu Pemeriksaan <span id="reqTestedAt" class="text-danger">*</span></label>
+                    <input type="datetime-local" name="qc_tested_at" id="qcTestedAt" class="form-control font-mono-code"
+                        value="{{ date('Y-m-d\TH:i') }}" required>
+                </div>
+
+                <div class="col-md-3">
                     <label class="form-label small fw-bold mb-1">Alat / Analyzer</label>
                     <input type="text" name="qc_instrument_name" id="qcInstrumentName" class="form-control"
                         placeholder="Contoh: Cobas c501 / Sysmex XN">
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small fw-bold mb-1">Evaluasi Otomatis Rentang</label>
                     <div class="pt-1">
                         <span class="ent-badge badge-pass" id="qcPreviewBadge">Menunggu Nilai</span>
@@ -603,6 +612,21 @@
 
 <script>
     let cachedAlatRows = [];
+    const QC_LAB_INSTRUMENTS = @json($instCollection->values());
+
+    function populateInstrumentsForLab(labCode) {
+        const cleanLab = String(labCode || '').trim().toUpperCase();
+        const sel = $('#qcInstrumentSelect').html('<option value="">-- Pilih Alat / Analyzer --</option>');
+        const list = QC_LAB_INSTRUMENTS.filter(i => String(i.qc_lab_code || '').trim().toUpperCase() === cleanLab);
+
+        list.forEach(function(inst) {
+            const opt = $('<option></option>')
+                .val(inst.id_qc_instrument)
+                .text(`${inst.instrument_name} (${inst.instrument_code})`)
+                .data('inst', inst);
+            sel.append(opt);
+        });
+    }
 
     function setQcInputMode(mode) {
         $('#qcInputMode').val(mode);
@@ -671,6 +695,15 @@
             }
         });
 
+        populateInstrumentsForLab($('#qcLabCode').val());
+
+        $('#qcInstrumentSelect').on('change', function() {
+            const inst = $(this).find(':selected').data('inst');
+            if (inst && inst.instrument_name) {
+                $('#qcInstrumentName').val(inst.instrument_name);
+            }
+        });
+
         $('#btnCariDataAlat').on('click', loadAlatResults);
 
         $('#selectHasilAlat').on('change', function() {
@@ -700,6 +733,7 @@
         $('#qcLabCode').on('change', function() {
             const labCode = $(this).val();
             $('#activeLabBadge').text(labCode || 'PILIH LAB');
+            populateInstrumentsForLab(labCode);
 
             $.get("{{ route('menu_qc_lab_standar', ['akses' => $akses, 'id' => $code]) }}", { lab_code: labCode }, function(res) {
                 const select = $('#qcStandarSelect');
@@ -741,7 +775,9 @@
             $('#qcTargetMean').val(opt.data('target'));
             $('#qcMinLimit').val(opt.data('min'));
             $('#qcMaxLimit').val(opt.data('max'));
-            $('#qcInstrumentName').val(opt.data('instrument'));
+            if (opt.data('instrument')) {
+                $('#qcInstrumentName').val(opt.data('instrument'));
+            }
             evaluatePreview();
 
             if ($('#qcInputMode').val() === 'auto_alat') {

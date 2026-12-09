@@ -209,6 +209,7 @@
 @section('content')
 @php
     $sampleCollection = collect($samples ?? []);
+    $instCollection   = collect($instruments ?? []);
     $cntAll      = $sampleCollection->count();
     $cntActive   = $sampleCollection->where('qc_sample_status', 'active')->count();
     $cntExpiring = $sampleCollection->where('qc_sample_status', 'expiring_soon')->count();
@@ -240,15 +241,15 @@
                                 Manajemen Control Samples <span class="fw-normal" style="color: #cbd5e1;">&amp; Lot Kontrol Lab</span>
                             </h4>
                             <p class="mb-0 small" style="color: #cbd5e1;">
-                                Kelola lot bahan kontrol, batas nilai target/SD/min-max, sisa stok, dan masa kadaluwarsa per laboratorium.
+                                Pilih laboratorium, pantau alat/instrumen yang aktif, lalu input Control Sample dengan preset parameter otomatis.
                             </p>
                         </div>
                     </div>
 
                     <div class="col-lg-4 text-lg-end d-flex flex-wrap justify-content-lg-end gap-2">
                         <button type="button" class="btn ent-btn ent-btn-primary px-3 py-2"
-                            data-bs-toggle="modal" data-bs-target="#modalTambahControlSample">
-                            <i class="fas fa-plus-circle me-1"></i> Tambah Control Sample
+                            onclick="openTambahSampleModal('{{ $selectedLabCode }}')">
+                            <i class="fas fa-plus-circle me-1"></i> Input Control Sample
                         </button>
                         <a href="{{ url('dashboard/home') }}" class="btn btn-light btn-sm ent-btn px-3 py-2">
                             <i class="fas fa-arrow-left me-1"></i> Kembali
@@ -303,13 +304,19 @@
     </div>
 </div>
 
-<!-- 3. FILTER CONTROL SAMPLES -->
+<!-- 3. LANGKAH 1 & 2: PILIH DATA LABORATORIUM & DATA ALAT INSTRUMEN -->
 <div class="ent-card mb-3">
+    <div class="card-header py-2 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2 ent-body-surface">
+        <div class="fw-bold small text-uppercase text-primary">
+            <i class="fas fa-hospital me-1"></i> 1. Data Laboratorium &amp; Daftar Alat Instrumen
+        </div>
+        <span class="font-mono-code small text-muted" id="labInstrumentSummaryText"></span>
+    </div>
     <div class="card-body p-3 p-md-4 ent-body-surface">
-        <form method="GET" action="{{ route('menu_qc_control_sampels', ['akses' => $akses, 'id' => $code]) }}" class="row g-3 align-items-end">
+        <form method="GET" action="{{ route('menu_qc_control_sampels', ['akses' => $akses, 'id' => $code]) }}" class="row g-3 align-items-end mb-3">
             <div class="col-md-4">
                 <label class="form-label small fw-bold text-uppercase mb-1" style="font-size: 0.68rem;">Laboratorium</label>
-                <select name="lab_code" class="form-select">
+                <select name="lab_code" id="filterLabSelect" class="form-select">
                     @forelse($labs as $lab)
                         <option value="{{ $lab->qc_lab_code }}" {{ $selectedLabCode == $lab->qc_lab_code ? 'selected' : '' }}>
                             {{ $lab->qc_lab_name }} ({{ $lab->qc_lab_code }})
@@ -343,10 +350,21 @@
 
             <div class="col-md-2">
                 <button type="submit" class="btn ent-btn ent-btn-primary w-100 py-2">
-                    <i class="fas fa-filter me-1"></i> Filter
+                    <i class="fas fa-search me-1"></i> Tampilkan
                 </button>
             </div>
         </form>
+
+        <!-- Panel Data Alat Instrumen pada Laboratorium Terpilih -->
+        <div class="border rounded-3 p-3" style="border-color: var(--ent-grid-border) !important;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="fw-bold small">
+                    <i class="fas fa-microscope text-info me-1"></i> Alat Instrumen pada Laboratorium Terpilih
+                </div>
+                <small class="text-muted">Klik <strong>Input Control</strong> pada alat untuk membuka form &amp; memuat preset parameternya.</small>
+            </div>
+            <div id="labInstrumentsContainer" class="row g-2"></div>
+        </div>
     </div>
 </div>
 
@@ -426,7 +444,7 @@
                                 <span class="ent-badge {{ $sBadge }} mt-1">{{ $sLabel }}</span>
                             </td>
                             <td class="text-center">
-                                <button type="button" class="btn btn-sm btn-outline-primary ent-btn py-1 px-2.5"
+                                <button type="button" class="btn btn-sm btn-outline-primary ent-btn py-1 px-2"
                                     onclick='editControlSample(@json($s))'>
                                     <i class="fas fa-pen me-1"></i> Edit
                                 </button>
@@ -450,13 +468,13 @@
     </div>
 </div>
 
-<!-- MODAL TAMBAH CONTROL SAMPLE -->
+<!-- MODAL TAMBAH CONTROL SAMPLE (LAB -> ALAT -> PRESET PARAMETER OTOMATIS) -->
 <div class="modal fade" id="modalTambahControlSample" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content modal-ent-content">
             <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); color: #ffffff;">
                 <h6 class="modal-title mb-0 fw-bold text-white">
-                    <i class="fas fa-vial me-2 text-info"></i>Tambah Control Sample Baru
+                    <i class="fas fa-vial me-2 text-info"></i>Input Control Sample Baru
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -465,9 +483,10 @@
                 @csrf
                 <div class="modal-body p-4 ent-body-surface">
                     <div class="row g-3">
+                        <!-- Step A: Pilih Laboratorium -->
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold mb-1">Laboratorium <span class="text-danger">*</span></label>
-                            <select name="qc_lab_code" class="form-select" required>
+                            <label class="form-label small fw-bold mb-1">1. Laboratorium <span class="text-danger">*</span></label>
+                            <select name="qc_lab_code" id="csLabSelect" class="form-select" required>
                                 @foreach($labs as $lab)
                                     <option value="{{ $lab->qc_lab_code }}" {{ $selectedLabCode == $lab->qc_lab_code ? 'selected' : '' }}>
                                         {{ $lab->qc_lab_name }} ({{ $lab->qc_lab_code }})
@@ -476,24 +495,49 @@
                             </select>
                         </div>
 
+                        <!-- Step B: Pilih Alat Instrumen milik Lab -->
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold mb-1">2. Alat / Analyzer Lab <span class="text-danger">*</span></label>
+                            <select id="csInstrumentSelect" class="form-select"></select>
+                            <input type="hidden" name="qc_instrument_name" id="csInstrumentName">
+                        </div>
+
+                        <!-- Step C: Pilih Seting Parameter Alat (Otomatis Mengisi Setingan) -->
+                        <div class="col-12">
+                            <label class="form-label small fw-bold mb-1">3. Seting Parameter Alat (Otomatis Terisi)</label>
+                            <select id="csPresetParamSelect" class="form-select">
+                                <option value="">-- Pilih preset parameter alat (atau isi manual di bawah) --</option>
+                            </select>
+                        </div>
+
                         <div class="col-md-6">
                             <label class="form-label small fw-bold mb-1">Nama Control Sample <span class="text-danger">*</span></label>
-                            <input type="text" name="qc_sample_name" class="form-control" placeholder="Contoh: Assayed Chemistry Control" required>
+                            <input type="text" name="qc_sample_name" id="csSampleName" class="form-control" placeholder="Contoh: Assayed Chemistry Control" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold mb-1">Nomor Lot <span class="text-danger">*</span></label>
+                            <input type="text" name="qc_lot_number" class="form-control font-mono-code" placeholder="LOT-2026-01" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold mb-1">Tanggal Kadaluwarsa <span class="text-danger">*</span></label>
+                            <input type="date" name="qc_expired_at" class="form-control font-mono-code" required>
                         </div>
 
                         <div class="col-md-3">
                             <label class="form-label small fw-bold mb-1">Kode Parameter <span class="text-danger">*</span></label>
-                            <input type="text" name="qc_parameter_code" class="form-control font-mono-code" placeholder="GLC-01" required>
+                            <input type="text" name="qc_parameter_code" id="csParamCode" class="form-control font-mono-code" placeholder="GLC-01" required>
                         </div>
 
                         <div class="col-md-5">
                             <label class="form-label small fw-bold mb-1">Nama Parameter <span class="text-danger">*</span></label>
-                            <input type="text" name="qc_parameter_name" class="form-control" placeholder="Glukosa Darah Puasa" required>
+                            <input type="text" name="qc_parameter_name" id="csParamName" class="form-control" placeholder="Glukosa Darah Puasa" required>
                         </div>
 
                         <div class="col-md-2">
                             <label class="form-label small fw-bold mb-1">Level <span class="text-danger">*</span></label>
-                            <select name="qc_level" class="form-select" required>
+                            <select name="qc_level" id="csLevel" class="form-select" required>
                                 <option value="Level 1">Level 1</option>
                                 <option value="Level 2">Level 2</option>
                                 <option value="Level 3">Level 3</option>
@@ -502,42 +546,27 @@
 
                         <div class="col-md-2">
                             <label class="form-label small fw-bold mb-1">Satuan</label>
-                            <input type="text" name="qc_unit" class="form-control font-mono-code" placeholder="mg/dL">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label small fw-bold mb-1">Nomor Lot <span class="text-danger">*</span></label>
-                            <input type="text" name="qc_lot_number" class="form-control font-mono-code" placeholder="LOT-2026-01" required>
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label small fw-bold mb-1">Alat / Analyzer</label>
-                            <input type="text" name="qc_instrument_name" class="form-control" placeholder="Cobas c501">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label small fw-bold mb-1">Tanggal Kadaluwarsa <span class="text-danger">*</span></label>
-                            <input type="date" name="qc_expired_at" class="form-control font-mono-code" required>
+                            <input type="text" name="qc_unit" id="csUnit" class="form-control font-mono-code" placeholder="mg/dL">
                         </div>
 
                         <div class="col-md-3">
                             <label class="form-label small fw-bold mb-1">Target Mean <span class="text-danger">*</span></label>
-                            <input type="number" step="0.0001" name="qc_target_mean" class="form-control font-mono-code" required>
+                            <input type="number" step="0.0001" name="qc_target_mean" id="csTargetMean" class="form-control font-mono-code" required>
                         </div>
 
                         <div class="col-md-3">
                             <label class="form-label small fw-bold mb-1">Nilai SD</label>
-                            <input type="number" step="0.0001" name="qc_sd_value" class="form-control font-mono-code">
+                            <input type="number" step="0.0001" name="qc_sd_value" id="csSdValue" class="form-control font-mono-code">
                         </div>
 
                         <div class="col-md-3">
                             <label class="form-label small fw-bold mb-1">Batas Min <span class="text-danger">*</span></label>
-                            <input type="number" step="0.0001" name="qc_min_limit" class="form-control font-mono-code" required>
+                            <input type="number" step="0.0001" name="qc_min_limit" id="csMinLimit" class="form-control font-mono-code" required>
                         </div>
 
                         <div class="col-md-3">
                             <label class="form-label small fw-bold mb-1">Batas Max <span class="text-danger">*</span></label>
-                            <input type="number" step="0.0001" name="qc_max_limit" class="form-control font-mono-code" required>
+                            <input type="number" step="0.0001" name="qc_max_limit" id="csMaxLimit" class="form-control font-mono-code" required>
                         </div>
 
                         <div class="col-md-4">
@@ -547,7 +576,7 @@
 
                         <div class="col-md-4">
                             <label class="form-label small fw-bold mb-1">Satuan Stok <span class="text-danger">*</span></label>
-                            <select name="qc_stock_unit" class="form-select" required>
+                            <select name="qc_stock_unit" id="csStockUnit" class="form-select" required>
                                 <option value="Vial">Vial</option>
                                 <option value="Bottle">Bottle</option>
                                 <option value="Pack">Pack</option>
@@ -556,7 +585,7 @@
 
                         <div class="col-md-4">
                             <label class="form-label small fw-bold mb-1">Suhu Penyimpanan</label>
-                            <input type="text" name="qc_storage_temp" class="form-control" placeholder="2°C - 8°C">
+                            <input type="text" name="qc_storage_temp" id="csStorageTemp" class="form-control" placeholder="2°C - 8°C">
                         </div>
 
                         <div class="col-12">
@@ -697,6 +726,136 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
+    const QC_INSTRUMENTS = @json($instCollection->values());
+
+    function getInstrumentsByLab(labCode) {
+        const cleanLab = String(labCode || '').trim().toUpperCase();
+        return QC_INSTRUMENTS.filter(i => String(i.qc_lab_code || '').trim().toUpperCase() === cleanLab);
+    }
+
+    function renderLabInstrumentsPanel(labCode) {
+        const list = getInstrumentsByLab(labCode);
+        const container = $('#labInstrumentsContainer').empty();
+        $('#labInstrumentSummaryText').text(`${list.length} Alat Aktif`);
+
+        if (list.length === 0) {
+            container.append('<div class="col-12 text-muted small">Belum ada data alat instrumen aktif pada laboratorium ini.</div>');
+            return;
+        }
+
+        list.forEach(function(inst) {
+            const paramCount = (inst.parameters || []).length;
+            const col = $('<div class="col-md-6 col-xl-4"></div>');
+            const card = $(`
+                <div class="border rounded-3 p-2 h-100 d-flex flex-column justify-content-between" style="border-color: var(--ent-grid-border) !important;">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <span class="font-mono-code fw-bold text-primary small">${inst.instrument_code}</span>
+                                <div class="fw-bold small">${inst.instrument_name}</div>
+                            </div>
+                            <span class="ent-badge badge-active">${paramCount} Preset</span>
+                        </div>
+                        <div class="text-muted mt-1" style="font-size: 0.72rem;">
+                            Shift: <span class="font-mono-code">${inst.default_shift || 'Pagi'}</span> &bull; ${inst.instrument_brand || '-'}
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top text-end" style="border-color: var(--ent-grid-border) !important;">
+                        <button type="button" class="btn btn-sm btn-outline-primary ent-btn py-1 px-2">
+                            <i class="fas fa-plus-circle me-1"></i> Input Control
+                        </button>
+                    </div>
+                </div>
+            `);
+
+            card.find('button').on('click', function() {
+                openTambahSampleModal(inst.qc_lab_code, inst.id_qc_instrument);
+            });
+
+            col.append(card);
+            container.append(col);
+        });
+    }
+
+    function populateModalInstruments(labCode, selectedInstId = null) {
+        const list = getInstrumentsByLab(labCode);
+        const sel = $('#csInstrumentSelect').empty();
+
+        if (list.length === 0) {
+            sel.append('<option value="">-- Tidak ada alat terdaftar di lab ini --</option>');
+            $('#csInstrumentName').val('');
+            populateModalPresets(null);
+            return;
+        }
+
+        list.forEach(function(inst) {
+            const opt = $('<option></option>')
+                .val(inst.id_qc_instrument)
+                .text(`${inst.instrument_name} (${inst.instrument_code})`)
+                .data('inst', inst);
+            sel.append(opt);
+        });
+
+        const targetId = selectedInstId || list[0].id_qc_instrument;
+        sel.val(targetId);
+        const activeInst = list.find(i => String(i.id_qc_instrument) === String(targetId)) || list[0];
+        $('#csInstrumentName').val(activeInst.instrument_name || '');
+        populateModalPresets(activeInst);
+    }
+
+    function populateModalPresets(inst) {
+        const pSel = $('#csPresetParamSelect').empty()
+            .append('<option value="">-- Pilih seting parameter alat (otomatis terisi) --</option>');
+
+        if (!inst) return;
+
+        const presets = inst.parameters || [];
+        if (presets.length > 0) {
+            presets.forEach(function(p) {
+                const opt = $('<option></option>')
+                    .val(p.id_qc_inst_param)
+                    .text(`${p.qc_parameter_code} - ${p.qc_parameter_name} (${p.qc_level})`)
+                    .data('preset', p);
+                pSel.append(opt);
+            });
+        } else if (inst.supported_parameters) {
+            String(inst.supported_parameters).split(',').map(s => s.trim()).filter(Boolean).forEach(function(code) {
+                const opt = $('<option></option>')
+                    .val(code)
+                    .text(`${code} (Kode Parameter Alat)`)
+                    .data('preset', { qc_parameter_code: code, qc_parameter_name: code, qc_level: 'Level 1' });
+                pSel.append(opt);
+            });
+        }
+    }
+
+    function applyPresetToForm(p) {
+        if (!p) return;
+        $('#csParamCode').val(p.qc_parameter_code || '');
+        $('#csParamName').val(p.qc_parameter_name || '');
+        if (!$('#csSampleName').val() && p.qc_parameter_name) {
+            $('#csSampleName').val(`Control ${p.qc_parameter_name}`);
+        }
+        $('#csLevel').val(p.qc_level || 'Level 1');
+        $('#csUnit').val(p.qc_unit || '');
+        $('#csTargetMean').val(p.qc_target_mean ?? '');
+        $('#csSdValue').val(p.qc_sd_value ?? '');
+        $('#csMinLimit').val(p.qc_min_limit ?? '');
+        $('#csMaxLimit').val(p.qc_max_limit ?? '');
+        $('#csStockUnit').val(p.qc_stock_unit || 'Vial');
+        $('#csStorageTemp').val(p.qc_storage_temp || '2°C - 8°C');
+    }
+
+    function openTambahSampleModal(labCode = null, instId = null) {
+        $('#formTambahSample')[0].reset();
+        const targetLab = labCode || $('#filterLabSelect').val() || $('#csLabSelect').val();
+        $('#csLabSelect').val(targetLab);
+        populateModalInstruments(targetLab, instId);
+
+        const modal = new bootstrap.Modal(document.getElementById('modalTambahControlSample'));
+        modal.show();
+    }
+
     $(document).ready(function() {
         new DataTable('#tableControlSamples', {
             responsive: true,
@@ -706,6 +865,28 @@
                 lengthMenu: "Tampilkan _MENU_ data",
                 info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data"
             }
+        });
+
+        const initialLab = $('#filterLabSelect').val() || '';
+        renderLabInstrumentsPanel(initialLab);
+
+        $('#filterLabSelect').on('change', function() {
+            renderLabInstrumentsPanel($(this).val());
+        });
+
+        $('#csLabSelect').on('change', function() {
+            populateModalInstruments($(this).val());
+        });
+
+        $('#csInstrumentSelect').on('change', function() {
+            const inst = $(this).find(':selected').data('inst');
+            $('#csInstrumentName').val(inst ? inst.instrument_name : '');
+            populateModalPresets(inst || null);
+        });
+
+        $('#csPresetParamSelect').on('change', function() {
+            const preset = $(this).find(':selected').data('preset');
+            applyPresetToForm(preset);
         });
 
         $('#formTambahSample').on('submit', function(e) {

@@ -280,6 +280,33 @@ class CreateQcTable extends Migration
             $table->index(['qc_lab_code', 'instrument_status'], 'idx_qc_inst_lab_status');
             $table->index(['qc_lab_code', 'instrument_name'], 'idx_qc_inst_lab_name');
         });
+        Schema::create('qc_instrument_parameter', function (Blueprint $table) {
+            $table->id('id_qc_inst_param');
+            $table->unsignedBigInteger('id_qc_instrument');
+            $table->string('instrument_code', 50);
+            $table->string('qc_lab_code', 30);
+            $table->string('qc_parameter_code', 40);
+            $table->string('qc_parameter_name', 150);
+            $table->string('qc_level', 30)->default('Level 1');
+            $table->string('qc_unit', 30)->nullable();
+            $table->decimal('qc_target_mean', 12, 4)->nullable();
+            $table->decimal('qc_sd_value', 12, 4)->nullable();
+            $table->decimal('qc_min_limit', 12, 4)->nullable();
+            $table->decimal('qc_max_limit', 12, 4)->nullable();
+            $table->string('qc_stock_unit', 30)->default('Vial');
+            $table->string('qc_storage_temp', 50)->nullable()->default('2°C - 8°C');
+            $table->tinyInteger('is_active')->default(1);
+            $table->string('created_by', 60)->nullable();
+            $table->string('updated_by', 60)->nullable();
+            $table->timestamps();
+
+            $table->unique(['id_qc_instrument', 'qc_parameter_code', 'qc_level'], 'uq_qc_inst_param_level');
+            $table->index(['qc_lab_code', 'instrument_code', 'is_active'], 'idx_qc_inst_param_lab');
+            $table->foreign('id_qc_instrument', 'fk_qc_inst_param_instrument')
+                ->references('id_qc_instrument')
+                ->on('qc_instrument_master')
+                ->onDelete('cascade');
+        });
     }
 
     /**
@@ -300,5 +327,6 @@ class CreateQcTable extends Migration
         Schema::dropIfExists('qc_investigation');
         Schema::dropIfExists('qc_run');
         Schema::dropIfExists('qc_instrument_master');
+        Schema::dropIfExists('qc_instrument_parameter');
     }
 }

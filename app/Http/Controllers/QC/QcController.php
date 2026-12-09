@@ -76,29 +76,67 @@ class QcController extends Controller
     {
         if ($this->url_akses($akses, $id) == true) {
             $user = Auth::user();
-            $labs = $this->getAllowedLabs($user);
-            $selectedLabCode = request('lab_code') ?: ($labs->first()->qc_lab_code ?? '');
-            $testDate = request('test_date') ?: Carbon::now()->format('Y-m-d');
+            $labs = $this->getAllowedQcLabs($user);
+
+            $selectedLabCode = strtoupper(trim((string) (request('lab_code') ?: ($labs->first()->qc_lab_code ?? ''))));
+            $testDate        = request('test_date') ?: Carbon::now()->format('Y-m-d');
+            $monthStart      = Carbon::parse($testDate)->subDays(29)->format('Y-m-d');
+            $monthEnd        = Carbon::parse($testDate)->format('Y-m-d');
+
+            // Riwayat untuk grafik Levey-Jennings & rekap 1 bulan (30 hari terakhir s/d test_date)
+            $monthlyResults = DB::table('qc_hasil_lab as h')
+                ->leftJoin('qc_lab_master as m', 'h.qc_lab_code', '=', 'm.qc_lab_code')
+                ->select('h.*', 'm.qc_lab_name')
+                ->when($selectedLabCode !== '', function ($q) use ($selectedLabCode) {
+                    $q->whereRaw('UPPER(TRIM(h.qc_lab_code)) = ?', [$selectedLabCode]);
+                })
+                ->whereBetween('h.qc_test_date', [$monthStart, $monthEnd])
+                ->orderBy('h.qc_tested_at', 'asc')
+                ->get();
+
+            // Daftar tampil tabel riwayat (urut terbaru di atas)
+            $results = $monthlyResults->sortByDesc('qc_tested_at')->values();
+
+            // Data raw dari alat (sync_status = pending) untuk lab terpilih
+            $rawAlatResults = Schema::hasTable('qc_alat_hasil_raw')
+                ? DB::table('qc_alat_hasil_raw')
+                ->whereRaw("LOWER(TRIM(COALESCE(sync_status, 'pending'))) = 'pending'")
+                ->when($selectedLabCode !== '', function ($q) use ($selectedLabCode) {
+                    $q->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$selectedLabCode]);
+                })
+                ->orderBy('measured_at', 'desc')
+                ->orderBy('id_alat_hasil', 'desc')
+                ->limit(150)
+                ->get()
+                : collect();
 
             $standards = DB::table('qc_standar_kontrol')
-                ->where('qc_standar_status', 1)
-                ->when($selectedLabCode, function ($q) use ($selectedLabCode) {
-                    $q->where('qc_lab_code', $selectedLabCode);
+                ->when($selectedLabCode !== '', function ($q) use ($selectedLabCode) {
+                    $q->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$selectedLabCode]);
                 })
                 ->orderBy('qc_parameter_name')
                 ->get();
 
-            $results = DB::table('qc_hasil_lab as h')
-                ->leftJoin('qc_lab_master as m', 'h.qc_lab_code', '=', 'm.qc_lab_code')
-                ->select('h.*', 'm.qc_lab_name')
-                ->when($selectedLabCode, function ($q) use ($selectedLabCode) {
-                    $q->where('h.qc_lab_code', $selectedLabCode);
-                })
-                ->when($testDate, function ($q) use ($testDate) {
-                    $q->whereDate('h.qc_test_date', $testDate);
-                })
-                ->orderByDesc('h.qc_tested_at')
-                ->get();
+            $instruments = Schema::hasTable('qc_instrument_master')
+                ? DB::table('qc_instrument_master')
+                ->where('instrument_status', 1)
+                ->orderBy('qc_lab_code')
+                ->orderBy('instrument_name')
+                ->get()
+                : collect();
+
+            $instParamsMap = Schema::hasTable('qc_instrument_parameter')
+                ? DB::table('qc_instrument_parameter')
+                ->where('is_active', 1)
+                ->orderBy('qc_parameter_code')
+                ->orderBy('qc_level')
+                ->get()
+                ->groupBy('id_qc_instrument')
+                : collect();
+
+            foreach ($instruments as $inst) {
+                $inst->parameters = $instParamsMap->get($inst->id_qc_instrument, collect())->values();
+            }
 
             return view('app-qc-lab.menu-qc.hasil-qc-lab', [
                 'akses'           => $akses,
@@ -106,14 +144,54 @@ class QcController extends Controller
                 'labs'            => $labs,
                 'selectedLabCode' => $selectedLabCode,
                 'testDate'        => $testDate,
-                'standards'       => $standards,
+                'monthStart'      => $monthStart,
+                'monthEnd'        => $monthEnd,
                 'results'         => $results,
+                'monthlyResults'  => $monthlyResults->values(),
+                'rawAlatResults'  => $rawAlatResults->values(),
+                'standards'       => $standards,
+                'instruments'     => $instruments,
             ]);
         } else {
             return Redirect::to('dashboard/home');
         }
     }
 
+    public function menu_qc_lab_alat_hasil($akses, $id)
+    {
+        if ($this->url_akses($akses, $id) == true) {
+            $labCode    = strtoupper(trim((string) request('lab_code')));
+            $paramCode  = strtoupper(trim((string) request('parameter_code')));
+            $lotNumber  = trim((string) request('lot_number'));
+            $filterDate = trim((string) request('filter_date')); // opsional, kosongkan agar semua tanggal pending tampil
+
+            $rows = DB::table('qc_alat_hasil_raw')
+                ->whereRaw("LOWER(TRIM(COALESCE(sync_status, 'pending'))) = 'pending'")
+                ->when($labCode !== '', function ($q) use ($labCode) {
+                    $q->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$labCode]);
+                })
+                ->when($paramCode !== '', function ($q) use ($paramCode) {
+                    $q->whereRaw('UPPER(TRIM(parameter_code)) = ?', [$paramCode]);
+                })
+                ->when($lotNumber !== '', function ($q) use ($lotNumber) {
+                    $q->whereRaw('TRIM(lot_number) = ?', [$lotNumber]);
+                })
+                ->when($filterDate !== '', function ($q) use ($filterDate) {
+                    $q->whereDate('measured_at', $filterDate);
+                })
+                ->orderBy('measured_at', 'desc')
+                ->orderBy('id_alat_hasil', 'desc')
+                ->limit(150)
+                ->get();
+
+            return response()->json([
+                'status' => true,
+                'data'   => $rows,
+            ]);
+        }
+
+        return response()->json(['status' => false, 'message' => 'Akses ditolak.'], 403);
+    }
     public function get_standar_by_lab(Request $request, $akses, $id)
     {
         if ($this->url_akses($akses, $id) != true) {
@@ -268,36 +346,57 @@ class QcController extends Controller
     {
         if ($this->url_akses($akses, $id) == true) {
             $user = Auth::user();
-            $labs = $this->getAllowedQcLabs($user);
+            $labs = $this->getAllowedLabs($user);
 
             $selectedLabCode = strtoupper(trim((string) (request('lab_code') ?: ($labs->first()->qc_lab_code ?? ''))));
-            $statusFilter    = trim((string) (request('status_filter') ?: ''));
             $levelFilter     = trim((string) (request('level_filter') ?: ''));
+            $statusFilter    = trim((string) (request('status_filter') ?: ''));
 
-            $samples = DB::table('qc_control_sample as s')
-                ->leftJoin('qc_lab_master as m', 's.qc_lab_code', '=', 'm.qc_lab_code')
-                ->select('s.*', 'm.qc_lab_name')
+            $samples = DB::table('qc_control_sample as c')
+                ->leftJoin('qc_lab_master as m', 'c.qc_lab_code', '=', 'm.qc_lab_code')
+                ->select('c.*', 'm.qc_lab_name')
                 ->when($selectedLabCode !== '', function ($q) use ($selectedLabCode) {
-                    $q->whereRaw('UPPER(TRIM(s.qc_lab_code)) = ?', [$selectedLabCode]);
-                })
-                ->when($statusFilter !== '', function ($q) use ($statusFilter) {
-                    $q->where('s.qc_sample_status', $statusFilter);
+                    $q->whereRaw('UPPER(TRIM(c.qc_lab_code)) = ?', [$selectedLabCode]);
                 })
                 ->when($levelFilter !== '', function ($q) use ($levelFilter) {
-                    $q->where('s.qc_level', $levelFilter);
+                    $q->where('c.qc_level', $levelFilter);
                 })
-                ->orderBy('s.qc_expired_at', 'asc')
-                ->orderBy('s.qc_parameter_name', 'asc')
+                ->when($statusFilter !== '', function ($q) use ($statusFilter) {
+                    $q->where('c.qc_sample_status', $statusFilter);
+                })
+                ->orderByDesc('c.id_qc_control_sample')
                 ->get();
+
+            $instRows = Schema::hasTable('qc_instrument_master')
+                ? DB::table('qc_instrument_master')
+                ->where('instrument_status', 1)
+                ->orderBy('qc_lab_code')
+                ->orderBy('instrument_name')
+                ->get()
+                : collect();
+
+            $paramMap = Schema::hasTable('qc_instrument_parameter')
+                ? DB::table('qc_instrument_parameter')
+                ->where('is_active', 1)
+                ->orderBy('qc_parameter_code')
+                ->orderBy('qc_level')
+                ->get()
+                ->groupBy('id_qc_instrument')
+                : collect();
+
+            foreach ($instRows as $inst) {
+                $inst->parameters = $paramMap->get($inst->id_qc_instrument, collect())->values();
+            }
 
             return view('app-qc-lab.menu-qc.control-sampels', [
                 'akses'           => $akses,
                 'code'            => $id,
                 'labs'            => $labs,
-                'selectedLabCode' => $selectedLabCode,
-                'statusFilter'    => $statusFilter,
-                'levelFilter'     => $levelFilter,
                 'samples'         => $samples,
+                'instruments'     => $instRows,
+                'selectedLabCode' => $selectedLabCode,
+                'levelFilter'     => $levelFilter,
+                'statusFilter'    => $statusFilter,
             ]);
         } else {
             return Redirect::to('dashboard/home');
@@ -401,7 +500,6 @@ class QcController extends Controller
             'qc_sample_code' => $sampleCode,
         ]);
     }
-
     public function update_qc_control_sample(Request $request, $akses, $id, $sampleId)
     {
         if ($this->url_akses($akses, $id) != true) {
@@ -528,6 +626,16 @@ class QcController extends Controller
                 ->orderBy('qc_parameter_name')
                 ->get();
 
+            $instruments = Schema::hasTable('qc_instrument_master')
+                ? DB::table('qc_instrument_master')
+                ->where('instrument_status', 1)
+                ->when($selectedLabCode !== '', function ($q) use ($selectedLabCode) {
+                    $q->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$selectedLabCode]);
+                })
+                ->orderBy('instrument_name')
+                ->get()
+                : collect();
+
             return view('app-qc-lab.menu-qc.qc-worklist', [
                 'akses'           => $akses,
                 'code'            => $id,
@@ -538,9 +646,164 @@ class QcController extends Controller
                 'statusFilter'    => $statusFilter,
                 'worklists'       => $worklists,
                 'activeSamples'   => $activeSamples,
+                'instruments'     => $instruments,
             ]);
         } else {
             return Redirect::to('dashboard/home');
+        }
+    }
+    public function store_qc_worklist_hasil(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json(['status' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $inputMode = $request->input('input_mode', 'manual');
+
+        $validated = $request->validate([
+            'id_qc_worklist'       => 'required|integer|exists:qc_worklist,id_qc_worklist',
+            'qc_lab_code'          => 'required|string|max:30',
+            'id_qc_control_sample' => 'nullable|integer',
+            'id_qc_instrument'     => 'nullable|integer',
+            'qc_instrument_code'   => 'nullable|string|max:50',
+            'qc_parameter_code'    => 'required|string|max:40',
+            'qc_parameter_name'    => 'required|string|max:150',
+            'qc_level'             => 'required|string|max:30',
+            'qc_lot_number'        => 'required|string|max:60',
+            'qc_unit'              => 'nullable|string|max:30',
+            'qc_target_mean'       => 'nullable|numeric',
+            'qc_sd_value'          => 'nullable|numeric',
+            'qc_min_limit'         => 'nullable|numeric',
+            'qc_max_limit'         => 'nullable|numeric',
+            'qc_result_value'      => ($inputMode === 'auto_alat' ? 'nullable' : 'required') . '|numeric',
+            'qc_tested_at'         => ($inputMode === 'auto_alat' ? 'nullable' : 'required') . '|date',
+            'qc_instrument_name'   => 'nullable|string|max:120',
+            'qc_corrective_action' => 'nullable|string',
+            'qc_notes'             => 'nullable|string',
+            'id_alat_hasil'        => 'nullable|integer',
+        ]);
+
+        $worklist = DB::table('qc_worklist')->where('id_qc_worklist', (int) $validated['id_qc_worklist'])->first();
+        if (!$worklist) {
+            return response()->json(['status' => false, 'message' => 'Worklist tidak ditemukan.'], 404);
+        }
+
+        $user   = Auth::user();
+        $uid    = strtoupper(trim((string) ($user->userid ?? ($user->id ?? 'SYSTEM'))));
+        $uname  = trim((string) ($user->name ?? ($user->nama ?? $uid)));
+        $labKey = strtoupper(trim((string) $validated['qc_lab_code']));
+
+        $resultVal = isset($validated['qc_result_value']) && $validated['qc_result_value'] !== '' ? (float) $validated['qc_result_value'] : null;
+        $testedAt  = !empty($validated['qc_tested_at']) ? Carbon::parse($validated['qc_tested_at']) : Carbon::now();
+        $instName  = trim((string) ($validated['qc_instrument_name'] ?? ($worklist->qc_instrument_name ?? '')));
+        $alatRow   = null;
+
+        if ($inputMode === 'auto_alat' && !empty($validated['id_alat_hasil'])) {
+            $alatRow = DB::table('qc_alat_hasil_raw')
+                ->where('id_alat_hasil', (int) $validated['id_alat_hasil'])
+                ->where('sync_status', 'pending')
+                ->first();
+
+            if (!$alatRow) {
+                return response()->json(['status' => false, 'message' => 'Data hasil alat tidak ditemukan atau sudah diimpor.'], 422);
+            }
+
+            $resultVal = (float) $alatRow->result_value;
+            $testedAt  = Carbon::parse($alatRow->measured_at);
+            $instName  = trim((string) ($alatRow->instrument_name ?: $instName));
+        }
+
+        if ($resultVal === null) {
+            return response()->json(['status' => false, 'message' => 'Nilai hasil QC wajib diisi atau dipilih dari alat.'], 422);
+        }
+
+        $targetMean = isset($validated['qc_target_mean']) && $validated['qc_target_mean'] !== '' ? (float) $validated['qc_target_mean'] : null;
+        $sdValue    = isset($validated['qc_sd_value']) && $validated['qc_sd_value'] !== '' ? (float) $validated['qc_sd_value'] : null;
+        $minLimit   = isset($validated['qc_min_limit']) && $validated['qc_min_limit'] !== '' ? (float) $validated['qc_min_limit'] : null;
+        $maxLimit   = isset($validated['qc_max_limit']) && $validated['qc_max_limit'] !== '' ? (float) $validated['qc_max_limit'] : null;
+
+        $deviation = $targetMean !== null ? round($resultVal - $targetMean, 4) : null;
+        $zScore    = ($deviation !== null && $sdValue !== null && $sdValue != 0) ? round($deviation / $sdValue, 4) : null;
+
+        $qcStatus = 'pass';
+        if ($minLimit !== null && $maxLimit !== null && ($resultVal < $minLimit || $resultVal > $maxLimit)) {
+            $qcStatus = 'out_of_range';
+        } elseif ($zScore !== null && abs($zScore) >= 2.0) {
+            $qcStatus = 'warning';
+        }
+
+        if ($qcStatus === 'out_of_range' && trim((string) ($validated['qc_corrective_action'] ?? '')) === '') {
+            return response()->json(['status' => false, 'message' => 'Tindakan korektif wajib diisi untuk hasil Out of Range.'], 422);
+        }
+
+        $hasilCode = 'QCH-' . $labKey . '-' . $testedAt->format('YmdHis') . '-' . rand(100, 999);
+
+        DB::beginTransaction();
+        try {
+            DB::table('qc_hasil_lab')->insert([
+                'qc_hasil_code'        => $hasilCode,
+                'qc_lab_code'          => $labKey,
+                'qc_run_code'          => null,
+                'id_qc_standar'        => null,
+                'qc_parameter_code'    => strtoupper(trim((string) $validated['qc_parameter_code'])),
+                'qc_parameter_name'    => trim((string) $validated['qc_parameter_name']),
+                'qc_level'             => trim((string) $validated['qc_level']),
+                'qc_lot_number'        => trim((string) $validated['qc_lot_number']),
+                'qc_unit'              => !empty($validated['qc_unit']) ? trim((string) $validated['qc_unit']) : null,
+                'qc_target_mean'       => $targetMean,
+                'qc_min_limit'         => $minLimit,
+                'qc_max_limit'         => $maxLimit,
+                'qc_result_value'      => $resultVal,
+                'qc_deviation'         => $deviation,
+                'qc_z_score'           => $zScore,
+                'qc_status'            => $qcStatus,
+                'qc_instrument_name'   => $instName ?: null,
+                'qc_corrective_action' => !empty($validated['qc_corrective_action']) ? trim((string) $validated['qc_corrective_action']) : null,
+                'qc_notes'             => !empty($validated['qc_notes']) ? trim((string) $validated['qc_notes']) : 'Input dari Worklist ' . $worklist->qc_worklist_code,
+                'qc_test_date'         => $testedAt->format('Y-m-d'),
+                'qc_tested_at'         => $testedAt->format('Y-m-d H:i:s'),
+                'qc_input_by_userid'   => $uid,
+                'qc_input_by_name'     => $uname,
+                'created_at'           => now(),
+                'updated_at'           => now(),
+            ]);
+
+            if ($alatRow) {
+                DB::table('qc_alat_hasil_raw')
+                    ->where('id_alat_hasil', (int) $alatRow->id_alat_hasil)
+                    ->update([
+                        'sync_status'  => 'imported',
+                        'qc_hasil_code' => $hasilCode,
+                        'imported_at'  => now(),
+                        'imported_by'  => $uid,
+                        'updated_at'   => now(),
+                    ]);
+            }
+
+            DB::table('qc_worklist')
+                ->where('id_qc_worklist', (int) $worklist->id_qc_worklist)
+                ->update([
+                    'qc_worklist_status' => 'completed',
+                    'qc_hasil_code'      => $hasilCode,
+                    'qc_result_value'    => $resultVal,
+                    'qc_result_status'   => $qcStatus,
+                    'qc_completed_at'    => Carbon::now()->format('Y-m-d H:i:s'),
+                    'qc_completed_by'    => $uid,
+                    'qc_notes'           => !empty($validated['qc_notes']) ? trim((string) $validated['qc_notes']) : $worklist->qc_notes,
+                    'updated_at'         => now(),
+                ]);
+
+            DB::commit();
+
+            return response()->json([
+                'status'         => true,
+                'message'        => 'Hasil QC worklist berhasil disimpan.',
+                'qc_hasil_code'  => $hasilCode,
+                'qc_status'      => $qcStatus,
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return response()->json(['status' => false, 'message' => 'Gagal menyimpan hasil: ' . $e->getMessage()], 500);
         }
     }
     public function generate_qc_worklist(Request $request, $akses, $id)
@@ -1327,12 +1590,57 @@ class QcController extends Controller
 
             $activeRuleCodes = $rules->where('qc_rule_status', 1)
                 ->pluck('qc_rule_code')
-                ->map(fn($c) => trim((string) $c))
+                ->map(fn($c) => trim((string)$c))
                 ->toArray();
 
             $violations = $selectedLabCode !== ''
                 ? $this->evaluateWestgardViolations($selectedLabCode, $startDate, $endDate, $activeRuleCodes)
                 : collect();
+
+            $violationByQcCode = collect($violations)->keyBy('qc_hasil_code');
+
+            $rawSeries = $selectedLabCode !== ''
+                ? DB::table('qc_hasil_lab')
+                ->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$selectedLabCode])
+                ->whereBetween('qc_test_date', [$startDate, $endDate])
+                ->orderBy('qc_tested_at', 'asc')
+                ->orderBy('id_qc_hasil', 'asc')
+                ->get()
+                : collect();
+
+            $qcSeries = $rawSeries->map(function ($row) use ($violationByQcCode) {
+                $val  = (float)$row->qc_result_value;
+                $mean = $row->qc_target_mean !== null && $row->qc_target_mean !== '' ? (float)$row->qc_target_mean : null;
+                $min  = $row->qc_min_limit !== null && $row->qc_min_limit !== '' ? (float)$row->qc_min_limit : null;
+                $max  = $row->qc_max_limit !== null && $row->qc_max_limit !== '' ? (float)$row->qc_max_limit : null;
+
+                $zScore = null;
+                if ($mean !== null && $max !== null && $max > $mean) {
+                    $sd = ($max - $mean) / 2.0;
+                    $zScore = $sd > 0 ? round(($val - $mean) / $sd, 2) : 0.0;
+                } elseif ($mean !== null && $min !== null && $mean > $min) {
+                    $sd = ($mean - $min) / 2.0;
+                    $zScore = $sd > 0 ? round(($val - $mean) / $sd, 2) : 0.0;
+                }
+
+                $viol = $violationByQcCode->get($row->qc_hasil_code);
+
+                return [
+                    'qc_hasil_code'      => $row->qc_hasil_code,
+                    'qc_parameter_code'  => $row->qc_parameter_code,
+                    'qc_parameter_name'  => $row->qc_parameter_name,
+                    'qc_level'           => $row->qc_level ?: 'Level 1',
+                    'qc_lot_number'      => $row->qc_lot_number,
+                    'qc_result_value'    => $val,
+                    'qc_unit'            => $row->qc_unit,
+                    'qc_test_date'       => $row->qc_test_date,
+                    'qc_tested_at'       => $row->qc_tested_at,
+                    'z_score'            => $zScore ?? ($viol->qc_z_score ?? $val),
+                    'rule_label'         => $viol->rule_label ?? null,
+                    'severity'           => $viol->severity ?? null,
+                    'detail'             => $viol->detail ?? null,
+                ];
+            })->values();
 
             return view('app-qc-lab.menu-qc.westgard-rules', [
                 'akses'           => $akses,
@@ -1343,6 +1651,7 @@ class QcController extends Controller
                 'endDate'         => $endDate,
                 'rules'           => $rules,
                 'violations'      => $violations,
+                'qcSeries'        => $qcSeries,
             ]);
         } else {
             return Redirect::to('dashboard/home');
@@ -2293,6 +2602,21 @@ class QcController extends Controller
                 ->orderBy('i.instrument_name')
                 ->get();
 
+            $instParamsMap = collect();
+            if (Schema::hasTable('qc_instrument_parameter')) {
+                $instParamsMap = DB::table('qc_instrument_parameter')
+                    ->orderBy('qc_parameter_code')
+                    ->orderBy('qc_level')
+                    ->get()
+                    ->groupBy('id_qc_instrument');
+            }
+
+            foreach ($instruments as $inst) {
+                $params = $instParamsMap->get($inst->id_qc_instrument, collect());
+                $inst->parameters = $params->values();
+                $inst->parameter_count = $params->where('is_active', 1)->count();
+            }
+
             return view('app-qc-lab.master.master-instrumen', [
                 'akses'           => $akses,
                 'code'            => $id,
@@ -2423,7 +2747,148 @@ class QcController extends Controller
             'message' => 'Data instrumen alat berhasil diperbarui dan disinkronkan.',
         ]);
     }
+    public function store_qc_instrument_parameter(Request $request, $akses, $id, $instId)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json(['status' => false, 'message' => 'Akses ditolak.'], 403);
+        }
 
+        $inst = DB::table('qc_instrument_master')->where('id_qc_instrument', (int) $instId)->first();
+        if (!$inst) {
+            return response()->json(['status' => false, 'message' => 'Instrumen tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'qc_parameter_code' => 'required|string|max:40',
+            'qc_parameter_name' => 'required|string|max:150',
+            'qc_level'          => 'required|string|max:30',
+            'qc_unit'           => 'nullable|string|max:30',
+            'qc_target_mean'    => 'nullable|numeric',
+            'qc_sd_value'       => 'nullable|numeric',
+            'qc_min_limit'      => 'nullable|numeric',
+            'qc_max_limit'      => 'nullable|numeric',
+            'qc_stock_unit'     => 'nullable|string|max:30',
+            'qc_storage_temp'   => 'nullable|string|max:50',
+            'is_active'         => 'required|integer|in:0,1',
+        ]);
+
+        $paramCodeClean = strtoupper(trim((string) $validated['qc_parameter_code']));
+        $levelClean     = trim((string) $validated['qc_level']);
+        $user           = Auth::user();
+        $uid            = strtoupper(trim((string) ($user->userid ?? ($user->id ?? 'SYSTEM'))));
+
+        // Otomatis hitung min/max jika target_mean & sd tersedia dan min/max dikosongkan
+        $targetMean = isset($validated['qc_target_mean']) && $validated['qc_target_mean'] !== '' ? (float) $validated['qc_target_mean'] : null;
+        $sdValue    = isset($validated['qc_sd_value']) && $validated['qc_sd_value'] !== '' ? (float) $validated['qc_sd_value'] : null;
+        $minLimit   = isset($validated['qc_min_limit']) && $validated['qc_min_limit'] !== '' ? (float) $validated['qc_min_limit'] : null;
+        $maxLimit   = isset($validated['qc_max_limit']) && $validated['qc_max_limit'] !== '' ? (float) $validated['qc_max_limit'] : null;
+
+        if ($minLimit === null && $targetMean !== null && $sdValue !== null) {
+            $minLimit = round($targetMean - (2 * $sdValue), 4);
+        }
+        if ($maxLimit === null && $targetMean !== null && $sdValue !== null) {
+            $maxLimit = round($targetMean + (2 * $sdValue), 4);
+        }
+
+        DB::table('qc_instrument_parameter')->updateOrInsert(
+            [
+                'id_qc_instrument'  => (int) $instId,
+                'qc_parameter_code' => $paramCodeClean,
+                'qc_level'          => $levelClean,
+            ],
+            [
+                'instrument_code'   => $inst->instrument_code,
+                'qc_lab_code'       => $inst->qc_lab_code,
+                'qc_parameter_name' => trim((string) $validated['qc_parameter_name']),
+                'qc_unit'           => !empty($validated['qc_unit']) ? trim((string) $validated['qc_unit']) : null,
+                'qc_target_mean'    => $targetMean,
+                'qc_sd_value'       => $sdValue,
+                'qc_min_limit'      => $minLimit,
+                'qc_max_limit'      => $maxLimit,
+                'qc_stock_unit'     => !empty($validated['qc_stock_unit']) ? trim((string) $validated['qc_stock_unit']) : 'Vial',
+                'qc_storage_temp'   => !empty($validated['qc_storage_temp']) ? trim((string) $validated['qc_storage_temp']) : '2°C - 8°C',
+                'is_active'         => (int) $validated['is_active'],
+                'updated_by'        => $uid,
+                'updated_at'        => now(),
+                'created_by'        => $uid,
+                'created_at'        => now(),
+            ]
+        );
+
+        // Sinkronkan ringkasan supported_parameters di qc_instrument_master
+        $activeCodes = DB::table('qc_instrument_parameter')
+            ->where('id_qc_instrument', (int) $instId)
+            ->where('is_active', 1)
+            ->pluck('qc_parameter_code')
+            ->unique()
+            ->implode(', ');
+
+        DB::table('qc_instrument_master')
+            ->where('id_qc_instrument', (int) $instId)
+            ->update([
+                'supported_parameters' => $activeCodes ?: null,
+                'updated_by'           => $uid,
+                'updated_at'           => now(),
+            ]);
+
+        return response()->json([
+            'status'  => true,
+            'message' => "Seting parameter {$paramCodeClean} ({$levelClean}) untuk {$inst->instrument_name} berhasil disimpan.",
+        ]);
+    }
+    public function delete_qc_instrument_parameter($akses, $id, $paramId)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json(['status' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $param = DB::table('qc_instrument_parameter')->where('id_qc_inst_param', (int) $paramId)->first();
+        if (!$param) {
+            return response()->json(['status' => false, 'message' => 'Parameter tidak ditemukan.'], 404);
+        }
+
+        DB::table('qc_instrument_parameter')->where('id_qc_inst_param', (int) $paramId)->delete();
+
+        $activeCodes = DB::table('qc_instrument_parameter')
+            ->where('id_qc_instrument', (int) $param->id_qc_instrument)
+            ->where('is_active', 1)
+            ->pluck('qc_parameter_code')
+            ->unique()
+            ->implode(', ');
+
+        DB::table('qc_instrument_master')
+            ->where('id_qc_instrument', (int) $param->id_qc_instrument)
+            ->update([
+                'supported_parameters' => $activeCodes ?: null,
+                'updated_at'           => now(),
+            ]);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Seting parameter berhasil dihapus.',
+        ]);
+    }
+
+    // Endpoint lookup untuk form Control Sample agar langsung terisi otomatis
+    public function lookup_qc_instrument_parameters(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json(['status' => false, 'data' => []], 403);
+        }
+
+        $instId = (int) $request->query('id_qc_instrument');
+        $rows   = DB::table('qc_instrument_parameter')
+            ->where('id_qc_instrument', $instId)
+            ->where('is_active', 1)
+            ->orderBy('qc_parameter_code')
+            ->orderBy('qc_level')
+            ->get();
+
+        return response()->json([
+            'status' => true,
+            'data'   => $rows,
+        ]);
+    }
     public function lookup_qc_instruments(Request $request, $akses, $id)
     {
         if ($this->url_akses($akses, $id) != true) {
@@ -2442,6 +2907,155 @@ class QcController extends Controller
         return response()->json([
             'status' => true,
             'data'   => $rows,
+        ]);
+    }
+    public function master_qc_data_laboratorium($akses, $id)
+    {
+        if ($this->url_akses($akses, $id) == true) {
+            $regionFilter = trim((string) (request('region_filter') ?: ''));
+            $statusFilter = request('status_filter');
+
+            $labs = DB::table('qc_lab_master')
+                ->when($regionFilter !== '', function ($q) use ($regionFilter) {
+                    $q->whereRaw('LOWER(TRIM(COALESCE(qc_lab_region, ""))) = ?', [strtolower($regionFilter)]);
+                })
+                ->when($statusFilter !== null && $statusFilter !== '', function ($q) use ($statusFilter) {
+                    $q->where('qc_lab_status', (int) $statusFilter);
+                })
+                ->orderBy('qc_lab_code')
+                ->get();
+
+            $instRows = Schema::hasTable('qc_instrument_master')
+                ? DB::table('qc_instrument_master')
+                ->orderBy('instrument_name')
+                ->get()
+                : collect();
+
+            $instByLab = $instRows->groupBy(function ($item) {
+                return strtoupper(trim((string) $item->qc_lab_code));
+            });
+
+            $userCounts = Schema::hasTable('qc_lab_akses')
+                ? DB::table('qc_lab_akses')
+                ->where('status', 1)
+                ->selectRaw('UPPER(TRIM(qc_lab_code)) as lab_key, COUNT(*) as total_user')
+                ->groupBy('lab_key')
+                ->pluck('total_user', 'lab_key')
+                ->toArray()
+                : [];
+
+            foreach ($labs as $lab) {
+                $key = strtoupper(trim((string) $lab->qc_lab_code));
+                $labInst = $instByLab->get($key, collect());
+                $lab->active_instrument_count = $labInst->where('instrument_status', 1)->count();
+                $lab->total_instrument_count  = $labInst->count();
+                $lab->instrument_names        = $labInst->where('instrument_status', 1)->pluck('instrument_name')->implode(', ');
+                $lab->active_user_count       = (int) ($userCounts[$key] ?? 0);
+            }
+
+            $regionOptions = DB::table('qc_lab_master')
+                ->whereNotNull('qc_lab_region')
+                ->where('qc_lab_region', '!=', '')
+                ->select('qc_lab_region')
+                ->distinct()
+                ->orderBy('qc_lab_region')
+                ->pluck('qc_lab_region');
+
+            return view('app-qc-lab.master.data-laboratorium', [
+                'akses'         => $akses,
+                'code'          => $id,
+                'labs'          => $labs,
+                'regionOptions' => $regionOptions,
+                'regionFilter'  => $regionFilter,
+                'statusFilter'  => $statusFilter,
+            ]);
+        } else {
+            return Redirect::to('dashboard/home');
+        }
+    }
+
+    public function store_qc_data_laboratorium(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json(['status' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validated = $request->validate([
+            'qc_lab_code'    => 'required|string|max:30',
+            'qc_lab_name'    => 'required|string|max:150',
+            'qc_lab_region'  => 'nullable|string|max:100',
+            'qc_lab_address' => 'nullable|string|max:255',
+            'qc_lab_pic'     => 'nullable|string|max:120',
+            'qc_lab_phone'   => 'nullable|string|max:30',
+            'qc_lab_status'  => 'required|integer|in:0,1',
+        ]);
+
+        $codeClean = strtoupper(trim((string)$validated['qc_lab_code']));
+
+        $exists = DB::table('qc_lab_master')
+            ->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$codeClean])
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'status'  => false,
+                'message' => "Kode laboratorium {$codeClean} sudah terdaftar.",
+            ], 422);
+        }
+
+        DB::table('qc_lab_master')->insert([
+            'qc_lab_code'    => $codeClean,
+            'qc_lab_name'    => trim((string) $validated['qc_lab_name']),
+            'qc_lab_region'  => !empty($validated['qc_lab_region']) ? trim((string) $validated['qc_lab_region']) : null,
+            'qc_lab_address' => !empty($validated['qc_lab_address']) ? trim((string) $validated['qc_lab_address']) : null,
+            'qc_lab_pic'     => !empty($validated['qc_lab_pic']) ? trim((string) $validated['qc_lab_pic']) : null,
+            'qc_lab_phone'   => !empty($validated['qc_lab_phone']) ? trim((string) $validated['qc_lab_phone']) : null,
+            'qc_lab_status'  => (int) $validated['qc_lab_status'],
+            'created_at'     => now(),
+            'updated_at'     => now(),
+        ]);
+
+        return response()->json([
+            'status'  => true,
+            'message' => "Laboratorium {$codeClean} berhasil ditambahkan.",
+        ]);
+    }
+
+    public function update_qc_data_laboratorium(Request $request, $akses, $id, $labId)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json(['status' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $lab = DB::table('qc_lab_master')->where('id_qc_lab', (int)$labId)->first();
+        if (!$lab) {
+            return response()->json(['status' => false, 'message' => 'Data laboratorium tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'qc_lab_name'    => 'required|string|max:150',
+            'qc_lab_region'  => 'nullable|string|max:100',
+            'qc_lab_address' => 'nullable|string|max:255',
+            'qc_lab_pic'     => 'nullable|string|max:120',
+            'qc_lab_phone'   => 'nullable|string|max:30',
+            'qc_lab_status'  => 'required|integer|in:0,1',
+        ]);
+
+        DB::table('qc_lab_master')
+            ->where('id_qc_lab', (int) $labId)
+            ->update([
+                'qc_lab_name'    => trim((string) $validated['qc_lab_name']),
+                'qc_lab_region'  => !empty($validated['qc_lab_region']) ? trim((string) $validated['qc_lab_region']) : null,
+                'qc_lab_address' => !empty($validated['qc_lab_address']) ? trim((string) $validated['qc_lab_address']) : null,
+                'qc_lab_pic'     => !empty($validated['qc_lab_pic']) ? trim((string) $validated['qc_lab_pic']) : null,
+                'qc_lab_phone'   => !empty($validated['qc_lab_phone']) ? trim((string) $validated['qc_lab_phone']) : null,
+                'qc_lab_status'  => (int) $validated['qc_lab_status'],
+                'updated_at'     => now(),
+            ]);
+
+        return response()->json([
+            'status'  => true,
+            'message' => "Data laboratorium {$lab->qc_lab_code} berhasil diperbarui.",
         ]);
     }
 }

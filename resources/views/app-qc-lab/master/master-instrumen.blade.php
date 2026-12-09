@@ -210,11 +210,11 @@
     $labsCollection = collect($labs ?? []);
     $instCollection = collect($instruments ?? []);
 
-    $activeLabCode = $selectedLabCode ?? '';
-    $cntTotal      = $instCollection->count();
-    $cntActive     = $instCollection->where('instrument_status', 1)->count();
-    $cntInactive   = $instCollection->where('instrument_status', 0)->count();
-    $cntLabs       = $instCollection->pluck('qc_lab_code')->map(fn($c) => strtoupper((string) $c))->unique()->count();
+    $activeLabCode  = $selectedLabCode ?? '';
+    $cntTotal       = $instCollection->count();
+    $cntActive      = $instCollection->where('instrument_status', 1)->count();
+    $cntInactive    = $instCollection->where('instrument_status', 0)->count();
+    $cntTotalParams = (int) $instCollection->sum('parameter_count');
 @endphp
 
 <!-- 1. BANNER HEADER -->
@@ -239,10 +239,10 @@
                                 </span>
                             </div>
                             <h4 class="mb-0 fw-bold" style="letter-spacing: -0.02em; color: #ffffff;">
-                                Master Instrumen &amp; Analyzer Laboratorium QC
+                                Master Instrumen &amp; Seting Parameter Pemeriksaan QC
                             </h4>
                             <p class="mb-0 small" style="color: #cbd5e1;">
-                                Pengaturan daftar alat/analyzer per laboratorium, shift &amp; jadwal default, serta parameter yang dilayani untuk sinkronisasi Worklist.
+                                Atur parameter, mean, SD, batas min/max, satuan &amp; suhu simpan tiap alat agar pembuatan Control Sample langsung terisi otomatis.
                             </p>
                         </div>
                     </div>
@@ -270,7 +270,7 @@
                 <i class="fas fa-microscope text-primary me-1"></i> Total Instrumen
             </div>
             <div class="fw-bold font-mono-code fs-5 text-primary">{{ $cntTotal }}</div>
-            <div class="text-muted" style="font-size: 0.72rem;">Terdaftar pada {{ $cntLabs }} lab</div>
+            <div class="text-muted" style="font-size: 0.72rem;">Alat terdaftar di sistem</div>
         </div>
     </div>
 
@@ -280,7 +280,17 @@
                 <i class="fas fa-circle-check text-success me-1"></i> Instrumen Aktif
             </div>
             <div class="fw-bold font-mono-code fs-5 text-success">{{ $cntActive }}</div>
-            <div class="text-muted" style="font-size: 0.72rem;">Siap digunakan di Worklist</div>
+            <div class="text-muted" style="font-size: 0.72rem;">Siap dipakai Worklist &amp; Control</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="kpi-tile">
+            <div class="text-muted small fw-semibold mb-1">
+                <i class="fas fa-sliders text-info me-1"></i> Preset Parameter Aktif
+            </div>
+            <div class="fw-bold font-mono-code fs-5 text-info">{{ $cntTotalParams }}</div>
+            <div class="text-muted" style="font-size: 0.72rem;">Otomatis mengisi Control Sample</div>
         </div>
     </div>
 
@@ -291,16 +301,6 @@
             </div>
             <div class="fw-bold font-mono-code fs-5 text-danger">{{ $cntInactive }}</div>
             <div class="text-muted" style="font-size: 0.72rem;">Sedang perawatan / off</div>
-        </div>
-    </div>
-
-    <div class="col-6 col-xl-3">
-        <div class="kpi-tile">
-            <div class="text-muted small fw-semibold mb-1">
-                <i class="fas fa-link text-info me-1"></i> Sinkronisasi Worklist
-            </div>
-            <div class="fw-bold font-mono-code fs-5 text-info">AUTO</div>
-            <div class="text-muted" style="font-size: 0.72rem;">Shift &amp; jam jatuh tempo otomatis</div>
         </div>
     </div>
 </div>
@@ -344,7 +344,7 @@
     <div class="card-header py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2 ent-body-surface">
         <div class="d-flex align-items-center gap-2">
             <i class="fas fa-table text-primary"></i>
-            <h6 class="mb-0 fw-bold">Daftar Instrumen &amp; Analyzer QC</h6>
+            <h6 class="mb-0 fw-bold">Daftar Instrumen &amp; Seting Parameter Pemeriksaan</h6>
         </div>
         <span class="ent-badge badge-active">{{ $cntTotal }} INSTRUMEN</span>
     </div>
@@ -357,35 +357,47 @@
                         <th class="text-center" style="width: 48px;">No</th>
                         <th>Kode &amp; Nama Alat</th>
                         <th>Laboratorium</th>
-                        <th>Merek / Model / Seri</th>
                         <th class="text-center">Default Worklist</th>
-                        <th>Parameter Dilayani</th>
+                        <th>Seting Parameter Alat</th>
                         <th class="text-center">Status</th>
-                        <th class="text-center" style="width: 95px;">Aksi</th>
+                        <th class="text-center" style="width: 175px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($instCollection as $idx => $inst)
+                        @php
+                            $paramsList = collect($inst->parameters ?? []);
+                        @endphp
                         <tr>
                             <td class="text-center font-mono-code fw-bold">{{ $idx + 1 }}</td>
                             <td>
                                 <div class="fw-bold font-mono-code text-primary">{{ $inst->instrument_code }}</div>
                                 <div class="fw-bold">{{ $inst->instrument_name }}</div>
+                                <small class="text-muted">{{ $inst->instrument_brand ?: '-' }} {{ $inst->serial_number ? '• SN: ' . $inst->serial_number : '' }}</small>
                             </td>
                             <td>
                                 <div class="fw-semibold">{{ $inst->qc_lab_name ?: $inst->qc_lab_code }}</div>
                                 <small class="text-muted font-mono-code">{{ $inst->qc_lab_code }}</small>
-                            </td>
-                            <td>
-                                <div class="small fw-semibold">{{ $inst->instrument_brand ?: '-' }} {{ $inst->instrument_model ? '/ ' . $inst->instrument_model : '' }}</div>
-                                <small class="text-muted font-mono-code">SN: {{ $inst->serial_number ?: '-' }}</small>
                             </td>
                             <td class="text-center font-mono-code">
                                 <span class="ent-badge badge-shift">{{ $inst->default_shift }}</span>
                                 <div class="text-muted mt-1" style="font-size: 0.72rem;">Due: {{ substr((string) $inst->default_due_time, 0, 5) }}</div>
                             </td>
                             <td>
-                                <small class="text-muted">{{ $inst->supported_parameters ?: 'Semua parameter lab' }}</small>
+                                @if($paramsList->isNotEmpty())
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach($paramsList as $pr)
+                                            <span class="badge bg-light text-dark border font-mono-code" style="font-size: 0.7rem;">
+                                                {{ $pr->qc_parameter_code }} ({{ $pr->qc_level }})
+                                                @if($pr->qc_target_mean !== null)
+                                                    &bull; Mean {{ rtrim(rtrim(number_format((float) $pr->qc_target_mean, 4, '.', ''), '0'), '.') }}
+                                                @endif
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <small class="text-muted">{{ $inst->supported_parameters ?: 'Belum ada seting parameter' }}</small>
+                                @endif
                             </td>
                             <td class="text-center">
                                 @if((int) $inst->instrument_status === 1)
@@ -395,10 +407,16 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <button type="button" class="btn btn-sm btn-outline-primary ent-btn py-1 px-2.5"
-                                    onclick='openEditInstrumentModal(@json($inst))'>
-                                    <i class="fas fa-pen me-1"></i> Edit
-                                </button>
+                                <div class="d-inline-flex gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-info ent-btn py-1 px-2"
+                                        onclick='openParamSettingModal(@json($inst))'>
+                                        <i class="fas fa-sliders me-1"></i> Parameter
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary ent-btn py-1 px-2"
+                                        onclick='openEditInstrumentModal(@json($inst))'>
+                                        <i class="fas fa-pen me-1"></i> Edit
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -406,7 +424,6 @@
                             <td class="text-center text-muted">-</td>
                             <td class="text-muted small">Kosong</td>
                             <td class="text-muted small">Belum ada data instrumen alat pada filter yang dipilih.</td>
-                            <td class="text-muted small">-</td>
                             <td class="text-center text-muted small">-</td>
                             <td class="text-muted small">-</td>
                             <td class="text-center text-muted small">-</td>
@@ -415,6 +432,117 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL SETING PARAMETER PER INSTRUMEN -->
+<div class="modal fade" id="modalSettingParameter" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content modal-ent-content">
+            <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); color: #ffffff;">
+                <h6 class="modal-title mb-0 fw-bold text-white">
+                    <i class="fas fa-sliders me-2 text-info"></i>Seting Parameter Instrumen — <span id="paramModalInstTitle" class="font-mono-code"></span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4 ent-body-surface">
+                <form id="formSimpanParamInst" class="border rounded-3 p-3 mb-4" style="border-color: var(--ent-grid-border) !important;">
+                    @csrf
+                    <input type="hidden" id="paramInstId">
+                    <div class="fw-bold small text-uppercase text-primary mb-2">
+                        <i class="fas fa-plus-circle me-1"></i> Tambah / Perbarui Seting Parameter Alat
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Kode Param <span class="text-danger">*</span></label>
+                            <input type="text" name="qc_parameter_code" id="pCode" class="form-control font-mono-code" placeholder="GLC-01" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold mb-1">Nama Parameter <span class="text-danger">*</span></label>
+                            <input type="text" name="qc_parameter_name" id="pName" class="form-control" placeholder="Glukosa Darah" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Level QC <span class="text-danger">*</span></label>
+                            <select name="qc_level" id="pLevel" class="form-select" required>
+                                <option value="Level 1">Level 1</option>
+                                <option value="Level 2">Level 2</option>
+                                <option value="Level 3">Level 3</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Satuan</label>
+                            <input type="text" name="qc_unit" id="pUnit" class="form-control" placeholder="mg/dL">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Status</label>
+                            <select name="is_active" id="pActive" class="form-select">
+                                <option value="1">Aktif (1)</option>
+                                <option value="0">Nonaktif (0)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Target Mean</label>
+                            <input type="number" step="0.0001" name="qc_target_mean" id="pMean" class="form-control font-mono-code" placeholder="100.00">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">SD Value</label>
+                            <input type="number" step="0.0001" name="qc_sd_value" id="pSd" class="form-control font-mono-code" placeholder="3.50">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Min Limit</label>
+                            <input type="number" step="0.0001" name="qc_min_limit" id="pMin" class="form-control font-mono-code" placeholder="Auto -2SD">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Max Limit</label>
+                            <input type="number" step="0.0001" name="qc_max_limit" id="pMax" class="form-control font-mono-code" placeholder="Auto +2SD">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Satuan Stok</label>
+                            <select name="qc_stock_unit" id="pStockUnit" class="form-select">
+                                <option value="Vial">Vial</option>
+                                <option value="Bottle">Bottle</option>
+                                <option value="Pack">Pack</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Suhu Simpan</label>
+                            <input type="text" name="qc_storage_temp" id="pTemp" class="form-control" value="2°C - 8°C">
+                        </div>
+
+                        <div class="col-12 text-end mt-2">
+                            <button type="submit" class="btn btn-sm ent-btn ent-btn-primary px-4">
+                                <i class="fas fa-save me-1"></i> Simpan Seting Parameter
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle mb-0 w-100">
+                        <thead>
+                            <tr>
+                                <th>Kode &amp; Parameter</th>
+                                <th class="text-center">Level</th>
+                                <th class="text-center">Satuan</th>
+                                <th class="text-end">Mean</th>
+                                <th class="text-end">SD</th>
+                                <th class="text-end">Min - Max</th>
+                                <th class="text-center">Stok / Suhu</th>
+                                <th class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyInstParams"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer px-4 py-3 border-top" style="border-color: var(--ent-grid-border) !important;">
+                <button type="button" class="btn btn-sm btn-outline-secondary ent-btn px-3" data-bs-dismiss="modal">Tutup</button>
+            </div>
         </div>
     </div>
 </div>
@@ -490,11 +618,6 @@
                                 <option value="1">Active (1)</option>
                                 <option value="0">Inactive / Maintenance (0)</option>
                             </select>
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label small fw-bold mb-1">Parameter yang Dilayani</label>
-                            <input type="text" name="supported_parameters" class="form-control" placeholder="GLC-01, CHOL-01, UREA-01, CREA-01">
                         </div>
 
                         <div class="col-12">
@@ -582,11 +705,6 @@
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-bold mb-1">Parameter yang Dilayani</label>
-                            <input type="text" name="supported_parameters" id="editInstParams" class="form-control">
-                        </div>
-
-                        <div class="col-12">
                             <label class="form-label small fw-bold mb-1">Catatan</label>
                             <textarea name="qc_notes" id="editInstNotes" rows="2" class="form-control"></textarea>
                         </div>
@@ -618,10 +736,39 @@
             responsive: true,
             language: {
                 search: "_INPUT_",
-                searchPlaceholder: "Cari kode / nama alat / lab...",
+                searchPlaceholder: "Cari kode / nama alat / parameter...",
                 lengthMenu: "Tampilkan _MENU_ data",
                 info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ instrumen"
             }
+        });
+
+        // Auto hitung ±2SD jika mean & SD diisi dan min/max kosong
+        $('#pMean, #pSd').on('input', function() {
+            const meanVal = parseFloat($('#pMean').val());
+            const sdVal   = parseFloat($('#pSd').val());
+            if (!isNaN(meanVal) && !isNaN(sdVal) && sdVal > 0) {
+                if (!$('#pMin').val()) $('#pMin').val((meanVal - 2 * sdVal).toFixed(4));
+                if (!$('#pMax').val()) $('#pMax').val((meanVal + 2 * sdVal).toFixed(4));
+            }
+        });
+
+        $('#formSimpanParamInst').on('submit', function(e) {
+            e.preventDefault();
+            const instId = $('#paramInstId').val();
+            const urlStore = "{{ url($akses . '/' . $code . '/master-qc-lab/master-instrument') }}/" + instId + "/parameters/store";
+
+            $.ajax({
+                url: urlStore,
+                type: "POST",
+                data: $(this).serialize(),
+                success: function(res) {
+                    Swal.fire({ icon: 'success', title: 'Tersimpan!', text: res.message, timer: 1400, showConfirmButton: false })
+                        .then(() => location.reload());
+                },
+                error: function(xhr) {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: xhr.responseJSON?.message || 'Periksa inputan parameter.' });
+                }
+            });
         });
 
         $('#formTambahInstrument').on('submit', function(e) {
@@ -660,6 +807,87 @@
         });
     });
 
+    function openParamSettingModal(inst) {
+        $('#paramInstId').val(inst.id_qc_instrument);
+        $('#paramModalInstTitle').text((inst.instrument_name || '') + ' (' + (inst.instrument_code || '') + ')');
+        $('#formSimpanParamInst')[0].reset();
+        $('#paramInstId').val(inst.id_qc_instrument);
+        $('#pTemp').val('2°C - 8°C');
+
+        renderInstParamsTable(inst.parameters || []);
+        const modal = new bootstrap.Modal(document.getElementById('modalSettingParameter'));
+        modal.show();
+    }
+
+    function renderInstParamsTable(rows) {
+        const tbody = $('#tbodyInstParams').empty();
+        if (!rows || rows.length === 0) {
+            tbody.append('<tr><td colspan="8" class="text-center text-muted small py-3">Belum ada seting parameter untuk instrumen ini.</td></tr>');
+            return;
+        }
+
+        rows.forEach(function(r) {
+            const tr = $('<tr></tr>');
+            tr.append(`<td><div class="fw-bold font-mono-code text-primary">${r.qc_parameter_code}</div><div>${r.qc_parameter_name}</div></td>`);
+            tr.append(`<td class="text-center"><span class="ent-badge badge-shift">${r.qc_level}</span></td>`);
+            tr.append(`<td class="text-center font-mono-code">${r.qc_unit || '-'}</td>`);
+            tr.append(`<td class="text-end font-mono-code">${r.qc_target_mean ?? '-'}</td>`);
+            tr.append(`<td class="text-end font-mono-code">${r.qc_sd_value ?? '-'}</td>`);
+            tr.append(`<td class="text-end font-mono-code">${r.qc_min_limit ?? '-'} ~ ${r.qc_max_limit ?? '-'}</td>`);
+            tr.append(`<td class="text-center small font-mono-code">${r.qc_stock_unit || 'Vial'} &bull; ${r.qc_storage_temp || '-'}</td>`);
+
+            const btnEdit = $('<button type="button" class="btn btn-sm btn-outline-primary py-0.5 px-2 me-1"><i class="fas fa-pen"></i></button>')
+                .on('click', function() { fillParamForm(r); });
+
+            const btnDel = $('<button type="button" class="btn btn-sm btn-outline-danger py-0.5 px-2"><i class="fas fa-trash"></i></button>')
+                .on('click', function() { deleteInstParam(r.id_qc_inst_param); });
+
+            const tdAct = $('<td class="text-center"></td>').append(btnEdit).append(btnDel);
+            tr.append(tdAct);
+            tbody.append(tr);
+        });
+    }
+
+    function fillParamForm(r) {
+        $('#pCode').val(r.qc_parameter_code || '');
+        $('#pName').val(r.qc_parameter_name || '');
+        $('#pLevel').val(r.qc_level || 'Level 1');
+        $('#pUnit').val(r.qc_unit || '');
+        $('#pActive').val(String(r.is_active ?? 1));
+        $('#pMean').val(r.qc_target_mean ?? '');
+        $('#pSd').val(r.qc_sd_value ?? '');
+        $('#pMin').val(r.qc_min_limit ?? '');
+        $('#pMax').val(r.qc_max_limit ?? '');
+        $('#pStockUnit').val(r.qc_stock_unit || 'Vial');
+        $('#pTemp').val(r.qc_storage_temp || '2°C - 8°C');
+    }
+
+    function deleteInstParam(paramId) {
+        Swal.fire({
+            title: 'Hapus seting parameter?',
+            text: 'Preset parameter ini akan dihapus dari instrumen.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal'
+        }).then(function(result) {
+            if (!result.isConfirmed) return;
+            const urlDel = "{{ url($akses . '/' . $code . '/master-qc-lab/master-instrument/parameters') }}/" + paramId;
+            $.ajax({
+                url: urlDel,
+                type: "DELETE",
+                data: { _token: "{{ csrf_token() }}" },
+                success: function(res) {
+                    Swal.fire({ icon: 'success', title: 'Terhapus', text: res.message, timer: 1300, showConfirmButton: false })
+                        .then(() => location.reload());
+                },
+                error: function(xhr) {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: xhr.responseJSON?.message || 'Gagal menghapus parameter.' });
+                }
+            });
+        });
+    }
+
     function openEditInstrumentModal(data) {
         $('#editInstId').val(data.id_qc_instrument);
         $('#editInstCodeLabel').text(data.instrument_code || '');
@@ -671,7 +899,6 @@
         $('#editInstShift').val(data.default_shift || 'Pagi');
         $('#editInstDue').val(String(data.default_due_time || '08:00:00').slice(0, 5));
         $('#editInstStatus').val(String(data.instrument_status ?? 1));
-        $('#editInstParams').val(data.supported_parameters || '');
         $('#editInstNotes').val(data.qc_notes || '');
 
         const modal = new bootstrap.Modal(document.getElementById('modalEditInstrument'));
