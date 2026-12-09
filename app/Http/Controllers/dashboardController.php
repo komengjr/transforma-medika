@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Schema;
 
 class dashboardController extends Controller
 {
@@ -148,7 +150,177 @@ class dashboardController extends Controller
         } elseif ($id == 'brain-test') {
             return view('app-brain-test.dashboard', ['akses' => $id, 'code' => $id]);
         } elseif ($id == 'qc-lab') {
-            return view('app-qc-lab.dashboard', ['akses' => $id, 'code' => $id]);
+            $user = Auth::user();
+            $uid  = trim((string) ($user->userid ?? ($user->id ?? '')));
+
+            $labs = collect();
+            if (Schema::hasTable('qc_lab_akses') && Schema::hasTable('qc_lab_master')) {
+                $labs = DB::table('qc_lab_akses as a')
+                    ->join('qc_lab_master as m', 'a.qc_lab_code', '=', 'm.qc_lab_code')
+                    ->where('a.userid', $uid)
+                    ->where('a.status', 1)
+                    ->where('m.qc_lab_status', 1)
+                    ->select(
+                        'm.id_qc_lab',
+                        'm.qc_lab_code',
+                        'm.qc_lab_name',
+                        'm.qc_lab_region',
+                        'm.qc_lab_pic',
+                        'a.qc_role_lab',
+                        'a.can_input',
+                        'a.can_verify'
+                    )
+                    ->orderBy('m.qc_lab_name')
+                    ->get();
+            }
+
+            if ($labs->isEmpty() && Schema::hasTable('qc_lab_master')) {
+                $labs = DB::table('qc_lab_master')
+                    ->where('qc_lab_status', 1)
+                    ->select('id_qc_lab', 'qc_lab_code', 'qc_lab_name', 'qc_lab_region', 'qc_lab_pic')
+                    ->orderBy('qc_lab_name')
+                    ->get();
+            }
+
+            $selectedLabCode = strtoupper(trim((string) (request('lab_code') ?? '')));
+            $testDate        = request('test_date') ?: Carbon::now()->format('Y-m-d');
+            $trendStart      = Carbon::parse($testDate)->subDays(6)->format('Y-m-d');
+            $trendEnd        = Carbon::parse($testDate)->format('Y-m-d');
+
+            $allowedLabCodes = $labs->pluck('qc_lab_code')
+                ->map(fn($c) => strtoupper(trim((string)$c)))
+                ->filter()
+                ->values();
+
+            $targetLabCodes = $selectedLabCode !== ''
+                ? collect([$selectedLabCode])
+                : $allowedLabCodes;
+
+            $dailyResults = Schema::hasTable('qc_hasil_lab')
+                ? DB::table('qc_hasil_lab as h')
+                ->leftJoin('qc_lab_master as m', 'h.qc_lab_code', '=', 'm.qc_lab_code')
+                ->select('h.*', 'm.qc_lab_name')
+                ->whereDate('h.qc_test_date', $testDate)
+                ->when($targetLabCodes->isNotEmpty(), function ($q) use ($targetLabCodes) {
+                    $q->whereIn(DB::raw('UPPER(TRIM(h.qc_lab_code))'), $targetLabCodes->all());
+                })
+                ->orderByDesc('h.qc_tested_at')
+                ->get()
+                : collect();
+
+            $dailyWorklists = Schema::hasTable('qc_worklist')
+                ? DB::table('qc_worklist')
+                ->whereDate('qc_schedule_date', $testDate)
+                ->when($targetLabCodes->isNotEmpty(), function ($q) use ($targetLabCodes) {
+                    $q->whereIn(DB::raw('UPPER(TRIM(qc_lab_code))'), $targetLabCodes->all());
+                })
+                ->get()
+                : collect();
+
+            $openInvestigations = Schema::hasTable('qc_investigation')
+                ? DB::table('qc_investigation')
+                ->where('qc_inv_status', '!=', 'closed')
+                ->when($targetLabCodes->isNotEmpty(), function ($q) use ($targetLabCodes) {
+                    $q->whereIn(DB::raw('UPPER(TRIM(qc_lab_code))'), $targetLabCodes->all());
+                })
+                ->count()
+                : 0;
+
+            $trendRows = Schema::hasTable('qc_hasil_lab')
+                ? DB::table('qc_hasil_lab')
+                ->select(
+                    'qc_test_date',
+                    DB::raw('COUNT(*) as total_cnt'),
+                    DB::raw("SUM(CASE WHEN qc_status = 'pass' THEN 1 ELSE 0 END) as pass_cnt")
+                )
+                ->whereBetween('qc_test_date', [$trendStart, $trendEnd])
+                ->when($targetLabCodes->isNotEmpty(), function ($q) use ($targetLabCodes) {
+                    $q->whereIn(DB::raw('UPPER(TRIM(qc_lab_code))'), $targetLabCodes->all());
+                })
+                ->groupBy('qc_test_date')
+                ->orderBy('qc_test_date', 'asc')
+                ->get()
+                ->keyBy('qc_test_date')
+                : collect();
+
+            $trendLabels = [];
+            $trendCompliance = [];
+            for ($i = 6; $i >= 0; $i--) {
+                $d = Carbon::parse($testDate)->subDays($i)->format('Y-m-d');
+                $trendLabels[] = Carbon::parse($d)->format('d M');
+                $row = $trendRows->get($d);
+                if ($row && (int)$row->total_cnt > 0) {
+                    $trendCompliance[] = round(((int)$row->pass_cnt / (int) $row->total_cnt) * 100, 1);
+                } else {
+                    $trendCompliance[] = 0;
+                }
+            }
+
+            $labSummaries = $labs->map(function ($lab) use ($testDate) {
+                $code = strtoupper(trim((string)$lab->qc_lab_code));
+
+                $wlTotal = Schema::hasTable('qc_worklist')
+                    ? DB::table('qc_worklist')
+                    ->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$code])
+                    ->whereDate('qc_schedule_date', $testDate)
+                    ->count()
+                    : 0;
+
+                $wlDone = Schema::hasTable('qc_worklist')
+                    ? DB::table('qc_worklist')
+                    ->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$code])
+                    ->whereDate('qc_schedule_date', $testDate)
+                    ->whereIn('qc_worklist_status', ['completed', 'done', 'verified'])
+                    ->count()
+                    : 0;
+
+                $resCount = Schema::hasTable('qc_hasil_lab')
+                    ? DB::table('qc_hasil_lab')
+                    ->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$code])
+                    ->whereDate('qc_test_date', $testDate)
+                    ->count()
+                    : 0;
+
+                $hasFail = Schema::hasTable('qc_hasil_lab')
+                    ? DB::table('qc_hasil_lab')
+                    ->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$code])
+                    ->whereDate('qc_test_date', $testDate)
+                    ->where('qc_status', 'out_of_range')
+                    ->exists()
+                    : false;
+
+                $hasWarn = Schema::hasTable('qc_hasil_lab')
+                    ? DB::table('qc_hasil_lab')
+                    ->whereRaw('UPPER(TRIM(qc_lab_code)) = ?', [$code])
+                    ->whereDate('qc_test_date', $testDate)
+                    ->where('qc_status', 'warning')
+                    ->exists()
+                    : false;
+
+                return [
+                    'qc_lab_code' => $lab->qc_lab_code,
+                    'qc_lab_name' => $lab->qc_lab_name,
+                    'wl_total'    => $wlTotal,
+                    'wl_done'     => $wlDone,
+                    'res_count'   => $resCount,
+                    'has_fail'    => $hasFail,
+                    'has_warn'    => $hasWarn,
+                ];
+            })->values();
+
+            return view('app-qc-lab.dashboard', [
+                'akses'              => $id,
+                'code'               => $id,
+                'labs'               => $labs,
+                'selectedLabCode'    => $selectedLabCode,
+                'testDate'           => $testDate,
+                'dailyResults'       => $dailyResults->values(),
+                'dailyWorklists'     => $dailyWorklists->values(),
+                'labSummaries'       => $labSummaries,
+                'trendLabels'        => $trendLabels,
+                'trendCompliance'    => $trendCompliance,
+                'openInvestigations' => $openInvestigations,
+            ]);
         } else {
             return Redirect::to('dashboard/home');
         }
