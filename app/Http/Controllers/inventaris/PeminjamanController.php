@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Code;
 use Maatwebsite\Excel\Facades\Excel;
@@ -515,18 +516,433 @@ class PeminjamanController extends Controller
     }
     public function menu_data_mutasi($akses, $id)
     {
-        if ($this->url_akses_sub($akses, $id) == true) {
-            return view('app-inventaris.mutasi.data-mutasi', ['akses' => $akses, 'code' => $id]);
-        } else {
+        if ($this->url_akses_sub($akses, $id) != true) {
             return Redirect::to('dashboard/home');
         }
+
+        $mutasiList = (Schema::hasTable('inv_mutasi_header') && Schema::hasTable('inv_mutasi_detail'))
+            ? DB::table('inv_mutasi_header as h')
+            ->leftJoin('inv_data_location as la', 'h.asal_location_code', '=', 'la.inv_data_location_code')
+            ->leftJoin('inv_data_location as lt', 'h.tujuan_location_code', '=', 'lt.inv_data_location_code')
+            ->leftJoin('inv_master_location as mla', 'la.inv_master_location_code', '=', 'mla.inv_master_location_code')
+            ->leftJoin('inv_master_location as mlt', 'lt.inv_master_location_code', '=', 'mlt.inv_master_location_code')
+            ->select(
+                'h.*',
+                'la.inv_data_location_name as asal_location_name',
+                'la.inv_data_location_pic as asal_location_pic',
+                'mla.inv_master_location_name as asal_master_name',
+                'lt.inv_data_location_name as tujuan_location_name',
+                'lt.inv_data_location_pic as tujuan_location_pic',
+                'mlt.inv_master_location_name as tujuan_master_name',
+                DB::raw('(SELECT COUNT(*) FROM inv_mutasi_detail d WHERE d.id_inv_mutasi = h.id_inv_mutasi) as total_item'),
+                DB::raw('(SELECT COALESCE(SUM(d.qty_mutasi), 0) FROM inv_mutasi_detail d WHERE d.id_inv_mutasi = h.id_inv_mutasi) as total_qty')
+            )
+            ->orderByDesc('h.id_inv_mutasi')
+            ->get()
+            : collect();
+
+        $headerIds = $mutasiList->pluck('id_inv_mutasi')->filter()->values();
+
+        $detailsByHeader = (Schema::hasTable('inv_mutasi_detail') && $headerIds->isNotEmpty())
+            ? DB::table('inv_mutasi_detail as d')
+            ->leftJoin('inv_data_master as m', 'd.inv_data_master_code', '=', 'm.inv_data_master_code')
+            ->leftJoin('inv_data_class as c', 'm.id_inv_data_class_code', '=', 'c.id_inv_data_class_code')
+            ->whereIn('d.id_inv_mutasi', $headerIds)
+            ->select(
+                'd.*',
+                'm.inv_data_master_name',
+                'm.inv_data_master_merk',
+                'm.inv_data_master_type',
+                'm.inv_data_master_seri',
+                'm.inv_data_master_harga',
+                'c.id_inv_data_class_name'
+            )
+            ->get()
+            ->groupBy('id_inv_mutasi')
+            : collect();
+
+        return view('app-inventaris.mutasi.data-mutasi', [
+            'akses'           => $akses,
+            'code'            => $id,
+            'mutasiList'      => $mutasiList,
+            'detailsByHeader' => $detailsByHeader,
+        ]);
     }
+
+    public function print_mutasi_bast($akses, $id, $mutasiId)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $header = DB::table('inv_mutasi_header as h')
+            ->leftJoin('inv_data_location as la', 'h.asal_location_code', '=', 'la.inv_data_location_code')
+            ->leftJoin('inv_data_location as lt', 'h.tujuan_location_code', '=', 'lt.inv_data_location_code')
+            ->leftJoin('inv_master_location as mla', 'la.inv_master_location_code', '=', 'mla.inv_master_location_code')
+            ->leftJoin('inv_master_location as mlt', 'lt.inv_master_location_code', '=', 'mlt.inv_master_location_code')
+            ->select(
+                'h.*',
+                'la.inv_data_location_name as asal_location_name',
+                'la.inv_data_location_pic as asal_location_pic',
+                'mla.inv_master_location_name as asal_master_name',
+                'lt.inv_data_location_name as tujuan_location_name',
+                'lt.inv_data_location_pic as tujuan_location_pic',
+                'mlt.inv_master_location_name as tujuan_master_name'
+            )
+            ->where('h.id_inv_mutasi', $mutasiId)
+            ->first();
+
+        if (!$header) {
+            abort(404, 'Data mutasi tidak ditemukan.');
+        }
+
+        $details = DB::table('inv_mutasi_detail as d')
+            ->leftJoin('inv_data_master as m', 'd.inv_data_master_code', '=', 'm.inv_data_master_code')
+            ->leftJoin('inv_data_class as c', 'm.id_inv_data_class_code', '=', 'c.id_inv_data_class_code')
+            ->where('d.id_inv_mutasi', $mutasiId)
+            ->select(
+                'd.*',
+                'm.inv_data_master_name',
+                'm.inv_data_master_merk',
+                'm.inv_data_master_type',
+                'm.inv_data_master_seri',
+                'm.inv_data_master_harga',
+                'c.id_inv_data_class_name'
+            )
+            ->orderBy('d.id_inv_mutasi_detail')
+            ->get();
+
+        return view('app-inventaris.mutasi.print-bast', [
+            'akses'   => $akses,
+            'code'    => $id,
+            'header'  => $header,
+            'details' => $details,
+        ]);
+    }
+
+    public function reject_order_mutasi(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $mutasiId = $request->input('id_inv_mutasi');
+        $alasan   = trim((string) $request->input('alasan_reject', ''));
+
+        $header = DB::table('inv_mutasi_header')->where('id_inv_mutasi', $mutasiId)->first();
+        if (!$header) {
+            return response()->json(['success' => false, 'message' => 'Data mutasi tidak ditemukan.'], 404);
+        }
+        if ($header->status_mutasi !== 'DRAFT') {
+            return response()->json(['success' => false, 'message' => 'Hanya status DRAFT yang dapat ditolak.'], 422);
+        }
+
+        $catatanBaru = $header->keterangan;
+        if ($alasan !== '') {
+            $catatanBaru = trim(($catatanBaru ? $catatanBaru . ' | ' : '') . 'Ditolak: ' . $alasan);
+        }
+
+        DB::table('inv_mutasi_header')
+            ->where('id_inv_mutasi', $mutasiId)
+            ->update([
+                'status_mutasi' => 'REJECTED',
+                'keterangan'    => $catatanBaru,
+                'updated_at'    => now(),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Order {$header->inv_mutasi_no} telah ditolak (REJECTED).",
+        ]);
+    }
+
     public function menu_order_mutasi($akses, $id)
     {
-        if ($this->url_akses_sub($akses, $id) == true) {
-            return view('app-inventaris.mutasi.order-mutasi', ['akses' => $akses, 'code' => $id]);
-        } else {
+        if ($this->url_akses_sub($akses, $id) != true) {
             return Redirect::to('dashboard/home');
         }
+
+        $locations = Schema::hasTable('inv_data_location')
+            ? DB::table('inv_data_location')->orderBy('inv_data_location_name')->get()
+            : collect();
+
+        $masterLocations = Schema::hasTable('inv_master_location')
+            ? DB::table('inv_master_location')
+            ->where('inv_master_location_status', 'AKTIF')
+            ->orderBy('inv_master_location_name')
+            ->get()
+            : collect();
+
+        $classes = Schema::hasTable('inv_data_class')
+            ? DB::table('inv_data_class')->orderBy('id_inv_data_class_name')->get()
+            : collect();
+
+        $locCol = (Schema::hasTable('inv_data_master') && Schema::hasColumn('inv_data_master', 'inv_location_code'))
+            ? 'inv_location_code'
+            : 'inv_data_location_code';
+
+        $assets = Schema::hasTable('inv_data_master')
+            ? DB::table('inv_data_master as m')
+            ->leftJoin('inv_data_location as l', "m.{$locCol}", '=', 'l.inv_data_location_code')
+            ->leftJoin('inv_data_class as c', 'm.id_inv_data_class_code', '=', 'c.id_inv_data_class_code')
+            ->select(
+                'm.*',
+                DB::raw("m.{$locCol} as inv_location_code"),
+                'l.inv_data_location_name',
+                'l.inv_master_location_code',
+                'c.id_inv_data_class_name'
+            )
+            ->orderBy('m.inv_data_master_name')
+            ->get()
+            : collect();
+
+        $cabangs = Schema::hasTable('inv_data_master')
+            ? DB::table('inv_data_master')
+            ->whereNotNull('inv_data_master_cabang')
+            ->where('inv_data_master_cabang', '!=', '')
+            ->distinct()
+            ->orderBy('inv_data_master_cabang')
+            ->pluck('inv_data_master_cabang')
+            : collect();
+
+        $mutasiList = (Schema::hasTable('inv_mutasi_header') && Schema::hasTable('inv_mutasi_detail'))
+            ? DB::table('inv_mutasi_header as h')
+            ->leftJoin('inv_data_location as la', 'h.asal_location_code', '=', 'la.inv_data_location_code')
+            ->leftJoin('inv_data_location as lt', 'h.tujuan_location_code', '=', 'lt.inv_data_location_code')
+            ->select(
+                'h.*',
+                'la.inv_data_location_name as asal_location_name',
+                'lt.inv_data_location_name as tujuan_location_name',
+                DB::raw('(SELECT COUNT(*) FROM inv_mutasi_detail d WHERE d.id_inv_mutasi = h.id_inv_mutasi) as total_item'),
+                DB::raw('(SELECT COALESCE(SUM(d.qty_mutasi), 0) FROM inv_mutasi_detail d WHERE d.id_inv_mutasi = h.id_inv_mutasi) as total_qty')
+            )
+            ->orderByDesc('h.id_inv_mutasi')
+            ->limit(30)
+            ->get()
+            : collect();
+
+        $headerIds = $mutasiList->pluck('id_inv_mutasi')->filter()->values();
+
+        $detailsByHeader = (Schema::hasTable('inv_mutasi_detail') && $headerIds->isNotEmpty())
+            ? DB::table('inv_mutasi_detail as d')
+            ->leftJoin('inv_data_master as m', 'd.inv_data_master_code', '=', 'm.inv_data_master_code')
+            ->whereIn('d.id_inv_mutasi', $headerIds)
+            ->select(
+                'd.id_inv_mutasi',
+                'd.inv_data_master_code',
+                'd.qty_mutasi',
+                'd.kondisi_aset',
+                'd.catatan_item',
+                'm.inv_data_master_name'
+            )
+            ->get()
+            ->groupBy('id_inv_mutasi')
+            : collect();
+
+        return view('app-inventaris.mutasi.order-mutasi', [
+            'akses'           => $akses,
+            'code'            => $id,
+            'locations'       => $locations,
+            'masterLocations' => $masterLocations,
+            'classes'         => $classes,
+            'assets'          => $assets,
+            'cabangs'         => $cabangs,
+            'mutasiList'      => $mutasiList,
+            'detailsByHeader' => $detailsByHeader,
+        ]);
+    }
+    public function store_order_mutasi(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'inv_mutasi_tgl'       => 'required|date',
+            'inv_mutasi_jenis'     => 'required|in:MUTASI,DISPOSAL',
+            'asal_cabang'          => 'required|string|max:100',
+            'tujuan_cabang'        => 'required_if:inv_mutasi_jenis,MUTASI|nullable|string|max:100',
+            'asal_location_code'   => 'required|string|max:100',
+            'tujuan_location_code' => 'required_if:inv_mutasi_jenis,MUTASI|nullable|string|max:100',
+            'penanggung_jawab'     => 'nullable|string|max:150',
+            'keterangan'           => 'nullable|string|max:1000',
+            'items'                => 'required|array|min:1',
+            'items.*.code'         => 'required|string|exists:inv_data_master,inv_data_master_code',
+            'items.*.qty'          => 'required|integer|min:1',
+            'items.*.kondisi'      => 'required|in:BAIK,RUSAK_RINGAN,RUSAK_BERAT',
+            'items.*.catatan'      => 'nullable|string|max:500',
+        ], [
+            'items.required' => 'Pilih minimal 1 barang inventaris untuk dimutasi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            foreach ($request->items as $row) {
+                $master = DB::table('inv_data_master')
+                    ->where('inv_data_master_code', $row['code'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$master) {
+                    throw new \RuntimeException("Aset {$row['code']} tidak ditemukan.");
+                }
+                if ((int) $master->inv_data_master_aset < (int) $row['qty']) {
+                    throw new \RuntimeException("Unit aset {$master->inv_data_master_name} ({$master->inv_data_master_code}) tidak mencukupi.");
+                }
+            }
+
+            $prefix   = $request->inv_mutasi_jenis === 'DISPOSAL' ? 'DSP' : 'MTS';
+            $noMutasi = $prefix . '-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
+
+            $mutasiId = DB::table('inv_mutasi_header')->insertGetId([
+                'inv_mutasi_no'        => $noMutasi,
+                'inv_mutasi_tgl'       => $request->inv_mutasi_tgl,
+                'inv_mutasi_jenis'     => $request->inv_mutasi_jenis,
+                'asal_cabang'          => $request->asal_cabang,
+                'tujuan_cabang'        => $request->inv_mutasi_jenis === 'DISPOSAL' ? null : $request->tujuan_cabang,
+                'asal_location_code'   => $request->asal_location_code,
+                'tujuan_location_code' => $request->inv_mutasi_jenis === 'DISPOSAL' ? null : $request->tujuan_location_code,
+                'penanggung_jawab'     => $request->penanggung_jawab,
+                'keterangan'           => $request->keterangan,
+                'status_mutasi'        => 'DRAFT',
+                'created_by'           => Auth::user()->fullname ?? Auth::user()->name ?? Auth::id(),
+                'created_at'           => now(),
+                'updated_at'           => now(),
+            ]);
+
+            foreach ($request->items as $row) {
+                DB::table('inv_mutasi_detail')->insert([
+                    'id_inv_mutasi'        => $mutasiId,
+                    'inv_data_master_code' => $row['code'],
+                    'qty_mutasi'           => (int) $row['qty'],
+                    'kondisi_aset'         => $row['kondisi'],
+                    'catatan_item'         => $row['catatan'] ?? null,
+                    'created_at'           => now(),
+                    'updated_at'           => now(),
+                ]);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Order {$request->inv_mutasi_jenis} ({$noMutasi}) berhasil disimpan sebagai DRAFT.",
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function approve_order_mutasi(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $mutasiId = $request->input('id_inv_mutasi');
+
+        $locCol = (Schema::hasTable('inv_data_master') && Schema::hasColumn('inv_data_master', 'inv_location_code'))
+            ? 'inv_location_code'
+            : 'inv_data_location_code';
+
+        DB::beginTransaction();
+        try {
+            $header = DB::table('inv_mutasi_header')
+                ->where('id_inv_mutasi', $mutasiId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$header) {
+                throw new \RuntimeException('Data mutasi tidak ditemukan.');
+            }
+            if ($header->status_mutasi !== 'DRAFT') {
+                throw new \RuntimeException('Hanya mutasi berstatus DRAFT yang dapat di-approve.');
+            }
+
+            $details = DB::table('inv_mutasi_detail')
+                ->where('id_inv_mutasi', $mutasiId)
+                ->get();
+
+            foreach ($details as $d) {
+                $master = DB::table('inv_data_master')
+                    ->where('inv_data_master_code', $d->inv_data_master_code)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$master || (int) $master->inv_data_master_aset < (int) $d->qty_mutasi) {
+                    throw new \RuntimeException("Unit aset {$d->inv_data_master_code} tidak mencukupi saat approval.");
+                }
+
+                if ($header->inv_mutasi_jenis === 'DISPOSAL') {
+                    $sisa = (int) $master->inv_data_master_aset - (int) $d->qty_mutasi;
+                    DB::table('inv_data_master')
+                        ->where('id_inv_data_master', $master->id_inv_data_master)
+                        ->update([
+                            'inv_data_master_aset'   => max(0, $sisa),
+                            'inv_data_master_status' => $sisa <= 0 ? 'Disposed' : $master->inv_data_master_status,
+                            'updated_at'             => now(),
+                        ]);
+                } else {
+                    DB::table('inv_data_master')
+                        ->where('id_inv_data_master', $master->id_inv_data_master)
+                        ->update([
+                            'inv_data_master_cabang' => $header->tujuan_cabang ?: $master->inv_data_master_cabang,
+                            $locCol                  => $header->tujuan_location_code ?: $master->{$locCol},
+                            'updated_at'             => now(),
+                        ]);
+                }
+            }
+
+            DB::table('inv_mutasi_header')
+                ->where('id_inv_mutasi', $mutasiId)
+                ->update([
+                    'status_mutasi' => 'APPROVED',
+                    'updated_at'    => now(),
+                ]);
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Order {$header->inv_mutasi_no} berhasil di-approve dan master aset diperbarui.",
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function destroy_order_mutasi($akses, $id, $mutasiId)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $header = DB::table('inv_mutasi_header')->where('id_inv_mutasi', $mutasiId)->first();
+        if (!$header) {
+            return response()->json(['success' => false, 'message' => 'Data tidak ditemukan.'], 404);
+        }
+        if ($header->status_mutasi === 'APPROVED') {
+            return response()->json(['success' => false, 'message' => 'Mutasi yang sudah APPROVED tidak dapat dihapus.'], 422);
+        }
+
+        DB::table('inv_mutasi_header')->where('id_inv_mutasi', $mutasiId)->delete();
+
+        return response()->json(['success' => true, 'message' => 'Draft mutasi berhasil dihapus.']);
     }
 }

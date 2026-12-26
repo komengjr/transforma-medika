@@ -920,6 +920,65 @@
             .catch(err => console.error("Gagal memuat opsi filter:", err));
     }
 
+    // Kirim data registrasi ke tabel ss_encounter (SATUSEHAT)
+    $(document).on("click", ".btn-kirim-satusehat", function(e) {
+        e.preventDefault();
+        const $btn = $(this);
+        const noReg = $btn.data("no-reg");
+        const namaPasien = $btn.data("nama-pasien") || "";
+
+        if (!noReg) return;
+
+        const originalHtml = $btn.html();
+        $btn.prop("disabled", true).html('<i class="fas fa-spinner fa-spin me-1"></i> Mengirim...');
+
+        fetch("{{ route('data_registrasi_kirim_satu_sehat') }}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": "{{ csrf_token() }}",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify({
+                    no_registrasi: noReg
+                })
+            })
+            .then(res => res.json())
+            .then(response => {
+                $btn.prop("disabled", false).html(originalHtml);
+                if (response.success) {
+                    if (typeof Swal !== "undefined") {
+                        Swal.fire({
+                            icon: "success",
+                            title: "Berhasil Dikirim ke SATUSEHAT",
+                            text: response.message || (`${noReg} (${namaPasien}) masuk ke ss_encounter.`),
+                            timer: 2500,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        alert(response.message || "Berhasil dikirim ke tabel SATUSEHAT.");
+                    }
+                    if (table) table.ajax.reload(null, false);
+                } else {
+                    const errText = response.message || "Gagal mengirim ke tabel SATUSEHAT.";
+                    if (typeof Swal !== "undefined") {
+                        Swal.fire({ icon: "error", title: "Gagal", text: errText });
+                    } else {
+                        alert(errText);
+                    }
+                }
+            })
+            .catch(() => {
+                $btn.prop("disabled", false).html(originalHtml);
+                const errText = "Terjadi kesalahan jaringan saat mengirim ke tabel SATUSEHAT.";
+                if (typeof Swal !== "undefined") {
+                    Swal.fire({ icon: "error", title: "Error", text: errText });
+                } else {
+                    alert(errText);
+                }
+            });
+    });
+
     // LOGIKA CETAK BARCODE
     $(document).on("click", ".btn-modal-barcode", function(e) {
         e.preventDefault();

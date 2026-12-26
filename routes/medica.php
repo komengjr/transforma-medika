@@ -24,13 +24,25 @@ Route::prefix('{akses}/{id}/application')->group(function () {
     Route::get('data-registrasi', [PelayananController::class, 'data_registrasi'])->name('data_registrasi');
     Route::get('menu-pelayanan/verifikasi-data-registrasi', [PelayananController::class, 'menu_pelayanan_verifikasi_registrasi'])->name('menu_pelayanan_verifikasi_registrasi');
     Route::get('menu-pelayanan/menu-supervisior', [PelayananController::class, 'menu_pelayanan_supervisior'])->name('menu_pelayanan_supervisior');
+    Route::post('menu-pelayanan/menu-supervisior/find', [PelayananController::class, 'find_pelayanan_supervisior'])->name('menu_pelayanan_supervisior_registrasi_find');
+    Route::post('menu-pelayanan/menu-supervisior/detail', [PelayananController::class, 'detail_pelayanan_supervisior'])->name('menu_pelayanan_supervisior_registrasi_detail');
+    Route::post('menu-pelayanan/menu-supervisior/verify', [PelayananController::class, 'verify_pelayanan_supervisior'])->name('menu_pelayanan_supervisior_registrasi_verify');
     // POLIKLINIK
     Route::get('poliklinik/registrasi-poliklinik', [PoliklinikController::class, 'poliklinik_register_poli'])->name('poliklinik_register_poli');
     Route::get('menu-poliklinik/data-registrasi', [PoliklinikController::class, 'data_registrasi_poli'])->name('data_registrasi_poli');
     Route::get('menu-poliklinik/poliklinik-handling', [PoliklinikController::class, 'data_registrasi_poliklinik_handling'])->name('data_registrasi_poliklinik_handling');
     Route::get('verifikasi-poliklinik/verifikasi-dokter', [PoliklinikController::class, 'verifikasi_poliklinik_dokter'])->name('verifikasi_poliklinik_dokter');
+    // DOKUMENTASI & REKAPAN HASIL POLIKLINIK
     Route::get('verifikasi-poliklinik/dokumentasi-hasil', [PoliklinikController::class, 'verifikasi_poliklinik_dokumentasi_hasil'])->name('verifikasi_poliklinik_dokumentasi_hasil');
+    Route::post('verifikasi-poliklinik/dokumentasi-hasil/find', [PoliklinikController::class, 'find_poliklinik_dokumentasi_hasil'])->name('verifikasi_poliklinik_dokumentasi_hasil_find');
+    Route::post('verifikasi-poliklinik/dokumentasi-hasil/detail', [PoliklinikController::class, 'detail_poliklinik_dokumentasi_hasil'])->name('verifikasi_poliklinik_dokumentasi_hasil_detail');
+    Route::post('verifikasi-poliklinik/dokumentasi-hasil/save', [PoliklinikController::class, 'save_poliklinik_dokumentasi_hasil'])->name('verifikasi_poliklinik_dokumentasi_hasil_save');
+    Route::post('verifikasi-poliklinik/dokumentasi-hasil/verify', [PoliklinikController::class, 'verify_poliklinik_dokumentasi_hasil'])->name('verifikasi_poliklinik_dokumentasi_hasil_verify');
+    Route::get('verifikasi-poliklinik/dokumentasi-hasil/print/{registrasiId}', [PoliklinikController::class, 'print_poliklinik_dokumentasi_hasil'])->name('verifikasi_poliklinik_dokumentasi_hasil_print');
+
     Route::get('master-poliklinik/master-template', [PoliklinikController::class, 'master_poliklinik_template'])->name('master_poliklinik_template');
+    Route::get('poliklinik/diagnosa-dokter-penanggung-jawab', [PoliklinikController::class, 'poliklinik_diagnosa_doctor'])->name('poliklinik_diagnosa_doctor');
+
     // IGD
     Route::get('menu-igd/daftar-registrasi-igd', [IgdController::class, 'data_registrasi_igd'])->name('data_registrasi_igd');
     Route::get('menu-igd/verifikasi-data-igd', [IgdController::class, 'verifikasi_data_igd'])->name('verifikasi_data_igd');
@@ -152,7 +164,7 @@ Route::prefix('application')->group(function () {
     Route::post('data-registrasi/find-date', [PelayananController::class, 'data_registrasi_find_data'])->name('data_registrasi_find_data');
     Route::post('data-registrasi/refresh-data', [PelayananController::class, 'data_registrasi_refresh_data'])->name('data_registrasi_refresh_data');
     // SUPERVISIOR PELAYANAN
-    Route::post('menu-pelayanan/menu-supervisior/find', [PelayananController::class, 'menu_pelayanan_supervisior_find'])->name('menu_pelayanan_supervisior_find');
+    // Route::post('menu-pelayanan/menu-supervisior/find', [PelayananController::class, 'menu_pelayanan_supervisior_find'])->name('menu_pelayanan_supervisior_find');
     // Route::post('menu-pelayanan/menu-supervisior/detail-pasien', [PelayananController::class, 'menu_pelayanan_supervisior_detail_pasien'])->name('menu_pelayanan_supervisior_detail_pasien');
     // VERIFIKASI PENDAFTARAN
     Route::post('menu-pelayanan/verifikasi-data-registrasi/verifikasi', [PelayananController::class, 'menu_pelayanan_verifikasi_registrasi_data'])->name('menu_pelayanan_verifikasi_registrasi_data');
@@ -192,6 +204,7 @@ Route::prefix('application')->group(function () {
     Route::post('menu-laboratorium/proses-result/detail/proses-save', [LaboratoriumController::class, 'menu_lab_proses_result_detail_proses_save'])->name('menu_lab_proses_result_detail_proses_save');
     Route::post('verifikasi-lab/verifikasi-hasil/detail', [LaboratoriumController::class, 'verifikasi_laboratorium_detail'])->name('verifikasi_laboratorium_detail');
     Route::post('verifikasi-lab/verifikasi-hasil/verifikasi-data', [LaboratoriumController::class, 'verifikasi_laboratorium_verifikasi_data'])->name('verifikasi_laboratorium_verifikasi_data');
+    Route::post('verifikasi-lab/simpan-satusehat', [LaboratoriumController::class, 'simpan_hasil_dan_satusehat_lab'])->name('simpan_hasil_dan_satusehat_lab');
     Route::post('verifikasi-lab/verifikasi-hasil/preview-report', [LaboratoriumController::class, 'verifikasi_laboratorium_preview_report'])->name('verifikasi_laboratorium_preview_report');
     Route::post('verifikasi-lab/dokumentasi-hasil/detail', [LaboratoriumController::class, 'dokumentasi_hasil_laboratorium_detail'])->name('dokumentasi_hasil_laboratorium_detail');
     Route::post('verifikasi-lab/dokumentasi-hasil/kirim-hasil', [LaboratoriumController::class, 'dokumentasi_hasil_laboratorium_detail_kirim_hasil'])->name('dokumentasi_hasil_laboratorium_detail_kirim_hasil');
@@ -515,3 +528,10 @@ Route::post('/laboratorium/proses-result/search', [LaboratoriumController::class
     ->name('menu_lab_proses_result_search');
 Route::post('/laboratorium/specimen-collection/search', [LaboratoriumController::class, 'data_specimen_collection_lab_search'])
     ->name('data_specimen_collection_lab_search');
+
+Route::post('/pelayanan/registrasi/kirim-satusehat', [PelayananController::class, 'data_registrasi_kirim_satu_sehat'])->name('data_registrasi_kirim_satu_sehat');
+
+Route::get('poliklinik/diagnosa-doctor/data', [PoliklinikController::class, 'poliklinik_diagnosa_doctor_data'])->name('poliklinik_diagnosa_doctor_data');
+Route::post('poliklinik/diagnosa-doctor/store', [PoliklinikController::class, 'poliklinik_diagnosa_doctor_store'])->name('poliklinik_diagnosa_doctor_store');
+Route::post('poliklinik/diagnosa-doctor/delete', [PoliklinikController::class, 'poliklinik_diagnosa_doctor_delete'])->name('poliklinik_diagnosa_doctor_delete');
+Route::get('poliklinik/search-icd10', [PoliklinikController::class, 'search_icd10'])->name('poliklinik_search_icd10');

@@ -33,31 +33,11 @@
         }
     </script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4154628728879232" crossorigin="anonymous"></script>
-    <!-- Copy semua style dari index utama Anda agar animasi dan layout konsisten -->
     <style>
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box
-        }
-
-        html,
-        body {
-            font-family: 'DM Sans', sans-serif
-        }
-
-        h1,
-        h2,
-        h3,
-        h4,
-        h5,
-        h6 {
-            font-family: 'PT Sans', sans-serif
-        }
-
-        body {
-            transition: background-color .3s, color .3s
-        }
+        *, *::before, *::after { box-sizing: border-box }
+        html, body { font-family: 'DM Sans', sans-serif; overflow-x: hidden }
+        h1, h2, h3, h4, h5, h6 { font-family: 'PT Sans', sans-serif }
+        body { transition: background-color .3s, color .3s }
 
         body::before {
             content: '';
@@ -69,38 +49,19 @@
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E")
         }
 
-        ::-webkit-scrollbar {
-            width: 5px
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #0284c7;
-            border-radius: 99px
-        }
+        ::-webkit-scrollbar { width: 5px }
+        ::-webkit-scrollbar-track { background: transparent }
+        ::-webkit-scrollbar-thumb { background: #0284c7; border-radius: 99px }
 
         .reveal {
             opacity: 0;
-            transform: translateY(26px);
-            transition: opacity .6s cubic-bezier(.4, 0, .2, 1), transform .6s cubic-bezier(.4, 0, .2, 1)
+            transform: translateY(20px);
+            transition: opacity .55s cubic-bezier(.4, 0, .2, 1), transform .55s cubic-bezier(.4, 0, .2, 1)
         }
+        .reveal.in { opacity: 1; transform: none }
+        .d1 { transition-delay: .08s }
 
-        .reveal.in {
-            opacity: 1;
-            transform: none
-        }
-
-        .d1 {
-            transition-delay: .08s
-        }
-
-        .nl {
-            position: relative
-        }
-
+        .nl { position: relative }
         .nl::after {
             content: '';
             position: absolute;
@@ -111,59 +72,65 @@
             background: currentColor;
             transition: width .22s cubic-bezier(.4, 0, .2, 1)
         }
+        .nl:hover::after { width: 100% }
 
-        .nl:hover::after {
-            width: 100%
-        }
-
-        .shimmer {
-            position: relative;
-            overflow: hidden
-        }
-
-        .shimmer::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 60%;
-            height: 100%;
-            background: rgba(255, 255, 255, .18);
-            transform: skewX(-20deg);
-            transition: left .4s cubic-bezier(.4, 0, .2, 1)
-        }
-
-        .shimmer:hover::after {
-            left: 160%
-        }
-
+        .pf { overflow: hidden; }
         .pf img {
             width: 100%;
             height: 100%;
+            max-width: 100%;
             object-fit: cover;
+            object-position: center;
             display: block
         }
 
-        .card-h {
-            transition: transform .28s cubic-bezier(.4, 0, .2, 1), border-color .18s
+        .editorial-rule {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .editorial-rule::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: currentColor;
+            opacity: .14;
         }
 
-        .card-h:hover {
-            transform: translateY(-4px)
+        .hero-editorial {
+            background:
+                radial-gradient(620px 220px at 12% 0%, rgba(2, 132, 199, 0.14), transparent 70%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.72));
+        }
+        .dark .hero-editorial {
+            background:
+                radial-gradient(620px 220px at 12% 0%, rgba(56, 189, 248, 0.16), transparent 70%),
+                linear-gradient(180deg, rgba(24, 24, 27, 0.92), rgba(9, 9, 11, 0.78));
         }
 
-        [x-cloak] {
-            display: none !important
+        .adsense-shell {
+            border: 1px solid rgba(113, 113, 122, 0.2);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.72);
+            padding: 10px 14px;
+            max-width: 100%;
+            overflow: hidden;
         }
+        .dark .adsense-shell {
+            background: rgba(24, 24, 27, 0.65);
+            border-color: rgba(161, 161, 170, 0.16);
+        }
+
+        [x-cloak] { display: none !important }
     </style>
 </head>
 
-<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 antialiased pt-24">
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 antialiased pt-20 sm:pt-24">
 
-    <!-- ═══ NAV (Disesuaikan agar link mengarah ke Beranda) ═══ -->
     <header class="fixed inset-x-0 top-0 z-50 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md shadow-sm shadow-black/5 transition-all duration-300">
-        <nav class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between" aria-label="Main navigation">
-            <a href="/" class="font-display font-bold text-xl tracking-tight relative z-10 flex items-center gap-1">
+        <nav class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between" aria-label="Main navigation">
+            <a href="/" class="font-display font-bold text-lg sm:text-xl tracking-tight relative z-10 flex items-center gap-1">
                 <span class="text-zinc-900 dark:text-white">INNOVENTRA</span><span class="text-accent">DIGITAL</span>
             </a>
 
@@ -186,77 +153,359 @@
     </header>
 
     <main class="min-h-screen">
-        <!-- ═══ HEADER BLOG ═══ -->
-        <section class="max-w-6xl mx-auto px-6 pt-12 pb-16">
-            <div class="text-center max-w-2xl mx-auto">
-                <p class="reveal text-xs font-medium text-sky-600 dark:text-sky-400 tracking-widest uppercase mb-3">Pusat Pengetahuan</p>
-                <h1 class="reveal d1 font-display font-bold text-4xl md:text-5xl text-zinc-900 dark:text-white mb-4">Informasi & Artikel Terbaru</h1>
-                <p class="reveal d1 text-zinc-600 dark:text-zinc-400 text-sm md:text-base">Temukan wawasan terbaru seputar teknologi medis, integrasi alat kesehatan, hingga tips transformasi digital untuk bisnis Anda.</p>
+        <!-- Header Editorial Upgraded -->
+        <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-6 relative z-10">
+            <div class="hero-editorial rounded-2xl border border-zinc-200/80 dark:border-zinc-800/90 px-4 py-5 sm:px-8 sm:py-8 shadow-sm">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6">
+                    <div class="border-l-2 border-sky-500 pl-3.5 sm:pl-5">
+                        <div class="flex flex-wrap items-center gap-2 mb-1.5 sm:mb-2">
+                            <span class="text-[11px] font-bold text-sky-600 dark:text-sky-400 tracking-[0.2em] uppercase">
+                                Pusat Pengetahuan
+                            </span>
+                            <span class="h-1 w-1 rounded-full bg-zinc-400/70"></span>
+                            <span class="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
+                                {{ number_format($blogs->total() ?? $blogs->count()) }} Publikasi
+                            </span>
+                        </div>
+                        <h1 class="reveal d1 font-display font-bold text-2xl sm:text-4xl md:text-[42px] leading-[1.12] text-zinc-900 dark:text-white tracking-tight">
+                            Informasi &amp; Artikel Terbaru
+                        </h1>
+                    </div>
+
+                    <div class="lg:max-w-sm lg:text-right space-y-1.5 sm:space-y-2">
+                        <p class="reveal d1 text-zinc-600 dark:text-zinc-400 text-xs sm:text-sm leading-relaxed">
+                            Wawasan teknologi medis, integrasi alat kesehatan, dan transformasi digital.
+                        </p>
+                        <div class="inline-flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                            Diperbarui berkala oleh tim Innoventra
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sisipan AdSense 1: Horizontal Header Banner -->
+            <div class="adsense-shell mt-4">
+                <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-zinc-400 mb-1.5">
+                    <span>Iklan</span>
+                    <span>Sponsor</span>
+                </div>
+                <ins class="adsbygoogle block"
+                     style="display:block;min-height:70px"
+                     data-ad-client="ca-pub-4154628728879232"
+                     data-ad-slot="1000000001"
+                     data-ad-format="horizontal"
+                     data-full-width-responsive="true"></ins>
             </div>
         </section>
 
-        <!-- ═══ GRID BLOG ═══ -->
-        <section class="max-w-6xl mx-auto px-6 pb-24">
-
+        <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-20 sm:pb-24 relative z-10">
             @if($blogs->count() > 0)
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                @foreach($blogs as $blog)
-                <article class="reveal card-h flex flex-col group cursor-pointer rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-sky-400 dark:hover:border-sky-500 shadow-sm relative transition-all duration-300">
-                    <!-- Thumbnail -->
-                    <a href="{{ route('blog.show', $blog->slug) }}" class="pf w-full h-52 relative overflow-hidden block">
-                        @if($blog->thumbnail)
-                        <!-- PEMBARUAN: Memanggil gambar menggunakan route blog.image -->
-                        <img src="{{ route('blog.image', basename($blog->thumbnail)) }}" alt="{{ $blog->title }}" class="group-hover:scale-105 transition-transform duration-500">
-                        @else
-                        <!-- Gambar Default jika Admin tidak upload thumbnail -->
-                        <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80" alt="{{ $blog->title }}" class="group-hover:scale-105 transition-transform duration-500">
-                        @endif
-                    </a>
+            @php
+                $defaultThumb = 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80';
+                $hasBlogImageRoute = \Illuminate\Support\Facades\Route::has('blog.image');
+                $hasMediaRoute = \Illuminate\Support\Facades\Route::has('menu_news_blog_media');
 
-                    <!-- Konten Card -->
-                    <div class="p-6 flex flex-col flex-grow">
-                        <div class="flex justify-between items-center mb-3">
-                            <span class="text-[10px] uppercase font-bold tracking-wider text-sky-600 dark:text-sky-400">Pembaruan Sistem</span>
-                            <div class="flex items-center text-xs text-zinc-500 gap-1" title="Jumlah Tayangan">
-                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                                {{ number_format($blog->views) }}
-                            </div>
-                        </div>
+                $buildRouteUrl = function (string $routeName, string $filename): ?string {
+                    try {
+                        $route = \Illuminate\Support\Facades\Route::getRoutes()->getByName($routeName);
+                        $paramNames = $route ? $route->parameterNames() : [];
+                        $paramKey = $paramNames[0] ?? 'filename';
+                        return route($routeName, [$paramKey => $filename]);
+                    } catch (\Throwable $e) {
+                        return null;
+                    }
+                };
 
-                        <a href="{{ route('blog.show', $blog->slug) }}" class="block mb-2">
-                            <h2 class="font-display font-bold text-xl text-zinc-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors line-clamp-2">
-                                {{ $blog->title }}
-                            </h2>
+                $resolveBlogThumb = function ($raw) use ($defaultThumb, $hasBlogImageRoute, $hasMediaRoute, $buildRouteUrl): string {
+                    $path = trim((string) ($raw ?? ''));
+                    if ($path === '') {
+                        return $defaultThumb;
+                    }
+                    if (preg_match('/^https?:\/\//i', $path)) {
+                        return $path;
+                    }
+
+                    $clean = ltrim(str_replace('\\', '/', $path), '/');
+                    if (strpos($clean, 'public/') === 0) {
+                        $clean = substr($clean, 7);
+                    }
+                    $filename = basename($clean);
+
+                    $diskCandidates = [
+                        storage_path('app/blogs/' . $filename),
+                        storage_path('app/' . $clean),
+                        storage_path('app/public/blogs/' . $filename),
+                        storage_path('app/public/' . $clean),
+                    ];
+
+                    foreach ($diskCandidates as $diskPath) {
+                        if (is_file($diskPath) && is_readable($diskPath)) {
+                            $size = @filesize($diskPath);
+                            if ($size !== false && $size > 0 && $size <= 1500000) {
+                                $ext = strtolower(pathinfo($diskPath, PATHINFO_EXTENSION));
+                                $mimeMap = [
+                                    'jpg'  => 'image/jpeg',
+                                    'jpeg' => 'image/jpeg',
+                                    'png'  => 'image/png',
+                                    'webp' => 'image/webp',
+                                    'gif'  => 'image/gif',
+                                ];
+                                $mime = $mimeMap[$ext] ?? (@mime_content_type($diskPath) ?: 'image/jpeg');
+                                $rawBytes = @file_get_contents($diskPath);
+                                if ($rawBytes !== false) {
+                                    return 'data:' . $mime . ';base64,' . base64_encode($rawBytes);
+                                }
+                            }
+                            break;
+                        }
+                    }
+
+                    if (is_file(public_path($clean))) {
+                        return asset($clean);
+                    }
+                    if ($hasBlogImageRoute && ($u = $buildRouteUrl('blog.image', $filename))) {
+                        return $u;
+                    }
+                    if ($hasMediaRoute && ($u = $buildRouteUrl('menu_news_blog_media', $filename))) {
+                        return $u;
+                    }
+
+                    return url('media/blogs/' . $filename);
+                };
+
+                $items = $blogs->values();
+                $heroBlog = $items->first();
+                $staffMain = $items->get(1) ?? $heroBlog;
+                $staffSide = $items->slice(2, 3);
+                $splitMain = $items->get(5) ?? $heroBlog;
+                $splitList = $items->slice(6, 3);
+                $gridBlogs = $items->count() > 6 ? $items->slice(6) : $items;
+
+                $formatBlogDate = function ($blog): string {
+                    if (empty($blog->created_at)) return '-';
+                    return \Carbon\Carbon::parse($blog->created_at)->translatedFormat('d M Y');
+                };
+            @endphp
+
+            <div class="grid lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                <!-- SISI KIRI -->
+                <div class="lg:col-span-8 space-y-8 sm:space-y-10 min-w-0">
+                    <!-- 1. Featured / Hero Slide -->
+                    @if($heroBlog)
+                    @php $heroThumb = $resolveBlogThumb($heroBlog->thumbnail ?? ''); @endphp
+                    <article class="reveal relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-900 shadow-sm group">
+                        <a href="{{ route('blog.show', $heroBlog->slug) }}" class="pf block w-full h-[235px] sm:h-[340px] md:h-[400px] relative">
+                            <img src="{{ $heroThumb }}" alt="{{ $heroBlog->title }}" class="group-hover:scale-[1.03] transition-transform duration-700" onerror="this.onerror=null;this.src='{{ $defaultThumb }}';">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-transparent"></div>
                         </a>
-
-                        <!-- Cuplikan Konten (Hilangkan Tag HTML & Batasi 100 Karakter) -->
-                        <p class="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6 line-clamp-3">
-                            {{ Str::limit(strip_tags($blog->content), 120, '...') }}
-                        </p>
-
-                        <div class="mt-auto flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-                            <!-- Tanggal Pembuatan -->
-                            <span>{{ $blog->created_at->translatedFormat('d F Y') }}</span>
-
-                            <a href="{{ route('blog.show', $blog->slug) }}" class="font-medium text-sky-600 dark:text-sky-400 hover:text-sky-700 transition-colors flex items-center gap-1">
-                                Baca <span class="hidden sm:inline">Selengkapnya</span> &rarr;
+                        <div class="absolute inset-x-0 bottom-0 p-4 sm:p-8 text-white">
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-sky-300 mb-1.5 sm:mb-2">
+                                <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/30">Sorotan Utama</span>
+                                <span class="text-zinc-300">{{ $formatBlogDate($heroBlog) }}</span>
+                                <span class="text-zinc-300">&bull; {{ number_format((int) ($heroBlog->views ?? 0)) }} views</span>
+                            </div>
+                            <a href="{{ route('blog.show', $heroBlog->slug) }}">
+                                <h2 class="font-display font-bold text-lg sm:text-3xl leading-snug mb-1.5 sm:mb-2.5 group-hover:text-sky-300 transition-colors line-clamp-2">
+                                    {{ $heroBlog->title }}
+                                </h2>
+                            </a>
+                            <p class="hidden sm:block text-sm text-zinc-200/90 line-clamp-2 max-w-2xl mb-4">
+                                {{ \Illuminate\Support\Str::limit(strip_tags((string) ($heroBlog->content ?? '')), 150, '...') }}
+                            </p>
+                            <a href="{{ route('blog.show', $heroBlog->slug) }}" class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-white bg-sky-600 hover:bg-sky-500 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg transition-colors">
+                                Baca Artikel &rarr;
                             </a>
                         </div>
+                    </article>
+                    @endif
+
+                    <!-- 2. Pilihan Redaksi -->
+                    <div class="reveal space-y-4">
+                        <h3 class="editorial-rule w-full font-display font-bold text-xs uppercase tracking-[0.16em] text-sky-600 dark:text-sky-400">
+                            Pilihan Redaksi
+                        </h3>
+
+                        <div class="grid md:grid-cols-12 gap-4 sm:gap-5">
+                            @if($staffMain)
+                            @php $staffThumb = $resolveBlogThumb($staffMain->thumbnail ?? ''); @endphp
+                            <article class="md:col-span-6 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col group">
+                                <a href="{{ route('blog.show', $staffMain->slug) }}" class="pf block aspect-[16/10] sm:h-48 sm:aspect-auto bg-zinc-100 dark:bg-zinc-800">
+                                    <img src="{{ $staffThumb }}" alt="{{ $staffMain->title }}" class="group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null;this.src='{{ $defaultThumb }}';">
+                                </a>
+                                <div class="p-4 sm:p-5 flex flex-col flex-grow border-t-2 border-sky-600">
+                                    <div class="flex items-center justify-between text-[11px] text-zinc-500 mb-1.5 sm:mb-2">
+                                        <span class="font-semibold text-sky-600 dark:text-sky-400 uppercase tracking-wider">Artikel</span>
+                                        <span>{{ $formatBlogDate($staffMain) }}</span>
+                                    </div>
+                                    <a href="{{ route('blog.show', $staffMain->slug) }}">
+                                        <h4 class="font-display font-bold text-base sm:text-lg leading-snug text-zinc-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors line-clamp-2 mb-1.5 sm:mb-2">
+                                            {{ $staffMain->title }}
+                                        </h4>
+                                    </a>
+                                    <p class="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 sm:line-clamp-3 leading-relaxed">
+                                        {{ \Illuminate\Support\Str::limit(strip_tags((string) ($staffMain->content ?? '')), 125, '...') }}
+                                    </p>
+                                </div>
+                            </article>
+                            @endif
+
+                            <div class="md:col-span-6 flex flex-col gap-3 sm:gap-4">
+                                @foreach($staffSide as $item)
+                                @php $itemThumb = $resolveBlogThumb($item->thumbnail ?? ''); @endphp
+                                <a href="{{ route('blog.show', $item->slug) }}" class="group flex gap-3 sm:gap-3.5 p-2.5 sm:p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-sky-400/70 transition-colors">
+                                    <div class="pf w-28 sm:w-24 aspect-[4/3] sm:aspect-auto sm:h-20 shrink-0 rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                                        <img src="{{ $itemThumb }}" alt="{{ $item->title }}" class="group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null;this.src='{{ $defaultThumb }}';">
+                                    </div>
+                                    <div class="min-w-0 flex flex-col justify-center">
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-0.5 sm:mb-1">
+                                            {{ $formatBlogDate($item) }}
+                                        </span>
+                                        <h5 class="font-display font-bold text-sm leading-snug text-zinc-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 line-clamp-2">
+                                            {{ $item->title }}
+                                        </h5>
+                                    </div>
+                                </a>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
-                </article>
-                @endforeach
+
+                    <!-- Sisipan AdSense 2: In-Feed Editorial -->
+                    <div class="adsense-shell">
+                        <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-zinc-400 mb-1.5">
+                            <span>Iklan</span>
+                            <span>In-Feed</span>
+                        </div>
+                        <ins class="adsbygoogle block"
+                             style="display:block"
+                             data-ad-format="fluid"
+                             data-ad-layout-key="-fb+5w+4e-db+86"
+                             data-ad-client="ca-pub-4154628728879232"
+                             data-ad-slot="1000000002"></ins>
+                    </div>
+
+                    <!-- 3. Fokus Sistem & Teknologi -->
+                    <div class="reveal space-y-4">
+                        <h3 class="editorial-rule w-full font-display font-bold text-xs uppercase tracking-[0.16em] text-zinc-700 dark:text-zinc-300">
+                            Fokus Sistem &amp; Teknologi
+                        </h3>
+
+                        <div class="grid md:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+                            @if($splitMain)
+                            @php $splitThumb = $resolveBlogThumb($splitMain->thumbnail ?? ''); @endphp
+                            <article class="md:col-span-6 relative rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 aspect-[16/10] sm:aspect-auto sm:min-h-[220px] group">
+                                <a href="{{ route('blog.show', $splitMain->slug) }}" class="pf block w-full h-full">
+                                    <img src="{{ $splitThumb }}" alt="{{ $splitMain->title }}" class="group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null;this.src='{{ $defaultThumb }}';">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent"></div>
+                                </a>
+                                <div class="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-white">
+                                    <span class="text-[10px] uppercase tracking-wider font-semibold text-sky-300 block mb-1">
+                                        {{ $formatBlogDate($splitMain) }}
+                                    </span>
+                                    <a href="{{ route('blog.show', $splitMain->slug) }}">
+                                        <h4 class="font-display font-bold text-base sm:text-lg leading-snug line-clamp-2 group-hover:text-sky-300 transition-colors">
+                                            {{ $splitMain->title }}
+                                        </h4>
+                                    </a>
+                                </div>
+                            </article>
+                            @endif
+
+                            <div class="md:col-span-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 divide-y divide-zinc-100 dark:divide-zinc-800">
+                                @foreach($splitList as $row)
+                                <a href="{{ route('blog.show', $row->slug) }}" class="block p-3.5 sm:p-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors group">
+                                    <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">
+                                        {{ $formatBlogDate($row) }}
+                                    </div>
+                                    <h5 class="font-display font-bold text-sm text-zinc-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 line-clamp-2 mb-1">
+                                        {{ $row->title }}
+                                    </h5>
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-1">
+                                        {{ strip_tags((string) ($row->content ?? '')) }}
+                                    </p>
+                                </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Semua Publikasi -->
+                    <div class="reveal space-y-4">
+                        <h3 class="editorial-rule w-full font-display font-bold text-xs uppercase tracking-[0.16em] text-zinc-700 dark:text-zinc-300">
+                            Semua Publikasi
+                        </h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5">
+                            @foreach($gridBlogs as $blog)
+                            @php $thumbSrc = $resolveBlogThumb($blog->thumbnail ?? ''); @endphp
+                            <article class="flex flex-col rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-sky-400/70 transition-colors group">
+                                <a href="{{ route('blog.show', $blog->slug) }}" class="pf aspect-[16/10] block bg-zinc-100 dark:bg-zinc-800">
+                                    <img src="{{ $thumbSrc }}" alt="{{ $blog->title }}" class="group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null;this.src='{{ $defaultThumb }}';">
+                                </a>
+                                <div class="p-3.5 sm:p-4 flex flex-col flex-grow">
+                                    <div class="flex items-center justify-between text-[11px] text-zinc-500 mb-1.5">
+                                        <span>{{ $formatBlogDate($blog) }}</span>
+                                        <span>{{ number_format((int) ($blog->views ?? 0)) }}x</span>
+                                    </div>
+                                    <a href="{{ route('blog.show', $blog->slug) }}" class="mb-2">
+                                        <h4 class="font-display font-bold text-sm leading-snug text-zinc-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 line-clamp-2">
+                                            {{ $blog->title }}
+                                        </h4>
+                                    </a>
+                                    <a href="{{ route('blog.show', $blog->slug) }}" class="mt-auto text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline">
+                                        Baca &rarr;
+                                    </a>
+                                </div>
+                            </article>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SISI KANAN -->
+                <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-24 min-w-0">
+                    <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+                        <h3 class="font-display font-bold text-xs uppercase tracking-[0.16em] text-sky-600 dark:text-sky-400 mb-4">
+                            Terbaru Dibaca
+                        </h3>
+                        <div class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                            @foreach($items->sortByDesc('views')->take(5) as $idx => $trend)
+                            <a href="{{ route('blog.show', $trend->slug) }}" class="py-3 first:pt-0 last:pb-0 flex items-start gap-3 group">
+                                <span class="font-display font-bold text-sm text-zinc-400 group-hover:text-sky-600 w-5 shrink-0">
+                                    0{{ $idx + 1 }}
+                                </span>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-medium text-zinc-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 line-clamp-2 leading-snug">
+                                        {{ $trend->title }}
+                                    </h4>
+                                    <span class="text-[11px] text-zinc-500">{{ number_format((int) ($trend->views ?? 0)) }} tayangan</span>
+                                </div>
+                            </a>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <!-- Sisipan AdSense 3: Sidebar -->
+                    <div class="adsense-shell">
+                        <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-zinc-400 mb-1.5">
+                            <span>Iklan</span>
+                            <span>Sidebar</span>
+                        </div>
+                        <ins class="adsbygoogle block"
+                             style="display:block;min-height:180px"
+                             data-ad-client="ca-pub-4154628728879232"
+                             data-ad-slot="1000000003"
+                             data-ad-format="auto"
+                             data-full-width-responsive="true"></ins>
+                    </div>
+                </aside>
             </div>
 
-            <!-- ═══ PAGINATION ═══ -->
             <div class="mt-12 flex justify-center">
-                <!-- Tailwind Style Pagination Default Laravel -->
                 {{ $blogs->links() }}
             </div>
             @else
-            <!-- Jika belum ada artikel sama sekali -->
             <div class="text-center py-20 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 shadow-sm">
                 <svg class="w-16 h-16 text-zinc-300 dark:text-zinc-700 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5L18.5 6M13 6v4h4" />
@@ -265,14 +514,12 @@
                 <p class="text-zinc-500 text-sm">Informasi dan artikel terbaru akan segera hadir di sini.</p>
             </div>
             @endif
-
         </section>
     </main>
 
-    <!-- ═══ FOOTER ═══ -->
     <footer class="bg-slate-950 text-white border-t border-sky-950 relative z-10">
-        <div class="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p class="text-sm text-sky-200/70">© <span id="yr"></span> PT INNOVENTRA SOLUSI DIGITAL. All rights reserved.</p>
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="text-sm text-sky-200/70 text-center sm:text-left">© <span id="yr"></span> PT INNOVENTRA SOLUSI DIGITAL. All rights reserved.</p>
             <p class="text-xs text-sky-400">Kubu Raya, Kalimantan Barat — Indonesia</p>
         </div>
     </footer>
@@ -282,12 +529,10 @@
             return {
                 dark: false,
                 init() {
-                    // Logic Dark Mode
                     this.dark = localStorage.getItem('theme') === 'dark' ||
                         (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
                     this.$watch('dark', v => localStorage.setItem('theme', v ? 'dark' : 'light'));
 
-                    // Logic Animasi Scroll (Reveal)
                     const io = new IntersectionObserver(entries => {
                         entries.forEach(e => {
                             if (e.isIntersecting) {
@@ -299,10 +544,22 @@
                         threshold: 0.1,
                         rootMargin: '0px 0px -40px 0px'
                     });
-                    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+                    document.querySelectorAll('.reveal').forEach(el => {
+                        io.observe(el);
+                        const rect = el.getBoundingClientRect();
+                        if (rect.top < window.innerHeight) {
+                            el.classList.add('in');
+                            io.unobserve(el);
+                        }
+                    });
 
-                    // Set Tahun Footer
                     document.getElementById('yr').textContent = new Date().getFullYear();
+
+                    document.querySelectorAll('ins.adsbygoogle').forEach(() => {
+                        try {
+                            (window.adsbygoogle = window.adsbygoogle || []).push({});
+                        } catch (e) {}
+                    });
                 }
             }
         }

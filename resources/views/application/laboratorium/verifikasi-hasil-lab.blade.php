@@ -9,10 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
-    /* =========================================
-       MODERN ENTERPRISE HEALTHCARE UI STYLES
-       (ADAPTIVE LIGHT & DARK MODE BOOTSTRAP 5)
-       ========================================= */
     :root {
         --ent-indigo: #4f46e5;
         --ent-indigo-dark: #4338ca;
@@ -44,7 +40,6 @@
         font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
-    /* Adaptive Enterprise Card */
     .ent-card {
         border: 1px solid var(--ent-grid-border);
         border-radius: 16px;
@@ -64,7 +59,6 @@
         background-color: var(--bs-body-bg, var(--ent-solid-bg));
     }
 
-    /* Hero Banner */
     .ent-header-banner {
         background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
         border: 1px solid rgba(99, 102, 241, 0.35);
@@ -94,7 +88,6 @@
         color: #ffffff;
     }
 
-    /* Badges & Chips */
     .ent-badge {
         border-radius: 9999px;
         padding: 4px 10px;
@@ -138,7 +131,6 @@
         gap: 4px;
     }
 
-    /* Buttons */
     .ent-btn {
         font-weight: 600 !important;
         border-radius: 10px;
@@ -176,7 +168,6 @@
         color: #ffffff;
     }
 
-    /* Adaptive Floating Filters */
     .form-floating-custom {
         position: relative;
     }
@@ -226,9 +217,6 @@
         outline: none;
     }
 
-    /* =========================================================
-       TABLE WITH COLORED GRID BORDERS & SOLID ACTION BUTTON
-       ========================================================= */
     .table-custom {
         width: 100% !important;
         border-collapse: collapse !important;
@@ -285,7 +273,6 @@
         padding-right: 18px !important;
     }
 
-    /* SOLID FULL-CELL ACTION BUTTON STYLING (NON-TRANSPARENT) */
     .table-custom td.action-cell-full {
         padding: 0 !important;
         height: 100%;
@@ -331,7 +318,6 @@
         opacity: 1 !important;
     }
 
-    /* DataTables Top & Bottom Controls Padding & Alignment */
     #example_wrapper>.row:first-child,
     #example_wrapper .dt-layout-row:first-child {
         padding: 16px 20px 12px 20px;
@@ -444,7 +430,6 @@
         font-size: 0.8rem;
     }
 
-    /* Dropdown & Modal Adaptive */
     .ent-dropdown-menu {
         border: 1px solid var(--ent-grid-border) !important;
         border-radius: 12px !important;
@@ -493,7 +478,6 @@
 @endsection
 
 @section('content')
-<!-- HEADER HERO BANNER ENTERPRISE -->
 <div class="row mb-3">
     <div class="col-12">
         <div class="card ent-header-banner p-1">
@@ -509,12 +493,12 @@
                                 <span class="ent-badge" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.4); color: #7dd3fc;">
                                     <i class="fas fa-flask me-1"></i> {{ env('APP_LABEL', 'HIS') }} SYSTEM
                                 </span>
-                                <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 600;">Laboratorium Klinis</span>
+                                <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 600;">Laboratorium Klinis • SATUSEHAT Ready</span>
                             </div>
                             <h4 class="fw-bold mb-0 text-white" style="letter-spacing: -0.02em;">
                                 Verifikasi Hasil Laboratorium
                             </h4>
-                            <p class="mb-0 small" style="color: #cbd5e1;">Tinjau dan validasi hasil pemeriksaan laboratorium pasien sebelum dipublikasikan.</p>
+                            <p class="mb-0 small" style="color: #cbd5e1;">Tinjau, lengkapi data tindakan &amp; parameter SATUSEHAT, dan validasi hasil laboratorium pasien.</p>
                         </div>
                     </div>
 
@@ -530,11 +514,9 @@
     </div>
 </div>
 
-<!-- MAIN DATA TABLE CARD WITH INTEGRATED FILTER BAR -->
 <div class="ent-card mb-4">
     <div class="card-header py-3 px-3 px-md-4">
         <div class="row align-items-center g-2">
-            <!-- Mobile Filter Toggle -->
             <div class="col-12 d-flex d-md-none justify-content-end">
                 <button class="btn btn-sm ent-btn ent-btn-warning px-3 py-2 d-flex align-items-center gap-1"
                     type="button" data-bs-toggle="collapse" data-bs-target="#collapseFilterMobile" aria-expanded="false" aria-controls="collapseFilterMobile">
@@ -544,10 +526,8 @@
                 </button>
             </div>
 
-            <!-- Container Deretan Filter -->
             <div class="col-12 collapse d-md-block" id="collapseFilterMobile">
                 <div class="row g-2 align-items-center">
-                    <!-- Filter Tanggal Awal -->
                     <div class="col-12 col-sm-6 col-md-4">
                         <div class="form-floating-custom">
                             <label for="filter_tgl_awal">Tanggal Awal</label>
@@ -555,7 +535,6 @@
                         </div>
                     </div>
 
-                    <!-- Filter Tanggal Akhir -->
                     <div class="col-12 col-sm-6 col-md-4">
                         <div class="form-floating-custom">
                             <label for="filter_tgl_akhir">Tanggal Akhir</label>
@@ -563,7 +542,6 @@
                         </div>
                     </div>
 
-                    <!-- Filter No Reg / Nama -->
                     <div class="col-12 col-md-4">
                         <div class="form-floating-custom">
                             <label for="filter_search">Cari Nama / No Reg</label>
@@ -575,7 +553,6 @@
         </div>
     </div>
 
-    <!-- CARD BODY / TABLE -->
     <div class="card-body p-0 ent-table-surface">
         <div class="table-responsive pb-3">
             <table id="example" class="table table-custom align-middle mb-0 w-100">
@@ -607,7 +584,7 @@
                                             data-reg="{{ $datas->no_registrasi }}"
                                             data-bs-toggle="modal"
                                             data-bs-target="#modal-lab-full">
-                                            <i class="fas fa-clipboard-check me-2 text-primary"></i> Verifikasi Hasil
+                                            <i class="fas fa-clipboard-check me-2 text-primary"></i> Verifikasi &amp; SATUSEHAT
                                         </a>
                                     </li>
                                 </ul>
@@ -632,7 +609,7 @@
                         </td>
 
                         <td class="align-middle">
-                            <div class="d-flex align-items-center gap-1.5 fw-semibold">
+                            <div class="d-flex align-items-center gap-1 fw-semibold">
                                 <i class="fas fa-user-md text-primary"></i>
                                 <span>{{ $datas->master_doctor_name ?? '-' }}</span>
                             </div>
@@ -669,9 +646,8 @@
 @endsection
 
 @section('base.js')
-<!-- MODAL DETAIL LAB FULL -->
 <div class="modal fade" id="modal-lab-full" data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 95%;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 96%;">
         <div class="modal-content modal-ent-content">
             <div class="position-absolute top-0 end-0 mt-3 me-3" style="z-index: 10;">
                 <button class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center" data-bs-dismiss="modal" aria-label="Close" style="width: 32px; height: 32px; background-color: var(--ent-solid-bg); color: var(--ent-solid-text); border: 1px solid var(--ent-grid-border);">
@@ -759,7 +735,6 @@
         }
     });
 
-    // OPEN DETAIL MODAL VERIFIKASI HASIL
     $(document).on("click", ".btn-verifikasi-action", function(e) {
         e.preventDefault();
         var code = $(this).data("code");
@@ -774,7 +749,7 @@
                 <div class="spinner-border text-primary my-3" role="status" style="width: 2.5rem; height: 2.5rem;">
                     <span class="visually-hidden">Loading...</span>
                 </div>
-                <p class="opacity-75 fw-semibold small mb-0">Memuat rincian verifikasi hasil pemeriksaan...</p>
+                <p class="opacity-75 fw-semibold small mb-0">Memuat rincian verifikasi hasil &amp; data SATUSEHAT...</p>
             </div>
         `);
 

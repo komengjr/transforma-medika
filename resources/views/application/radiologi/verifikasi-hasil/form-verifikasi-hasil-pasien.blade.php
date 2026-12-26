@@ -1,6 +1,9 @@
 @php
 $canAccessVerification = !empty($hasAnyPaidItem) || in_array(strtoupper($data->status_pembayaran ?? ''), ['LUNAS', 'SEBAGIAN']);
 $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
+$icd9Options = collect($icd9List ?? []);
+$sendSatuSehatUrl = $sendSatuSehatUrl ?? '';
+$unlockEkspertiseUrl = $unlockEkspertiseUrl ?? '';
 @endphp
 
 <!-- HEADER UTAMA VERIFIKASI & EKSPERTISE RADIOLOGI -->
@@ -236,6 +239,9 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                     $header = $item->saved_header;
                     $itemPaid = isset($item->is_paid) ? $item->is_paid : true;
                     $isLocked = (!$itemPaid || !$item->is_ready || $item->is_verified);
+                    $curIcd9Code = $item->selected_icd9_code ?? '87.44';
+                    $curIcd9Display = $item->selected_icd9_display ?? 'Routine chest x-ray, so described';
+                    $matchedInList = $icd9Options->firstWhere('code', $curIcd9Code);
                     @endphp
 
                     <div class="tab-pane fade {{ $index === 0 ? 'show active' : '' }}" id="content-item-{{ $index }}" role="tabpanel">
@@ -251,27 +257,63 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                             <div>Status handling untuk <strong>{{ $item->nama_pemeriksaan }}</strong> belum diproses oleh petugas radiografer. Form terkunci.</div>
                         </div>
                         @elseif($item->is_verified)
-                        <div class="alert alert-success d-flex align-items-center mb-3 fs--1 p-2 rounded-3 fw-semibold" style="background: rgba(5, 150, 105, 0.14); color: #059669; border: 1px solid rgba(5, 150, 105, 0.35);">
-                            <i class="fas fa-check-circle me-2 fs-0"></i>
-                            <div>Ekspertise ini telah diverifikasi final pada <strong>{{ !empty($header->tanggal_verifikasi) ? date('d-m-Y H:i', strtotime($header->tanggal_verifikasi)) : '-' }}</strong>. Data telah dikunci.</div>
+                        <div id="alert-verified-lock-{{ $item->detail_id }}" class="alert alert-success d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 fs--1 p-2 rounded-3 fw-semibold" style="background: rgba(5, 150, 105, 0.14); color: #059669; border: 1px solid rgba(5, 150, 105, 0.35);">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-check-circle me-2 fs-0"></i>
+                                <div>Ekspertise ini telah diverifikasi final pada <strong>{{ !empty($header->tanggal_verifikasi) ? date('d-m-Y H:i', strtotime($header->tanggal_verifikasi)) : '-' }}</strong>. Data saat ini terkunci.</div>
+                            </div>
                         </div>
                         @endif
 
-                        <form class="form-ekspertise-single" action="{{ route('menu_radiologi_handling_pasien_simpan_hasil') }}" method="POST">
+                        <form class="form-ekspertise-single" id="form-ekspertise-{{ $item->detail_id }}" action="{{ route('menu_radiologi_handling_pasien_simpan_hasil') }}" method="POST" data-can-edit="{{ ($itemPaid && $item->is_ready) ? '1' : '0' }}">
                             @csrf
                             <input type="hidden" name="code" value="{{ $code }}">
+                            <input type="hidden" name="no_registrasi" value="{{ $data->no_registrasi ?? '' }}">
                             <input type="hidden" name="transaksi_detail_id" value="{{ $item->detail_id }}">
                             <input type="hidden" name="order_rad_list_code" value="{{ $item->order_rad_list_code }}">
                             <input type="hidden" name="t_pemeriksaan_list_code" value="{{ $item->t_pemeriksaan_list_code }}">
 
-                            <div class="d-flex align-items-center justify-content-between p-2 mb-3 rounded-3" style="border: 1px solid var(--ent-grid-border); background: rgba(79, 70, 229, 0.05);">
-                                <div>
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 mb-3 rounded-3" style="border: 1px solid var(--ent-grid-border); background: rgba(79, 70, 229, 0.05);">
+                                <div class="d-flex align-items-center flex-wrap gap-1">
                                     <span class="fs--1 fw-bold"><i class="fas fa-stethoscope text-primary me-1"></i> {{ $item->nama_pemeriksaan }}</span>
                                     <span class="ent-badge ms-1" style="{{ $itemPaid ? 'background: rgba(5, 150, 105, 0.14); color: #059669; border: 1px solid rgba(5, 150, 105, 0.35);' : 'background: rgba(225, 29, 72, 0.14); color: #e11d48; border: 1px solid rgba(225, 29, 72, 0.35);' }}">
                                         {{ $item->status_pembayaran ?? 'LUNAS' }}
                                     </span>
+                                    <span class="ent-badge ms-1" style="background: rgba(79, 70, 229, 0.14); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.35);">
+                                        <i class="fas fa-cloud-upload-alt me-1"></i> {{ !empty($header) ? 'Siap Kirim SATUSEHAT' : 'Menunggu Hasil' }}
+                                    </span>
                                 </div>
                                 <span class="ent-badge" style="background: rgba(79, 70, 229, 0.12); color: var(--bs-body-color); border: 1px solid var(--ent-grid-border); font-family: 'JetBrains Mono', monospace;">{{ $item->t_pemeriksaan_list_code ?? '-' }}</span>
+                            </div>
+
+                            <!-- PILIHAN KODE ICD-9-CM UNTUK SATUSEHAT PROCEDURE -->
+                            <div class="p-2.5 mb-3 rounded-3" style="border: 1px solid rgba(79, 70, 229, 0.35); background: rgba(79, 70, 229, 0.05);">
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-1 mb-1.5">
+                                    <label class="ent-field-label mb-0">
+                                        <i class="fas fa-code text-primary me-1"></i> Kode ICD-9-CM (SATUSEHAT Procedure) <span class="text-danger">*</span>
+                                    </label>
+                                    <span class="fs--2 text-muted" style="font-family: 'JetBrains Mono', monospace;">icd-9-cm</span>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-md-7">
+                                        <select class="form-select ent-input form-select-sm select-icd9-preset" data-target-code="#icd9-code-{{ $item->detail_id }}" data-target-display="#icd9-display-{{ $item->detail_id }}" {{ $isLocked ? 'disabled' : '' }}>
+                                            @foreach($icd9Options as $opt9)
+                                            <option value="{{ $opt9->code }}" data-display="{{ $opt9->display }}" {{ $curIcd9Code === $opt9->code ? 'selected' : '' }}>
+                                                {{ $opt9->code }} — {{ $opt9->display }}
+                                            </option>
+                                            @endforeach
+                                            @if(!$matchedInList)
+                                            <option value="{{ $curIcd9Code }}" data-display="{{ $curIcd9Display }}" selected>
+                                                {{ $curIcd9Code }} — {{ $curIcd9Display ?: 'Custom ICD-9' }}
+                                            </option>
+                                            @endif
+                                        </select>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <input type="text" id="icd9-code-{{ $item->detail_id }}" name="icd9_code" class="form-control ent-input form-control-sm" value="{{ $curIcd9Code }}" placeholder="Kode ICD-9 (cth: 87.44)" required {{ $isLocked ? 'disabled readonly' : '' }}>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="icd9-display-{{ $item->detail_id }}" name="icd9_display" value="{{ $curIcd9Display }}">
                             </div>
 
                             <div class="mb-3 row g-2">
@@ -303,8 +345,8 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                                         <span><i class="fas fa-angle-right text-primary me-1 fs--2"></i> {{ $val->t_pem_list_val_name }}</span>
                                         <div class="d-flex align-items-center gap-1">
                                             @if(!empty($val->t_pem_list_val_satuan))<span class="ent-badge" style="background: rgba(2, 132, 199, 0.12); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.35);">{{ $val->t_pem_list_val_satuan }}</span>@endif
-                                            @if($optType != 'select' && $optType != 'option' && $optType != 'text' && $optType != 'input' && $optType != 'string' && !$isLocked)
-                                            <button type="button" class="btn btn-sm ent-btn ent-btn-reset py-0 px-2 btn-open-editor" data-target="#textarea-{{ $item->detail_id }}-{{ $val->t_pem_list_val_code }}" data-title="{{ $val->t_pem_list_val_name }}" title="Perbesar Teks Editor">
+                                            @if($optType != 'select' && $optType != 'option' && $optType != 'text' && $optType != 'input' && $optType != 'string')
+                                            <button type="button" class="btn btn-sm ent-btn ent-btn-reset py-0 px-2 btn-open-editor {{ $isLocked ? 'disabled' : '' }}" data-target="#textarea-{{ $item->detail_id }}-{{ $val->t_pem_list_val_code }}" data-title="{{ $val->t_pem_list_val_name }}" title="Perbesar Teks Editor" {{ $isLocked ? 'disabled' : '' }}>
                                                 <i class="fas fa-expand-arrows-alt"></i>
                                             </button>
                                             @endif
@@ -336,11 +378,9 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                                 <div class="mb-2 mt-3 p-2 rounded-3" style="border: 1px solid rgba(2, 132, 199, 0.35); background: rgba(2, 132, 199, 0.07);">
                                     <label class="form-label fw-bold fs--1 mb-1 d-flex justify-content-between align-items-center">
                                         <span><i class="fas fa-clipboard-check text-primary me-1 fs--2"></i> Kesan / Kesimpulan (Impression) <span class="text-danger">*</span></span>
-                                        @if(!$isLocked)
-                                        <button type="button" class="btn btn-sm ent-btn ent-btn-reset py-0 px-2 btn-open-editor" data-target="#textarea-kesan-{{ $item->detail_id }}" data-title="Kesan &amp; Kesimpulan">
+                                        <button type="button" class="btn btn-sm ent-btn ent-btn-reset py-0 px-2 btn-open-editor {{ $isLocked ? 'disabled' : '' }}" data-target="#textarea-kesan-{{ $item->detail_id }}" data-title="Kesan &amp; Kesimpulan" {{ $isLocked ? 'disabled' : '' }}>
                                             <i class="fas fa-expand-arrows-alt"></i>
                                         </button>
-                                        @endif
                                     </label>
                                     <textarea id="textarea-kesan-{{ $item->detail_id }}" class="form-control ent-input form-control-sm" name="kesan_kesimpulan" rows="5" placeholder="Ketik kesimpulan pemeriksaan radiologi di sini..." required {{ $isLocked ? 'readonly disabled' : '' }}>{{ $header->kesan_kesimpulan ?? '' }}</textarea>
                                 </div>
@@ -351,14 +391,37 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                                 </div>
                             </div>
 
-                            <div class="d-flex justify-content-end gap-2">
+                            <div class="d-flex justify-content-end flex-wrap gap-2">
                                 @if($item->is_verified)
+                                <button type="button" class="btn btn-sm ent-btn px-3 btn-buka-kunci-ekspertise"
+                                    data-transaksi-id="{{ $item->detail_id }}"
+                                    data-form-id="#form-ekspertise-{{ $item->detail_id }}"
+                                    style="background: rgba(217, 119, 6, 0.14); color: #d97706; border: 1px solid rgba(217, 119, 6, 0.45);">
+                                    <i class="fas fa-unlock me-1"></i> Buka Kunci Edit
+                                </button>
+                                <button type="button" class="btn btn-sm ent-btn px-3 btn-kirim-satusehat"
+                                    data-transaksi-id="{{ $item->detail_id }}"
+                                    data-no-reg="{{ $data->no_registrasi ?? '' }}"
+                                    data-code="{{ $item->order_rad_list_code }}"
+                                    data-form-id="#form-ekspertise-{{ $item->detail_id }}"
+                                    style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #ffffff; border: none;">
+                                    <i class="fas fa-paper-plane me-1"></i> Kirim ke SATUSEHAT
+                                </button>
                                 <button type="button" class="btn btn-sm ent-btn ent-btn-primary px-4 btn-cetak-hasil" data-code="{{ $code }}" data-reg="{{ $item->order_rad_list_code }}">
                                     <i class="fas fa-print me-1"></i> Cetak Hasil
                                 </button>
                                 @else
                                 <button type="submit" class="btn btn-sm ent-btn ent-btn-reset px-3 btn-save-ekspertise" {{ $isLocked ? 'disabled' : '' }}>
                                     <i class="fas fa-save me-1"></i> Simpan Draf
+                                </button>
+                                <button type="button" class="btn btn-sm ent-btn px-3 btn-kirim-satusehat"
+                                    data-transaksi-id="{{ $item->detail_id }}"
+                                    data-no-reg="{{ $data->no_registrasi ?? '' }}"
+                                    data-code="{{ $item->order_rad_list_code }}"
+                                    data-form-id="#form-ekspertise-{{ $item->detail_id }}"
+                                    style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #ffffff; border: none;"
+                                    {{ $isLocked ? 'disabled' : '' }}>
+                                    <i class="fas fa-paper-plane me-1"></i> Kirim ke SATUSEHAT
                                 </button>
                                 <button type="button" class="btn btn-sm ent-btn px-3 btn-verifikasi-final"
                                     data-transaksi-id="{{ $item->detail_id }}"
@@ -458,9 +521,11 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
     </div>
 </div>
 
-<!-- SCRIPT UNTUK AUTO-RENDER DICOM DI CARD & MODAL, EDITOR TEXT & VERIFIKASI -->
+<!-- SCRIPT UNTUK AUTO-RENDER DICOM DI CARD & MODAL, EDITOR TEXT, BUKA KUNCI, KIRIM SATUSEHAT & VERIFIKASI -->
 <script>
     window.RAD_FALLBACK_DICOM_URL = "{{ $resolvedFallbackDicom }}";
+    window.RAD_SEND_SATUSEHAT_URL = "{{ $sendSatuSehatUrl }}";
+    window.RAD_UNLOCK_EKSPERTISE_URL = "{{ $unlockEkspertiseUrl }}";
 
     window.ensureCornerstoneDicomReady = window.ensureCornerstoneDicomReady || function() {
         if (window._csDicomPromise) return window._csDicomPromise;
@@ -549,7 +614,6 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
             '<div class="col-6"><div class="ent-info-box py-2"><div class="info-label">Transfer Syntax / Deskripsi</div><div class="info-value text-truncate" title="' + transferSyntax + '">' + (seriesDesc !== '-' ? seriesDesc : transferSyntax) + '</div></div></div>';
     };
 
-    // Fungsi inti render DICOM langsung ke elemen target tanpa klik tombol
     window.renderDicomIntoElement = function(dicomUrl, viewportEl, metaListEl, statusEl, alertEl) {
         var targetUrl = dicomUrl || window.RAD_FALLBACK_DICOM_URL;
         if (!viewportEl) return Promise.reject(new Error('Viewport tidak ditemukan'));
@@ -608,7 +672,6 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
         });
     };
 
-    // Langsung tampilkan & render data.dcm di dalam card tanpa klik tombol
     window.renderDefaultDicomFallback = function(reasonMessage) {
         var alertBox = document.getElementById('orthanc-alert');
         var alertText = document.getElementById('orthanc-alert-text');
@@ -641,7 +704,6 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
         window.renderDefaultDicomFallback('Koneksi ke server PACS Orthanc gagal atau citra tidak ditemukan; menampilkan otomatis file public/dicom/data.dcm.');
     };
 
-    // Jika dibuka sebagai modal / via window.openDicomReaderModal, langsung proses & render otomatis
     window.openDicomReaderModal = function(dicomUrl, titleText) {
         var targetUrl = dicomUrl || window.RAD_FALLBACK_DICOM_URL;
         var modalEl = document.getElementById('modal-dicom-viewer');
@@ -673,8 +735,26 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
         var isGeneratingPdf = false;
         var activePdfAjax = null;
 
+        function setFormEditable($form, editable) {
+            if (!$form || !$form.length) return;
+            $form.find('input, select, textarea').each(function() {
+                var $el = $(this);
+                var type = ($el.attr('type') || '').toLowerCase();
+                if (type === 'hidden') return;
+                if (editable) {
+                    $el.prop('disabled', false).prop('readonly', false);
+                } else {
+                    if ($el.is('select')) {
+                        $el.prop('disabled', true);
+                    } else {
+                        $el.prop('disabled', true).prop('readonly', true);
+                    }
+                }
+            });
+            $form.find('.btn-open-editor, .btn-save-ekspertise, .btn-verifikasi-final').prop('disabled', !editable).toggleClass('disabled', !editable);
+        }
+
         $(document).ready(function() {
-            // Jika form ini tampil di dalam .modal, langsung render otomatis file DICOM modal
             var $parentModal = $('#card-dicom-viewport').closest('.modal');
             if ($parentModal.length) {
                 var modalCsEl = document.getElementById('card-dicom-viewport');
@@ -690,7 +770,6 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                 }, 250);
             }
 
-            // Fallback otomatis di card bila fetch Orthanc tidak mengisi galeri
             setTimeout(function() {
                 var loaderEl = document.getElementById('orthanc-loader');
                 var galleryEl = document.getElementById('orthanc-gallery');
@@ -703,6 +782,184 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                     window.renderDefaultDicomFallback('');
                 }
             }, 1800);
+        });
+
+        // Tombol buka kunci edit hasil ekspertise oleh dokter
+        $(document).on('click.radVerifModal', '.btn-buka-kunci-ekspertise', function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            var detailId = $btn.data('transaksi-id');
+            var formSelector = $btn.data('form-id');
+            var $form = formSelector ? $(formSelector) : $btn.closest('form');
+
+            if ($form.data('can-edit') != '1' && String($form.data('can-edit')) !== '1') {
+                Swal.fire("Terkunci", "Item belum lunas atau belum diproses radiografer.", "warning");
+                return;
+            }
+
+            Swal.fire({
+                title: "Buka Kunci Ekspertise?",
+                text: "Buka kunci form agar dokter dapat mengubah hasil ekspertise, kode ICD-9, dan mengirim ulang ke SATUSEHAT.",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonColor: "#d97706",
+                cancelButtonColor: "#64748b",
+                confirmButtonText: "Ya, Buka Kunci",
+                cancelButtonText: "Batal"
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+
+                var applyUnlockUi = function() {
+                    setFormEditable($form, true);
+                    $('#alert-verified-lock-' + detailId).removeClass('alert-success').addClass('alert-warning')
+                        .html('<i class="fas fa-unlock me-2"></i><span>Mode edit dibuka oleh dokter. Silakan ubah hasil lalu simpan atau kirim ke SATUSEHAT.</span>');
+                    $btn.replaceWith(
+                        '<button type="submit" form="' + $form.attr('id') + '" class="btn btn-sm ent-btn ent-btn-reset px-3 btn-save-ekspertise">' +
+                        '<i class="fas fa-save me-1"></i> Simpan Perubahan</button>'
+                    );
+                    if (!$form.find('.btn-verifikasi-final').length) {
+                        $form.find('.btn-kirim-satusehat').after(
+                            '<button type="button" class="btn btn-sm ent-btn px-3 btn-verifikasi-final" ' +
+                            'data-transaksi-id="' + detailId + '" ' +
+                            'style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #ffffff; border: none;">' +
+                            '<i class="fas fa-check-double me-1"></i> Verifikasi Final</button>'
+                        );
+                    }
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'info',
+                        title: 'Kunci ekspertise dibuka',
+                        showConfirmButton: false,
+                        timer: 1500
+                    });
+                };
+
+                if (window.RAD_UNLOCK_EKSPERTISE_URL) {
+                    $btn.prop('disabled', true);
+                    $.post(window.RAD_UNLOCK_EKSPERTISE_URL, {
+                        _token: "{{ csrf_token() }}",
+                        transaksi_detail_id: detailId
+                    }).done(function() {
+                        applyUnlockUi();
+                    }).fail(function(xhr) {
+                        $btn.prop('disabled', false);
+                        Swal.fire("Gagal", (xhr.responseJSON && xhr.responseJSON.message) || "Gagal membuka kunci di server.", "error");
+                    });
+                } else {
+                    applyUnlockUi();
+                }
+            });
+        });
+
+        // Tombol kirim data hasil ekspertise & tindakan radiologi ke SATUSEHAT
+        $(document).on('click.radVerifModal', '.btn-kirim-satusehat', function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            if ($btn.prop('disabled')) return;
+
+            var detailId = $btn.data('transaksi-id');
+            var noReg = $btn.data('no-reg');
+            var formSelector = $btn.data('form-id');
+            var $form = formSelector ? $(formSelector) : $btn.closest('form');
+
+            var kesanVal = $.trim($form.find('textarea[name="kesan_kesimpulan"]').val() || '');
+            var icd9Val = $.trim($form.find('input[name="icd9_code"]').val() || '');
+            if (!kesanVal) {
+                Swal.fire("Validasi", "Kesan / Kesimpulan wajib diisi sebelum mengirim ke SATUSEHAT.", "warning");
+                return;
+            }
+            if (!icd9Val) {
+                Swal.fire("Validasi", "Kode ICD-9-CM wajib dipilih atau diisi sebelum mengirim ke SATUSEHAT.", "warning");
+                return;
+            }
+
+            Swal.fire({
+                title: "Kirim ke SATUSEHAT?",
+                text: "Hasil ekspertise & kode ICD-9 akan disimpan ke antrean/list SATUSEHAT dan dikirimkan.",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonColor: "#0284c7",
+                cancelButtonColor: "#64748b",
+                confirmButtonText: "Ya, Kirim SATUSEHAT",
+                cancelButtonText: "Batal"
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+
+                var origHtml = $btn.html();
+                $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> Mengirim...');
+
+                // 1. Simpan dulu hasil & sinkron ke ss_clinical_resource
+                $.ajax({
+                    url: $form.attr('action'),
+                    type: 'POST',
+                    dataType: 'json',
+                    data: $form.serialize()
+                }).done(function(saveRes) {
+                    var payloadKirim = {
+                        _token: "{{ csrf_token() }}",
+                        transaksi_detail_id: detailId,
+                        no_registrasi: noReg,
+                        code: "{{ $code }}",
+                        reg: $form.find('input[name="order_rad_list_code"]').val(),
+                        icd9_code: icd9Val,
+                        icd9_display: $form.find('input[name="icd9_display"]').val(),
+                        resource_id: (saveRes && saveRes.satusehat_sync && saveRes.satusehat_sync.resource_id) ? saveRes.satusehat_sync.resource_id : null
+                    };
+
+                    if (window.RAD_SEND_SATUSEHAT_URL) {
+                        $.ajax({
+                            url: window.RAD_SEND_SATUSEHAT_URL,
+                            type: 'POST',
+                            dataType: 'json',
+                            data: payloadKirim
+                        }).done(function(sendRes) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Terkirim ke SATUSEHAT',
+                                text: (sendRes && sendRes.message) || 'Data tindakan & hasil radiologi berhasil dikirim ke SATUSEHAT.'
+                            });
+                        }).fail(function(xhr) {
+                            var errTxt = (xhr.responseJSON && xhr.responseJSON.message)
+                                ? xhr.responseJSON.message
+                                : 'Hasil tersimpan di list SATUSEHAT, namun pengiriman API SATUSEHAT gagal.';
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Gagal Kirim SATUSEHAT',
+                                text: errTxt
+                            });
+                        }).always(function() {
+                            $btn.prop('disabled', false).html(origHtml);
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Masuk List SATUSEHAT',
+                            text: 'Hasil ekspertise & kode ICD-9 (' + icd9Val + ') telah diperbarui di list SATUSEHAT dan siap dikirim.'
+                        });
+                        $btn.prop('disabled', false).html(origHtml);
+                    }
+                }).fail(function(xhr) {
+                    $btn.prop('disabled', false).html(origHtml);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyimpan',
+                        text: (xhr.responseJSON && xhr.responseJSON.message) || 'Gagal menyimpan hasil sebelum kirim ke SATUSEHAT.'
+                    });
+                });
+            });
+        });
+
+        // Sinkronisasi dropdown ICD-9 ke input kode & display
+        $(document).on('change.radVerifModal', '.select-icd9-preset', function() {
+            var $sel = $(this);
+            var codeVal = String($sel.val() || '').trim();
+            var dispVal = String($sel.find('option:selected').data('display') || '').trim();
+            var targetCode = $sel.data('target-code');
+            var targetDisplay = $sel.data('target-display');
+
+            if (targetCode) $(targetCode).val(codeVal);
+            if (targetDisplay) $(targetDisplay).val(dispVal);
         });
 
         $(document).on('click.radVerifModal', '.btn-dicom-tool', function(e) {
@@ -732,6 +989,7 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
 
         $(document).on('click.radVerifModal', '.btn-open-editor', function(e) {
             e.preventDefault();
+            if ($(this).prop('disabled')) return;
             currentTargetId = $(this).data('target');
             var title = $(this).data('title');
             var currentText = $(currentTargetId).val();
@@ -770,15 +1028,16 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
             $.ajax({
                 url: form.attr('action'),
                 type: 'POST',
+                dataType: 'json',
                 data: form.serialize(),
                 success: function(response) {
                     Swal.fire({
                         toast: true,
                         position: 'top-end',
                         icon: 'success',
-                        title: response.message || 'Ekspertise berhasil disimpan',
+                        title: response.message || 'Ekspertise tersimpan & masuk ke list SATUSEHAT',
                         showConfirmButton: false,
-                        timer: 1500
+                        timer: 1800
                     });
                 },
                 error: function(xhr) {
@@ -814,7 +1073,7 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
 
             Swal.fire({
                 title: "Verifikasi Hasil?",
-                text: "Apakah Anda yakin ekspertise ini sudah benar? Setelah diverifikasi, data akan dikunci.",
+                text: "Apakah Anda yakin ekspertise ini sudah benar? Data juga akan disiapkan ke list SATUSEHAT dan dikunci setelah diverifikasi.",
                 icon: "warning",
                 showCancelButton: true,
                 confirmButtonColor: "#4f46e5",
@@ -827,13 +1086,14 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                     $.ajax({
                         url: form.attr('action'),
                         type: 'POST',
+                        dataType: 'json',
                         data: form.serialize(),
                         success: function() {
                             $.post("{{ route('radiologi.verifikasi_final') }}", {
                                 _token: "{{ csrf_token() }}",
                                 transaksi_detail_id: detailId
                             }, function(res) {
-                                Swal.fire("Terverifikasi!", "Hasil radiologi berhasil diverifikasi dan dikunci.", "success").then(() => {
+                                Swal.fire("Terverifikasi!", "Hasil radiologi berhasil diverifikasi, masuk list SATUSEHAT, dan dikunci.", "success").then(() => {
                                     location.reload();
                                 });
                             }).fail(function() {
@@ -841,9 +1101,12 @@ $resolvedFallbackDicom = $fallbackDicomUrl ?? asset('dicom/data.dcm');
                                 Swal.fire("Gagal", "Terjadi kesalahan saat memverifikasi data.", "error");
                             });
                         },
-                        error: function() {
+                        error: function(xhr) {
                             $btn.prop('disabled', false);
-                            Swal.fire("Gagal Menyimpan", "Periksa kembali isian form Anda.", "error");
+                            var msg = (xhr.responseJSON && xhr.responseJSON.message)
+                                ? xhr.responseJSON.message
+                                : 'Periksa kembali isian form Anda.';
+                            Swal.fire("Gagal Menyimpan", msg, "error");
                         }
                     });
                 }

@@ -5,15 +5,18 @@ namespace App\Http\Controllers\Hrm;
 use App\Exports\GajiPegawaiExport;
 use App\Http\Controllers\Controller;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Code;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpParser\Node\Stmt\TryCatch;
@@ -150,106 +153,606 @@ class HrmController extends Controller
             return false;
         }
     }
-    public function personal_data($akses, $id)
+    public function personal_data($akses, $id, Request $request)
     {
-        if ($this->url_akses($akses, $id) == true) {
-            return view('app-hrm.dashboard.personal-data', ['akses' => $akses, 'code' => $id]);
-        } else {
+        if ($this->url_akses($akses, $id) !== true) {
             return Redirect::to('dashboard/home');
         }
+
+        $user  = Auth::user();
+        $bulan = max(1, min(12, (int) $request->input('bulan', date('m'))));
+        $tahun = (int) $request->input('tahun', date('Y'));
+
+        // 1. Data Pegawai
+        $pegawai = null;
+        if (Schema::hasTable('hrm_master_pegawai')) {
+            $hasDeptCol = $this->personalHasColumn('hrm_master_pegawai', 'hrm_departemen_code')
+                && Schema::hasTable('hrm_departemen');
+
+            $query = DB::table('hrm_master_pegawai as p')
+                ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code');
+
+            if ($hasDeptCol) {
+                $query->leftJoin('hrm_departemen as d', 'p.hrm_departemen_code', '=', 'd.hrm_departemen_code');
+            }
+
+            $selects = [
+                'p.*',
+                'pos.hrm_master_position_name',
+            ];
+            if ($hasDeptCol) {
+                $selects[] = 'd.hrm_departemen_name';
+            }
+
+            $pegawaiCode = $request->input('pegawai_code')
+                ?: ($user->hrm_m_pegawai_code ?? $user->pegawai_code ?? $user->access_code ?? null);
+
+            if (!empty($pegawaiCode)) {
+                $pegawai = (clone $query)->select($selects)->where('p.hrm_m_pegawai_code', $pegawaiCode)->first();
+            }
+            if (!$pegawai && !empty($user->email ?? null) && $this->personalHasColumn('hrm_master_pegawai', 'hrm_m_pegawai_email')) {
+                $pegawai = (clone $query)->select($selects)->where('p.hrm_m_pegawai_email', $user->email)->first();
+            }
+            if (!$pegawai && !empty($user->userid ?? null) && $this->personalHasColumn('hrm_master_pegawai', 'userid')) {
+                $pegawai = (clone $query)->select($selects)->where('p.userid', $user->userid)->first();
+            }
+        }
+
+        $pegawaiCode = $pegawai->hrm_m_pegawai_code ?? ($user->access_code ?? 'EMP-2025-001');
+        $fotoUrl     = $this->resolvePersonalFotoUrl($pegawai->hrm_m_pegawai_img ?? null) ?? asset('asset/img/team/4.jpg');
+
+        // 2. Rekap Kehadiran
+        $rekapAbsensi = [
+            'hadir'      => 0,
+            'terlambat'  => 0,
+            'dinas_luar' => 0,
+            'izin'       => 0,
+            'sakit'      => 0,
+            'cuti'       => 0,
+            'alpa'       => 0,
+            'jam_lembur' => 0.0,
+            'total_hari' => 0,
+            'persen'     => 0,
+        ];
+
+        if (Schema::hasTable('hrm_absensi')) {
+            $rowsAbs = DB::table('hrm_absensi')
+                ->where('hrm_m_pegawai_code', $pegawaiCode)
+                ->whereMonth('hrm_absensi_date', $bulan)
+                ->whereYear('hrm_absensi_date', $tahun)
+                ->get();
+
+            foreach ($rowsAbs as $abs) {
+                $st = strtolower((string) ($abs->hrm_absensi_status ?? ''));
+                if (array_key_exists($st, $rekapAbsensi)) {
+                    $rekapAbsensi[$st]++;
+                }
+                $rekapAbsensi['jam_lembur'] += (float) ($abs->hrm_absensi_overtime_hours ?? 0);
+            }
+
+            $rekapAbsensi['total_hari'] = $rowsAbs->count();
+            $efektif = $rekapAbsensi['hadir'] + $rekapAbsensi['terlambat'] + $rekapAbsensi['dinas_luar'];
+            $rekapAbsensi['persen'] = $rekapAbsensi['total_hari'] > 0
+                ? round(($efektif / $rekapAbsensi['total_hari']) * 100, 1)
+                : 0;
+            $rekapAbsensi['jam_lembur'] = round($rekapAbsensi['jam_lembur'], 2);
+        }
+
+        // 3. Sisa Cuti Tahunan
+        $jatahCutiTahunan = 12;
+        $cutiTerpakai = 0;
+        if (Schema::hasTable('hrm_pengajuan_cuti_izin')) {
+            $cutiTerpakai = (float) DB::table('hrm_pengajuan_cuti_izin')
+                ->where('hrm_m_pegawai_code', $pegawaiCode)
+                ->where('jenis_pengajuan', 'cuti')
+                ->where('status', 'approved')
+                ->whereYear('tanggal_mulai', $tahun)
+                ->sum('jumlah_hari');
+        }
+        $sisaCuti = max(0, $jatahCutiTahunan - $cutiTerpakai);
+
+        // 4. Master KPI Departemen
+        $kpiList = collect();
+        $skorKpi = 0.0;
+        if (Schema::hasTable('hrm_kpi_master')) {
+            $kpiQuery = DB::table('hrm_kpi_master');
+            if (!empty($pegawai->hrm_departemen_code ?? null) && $this->personalHasColumn('hrm_kpi_master', 'hrm_departemen_code')) {
+                $kpiQuery->where('hrm_departemen_code', $pegawai->hrm_departemen_code);
+            }
+            $kpiList = $kpiQuery->limit(5)->get();
+            if ($kpiList->isNotEmpty()) {
+                $skorKpi = round(min(100, (float) $kpiList->sum('hrm_kpi_master_bobot')), 1);
+            }
+        }
+
+        // 5. Riwayat Pengalaman Kerja & Pendidikan
+        $pengalamanList = Schema::hasTable('hrm_pegawai_pengalaman')
+            ? DB::table('hrm_pegawai_pengalaman')
+            ->where('hrm_m_pegawai_code', $pegawaiCode)
+            ->orderByDesc('is_current')
+            ->orderByDesc('id_hrm_pegawai_pengalaman')
+            ->get()
+            : collect();
+
+        $pendidikanList = Schema::hasTable('hrm_pegawai_pendidikan')
+            ? DB::table('hrm_pegawai_pendidikan')
+            ->where('hrm_m_pegawai_code', $pegawaiCode)
+            ->orderByDesc('id_hrm_pegawai_pendidikan')
+            ->get()
+            : collect();
+
+        // 6. Log Aktivitas Terbaru
+        $aktivitas = collect();
+        if (Schema::hasTable('hrm_pengajuan_cuti_izin')) {
+            $cutiLogs = DB::table('hrm_pengajuan_cuti_izin')
+                ->where('hrm_m_pegawai_code', $pegawaiCode)
+                ->orderByDesc('created_at')
+                ->limit(4)
+                ->get()
+                ->map(function ($r) {
+                    return [
+                        'tanggal' => Carbon::parse($r->tanggal_mulai)->format('d M'),
+                        'sort_at' => $r->created_at ?? $r->tanggal_mulai,
+                        'icon'    => 'fas fa-plane',
+                        'color'   => '#d97706',
+                        'bg'      => 'rgba(245, 158, 11, 0.12)',
+                        'teks'    => 'Pengajuan ' . strtoupper($r->jenis_pengajuan) . ' (' . $r->jumlah_hari . ' hari) — status ' . $r->status . '.',
+                    ];
+                });
+            $aktivitas = $aktivitas->merge($cutiLogs);
+        }
+
+        if (Schema::hasTable('hrm_pengajuan_lembur')) {
+            $lemburLogs = DB::table('hrm_pengajuan_lembur')
+                ->where('hrm_m_pegawai_code', $pegawaiCode)
+                ->orderByDesc('created_at')
+                ->limit(4)
+                ->get()
+                ->map(function ($r) {
+                    return [
+                        'tanggal' => Carbon::parse($r->hrm_lembur_date)->format('d M'),
+                        'sort_at' => $r->created_at ?? $r->hrm_lembur_date,
+                        'icon'    => 'fas fa-clock',
+                        'color'   => '#6366f1',
+                        'bg'      => 'rgba(79, 70, 229, 0.12)',
+                        'teks'    => 'Lembur ' . $r->hrm_lembur_total_hours . ' jam (' . $r->hrm_lembur_date . ') — status ' . $r->hrm_lembur_status . '.',
+                    ];
+                });
+            $aktivitas = $aktivitas->merge($lemburLogs);
+        }
+
+        $aktivitas = $aktivitas->sortByDesc('sort_at')->take(6)->values();
+
+        return view('app-hrm.dashboard.personal-data', [
+            'akses'            => $akses,
+            'code'             => $id,
+            'pegawai'          => $pegawai,
+            'pegawaiCode'      => $pegawaiCode,
+            'fotoUrl'          => $fotoUrl,
+            'bulan'            => sprintf('%02d', $bulan),
+            'tahun'            => $tahun,
+            'rekapAbsensi'     => $rekapAbsensi,
+            'jatahCutiTahunan' => $jatahCutiTahunan,
+            'cutiTerpakai'     => $cutiTerpakai,
+            'sisaCuti'         => $sisaCuti,
+            'kpiList'          => $kpiList,
+            'skorKpi'          => $skorKpi,
+            'pengalamanList'   => $pengalamanList,
+            'pendidikanList'   => $pendidikanList,
+            'aktivitas'        => $aktivitas,
+        ]);
     }
+
     public function personal_data_update_desc(Request $request)
     {
-        return view('app-hrm.dashboard.form.form-update-desc');
+        // Jika dipanggil sebagai POST simpan data (AJAX)
+        if ($request->isMethod('post') && $request->has('simpan_profil')) {
+            $validated = $request->validate([
+                'pegawai_code' => 'required|string|max:50',
+                'deskripsi'    => 'nullable|string|max:2000',
+                'no_hp'        => 'nullable|string|max:30',
+                'alamat'       => 'nullable|string|max:500',
+            ]);
+
+            if (Schema::hasTable('hrm_master_pegawai')) {
+                $update = ['updated_at' => now()];
+                if ($this->personalHasColumn('hrm_master_pegawai', 'hrm_m_pegawai_desc')) {
+                    $update['hrm_m_pegawai_desc'] = $validated['deskripsi'] ?? null;
+                }
+                if ($this->personalHasColumn('hrm_master_pegawai', 'hrm_m_pegawai_phone')) {
+                    $update['hrm_m_pegawai_phone'] = $validated['no_hp'] ?? null;
+                }
+                if ($this->personalHasColumn('hrm_master_pegawai', 'hrm_m_pegawai_address')) {
+                    $update['hrm_m_pegawai_address'] = $validated['alamat'] ?? null;
+                }
+
+                DB::table('hrm_master_pegawai')
+                    ->where('hrm_m_pegawai_code', $validated['pegawai_code'])
+                    ->update($update);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Deskripsi & profil pegawai berhasil diperbarui.',
+            ]);
+        }
+
+        // Default: tampilkan view form modal yang sudah ada
+        $code = $request->input('code') ?: (Auth::user()->access_code ?? '');
+        $pegawai = Schema::hasTable('hrm_master_pegawai')
+            ? DB::table('hrm_master_pegawai')->where('hrm_m_pegawai_code', $code)->first()
+            : null;
+
+        return view('app-hrm.dashboard.form.form-update-desc', [
+            'code'    => $code,
+            'pegawai' => $pegawai,
+        ]);
+    }
+    public function updateProfil(Request $request, $akses, $id)
+    {
+        $pegawaiId = $request->input('id_hrm_m_pegawai');
+
+        $pegawai = DB::table('hrm_master_pegawai')
+            ->where('id_hrm_m_pegawai', $pegawaiId)
+            ->first();
+
+        if (!$pegawai) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data pegawai tidak ditemukan.',
+            ], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'hrm_m_pegawai_code'     => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('hrm_master_pegawai', 'hrm_m_pegawai_code')->ignore($pegawaiId, 'id_hrm_m_pegawai'),
+            ],
+            'hrm_m_pegawai_nip'      => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('hrm_master_pegawai', 'hrm_m_pegawai_nip')->ignore($pegawaiId, 'id_hrm_m_pegawai'),
+            ],
+            'hrm_m_pegawai_nik'      => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('hrm_master_pegawai', 'hrm_m_pegawai_nik')->ignore($pegawaiId, 'id_hrm_m_pegawai'),
+            ],
+            'hrm_m_pegawai_name'     => 'required|string|max:255',
+            'hrm_master_pegawai_dob' => 'required|date',
+            'hrm_master_pegawai_dop' => 'required|string|max:255',
+            'hrm_m_pegawai_agama'    => 'required|string|max:100',
+            'hrm_m_pegawai_sex'      => 'required|string|max:20',
+            'hrm_m_pegawai_hp'       => 'required|string|max:30',
+            'hrm_m_pegawai_email'    => 'required|email|max:255',
+            'hrm_m_position_code'    => 'required|string|max:255',
+            'hrm_departemen_code'    => 'nullable|string|max:50',
+            'hrm_m_position_loc'     => 'required|string|max:255',
+            'hrm_m_jam_kerja_code'   => 'nullable|string|max:50',
+            'hrm_m_pegawai_address'  => 'required|string',
+            'hrm_m_pegawai_status'   => 'required|string|max:30',
+            'hrm_m_pegawai_img'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'hrm_m_pegawai_code.unique' => 'Kode pegawai sudah digunakan oleh pegawai lain.',
+            'hrm_m_pegawai_nip.unique'  => 'NIP sudah terdaftar pada pegawai lain.',
+            'hrm_m_pegawai_nik.unique'  => 'NIK sudah terdaftar pada pegawai lain.',
+            'hrm_m_pegawai_img.max'     => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $imgPath = $pegawai->hrm_m_pegawai_img;
+
+        if ($request->hasFile('hrm_m_pegawai_img')) {
+            if (!empty($imgPath) && Storage::disk('public')->exists($imgPath)) {
+                Storage::disk('public')->delete($imgPath);
+            }
+            $imgPath = $request->file('hrm_m_pegawai_img')->store('pegawai/foto', 'public');
+        }
+
+        DB::table('hrm_master_pegawai')
+            ->where('id_hrm_m_pegawai', $pegawaiId)
+            ->update([
+                'hrm_m_pegawai_code'     => $request->hrm_m_pegawai_code,
+                'hrm_m_pegawai_nip'      => $request->hrm_m_pegawai_nip,
+                'hrm_m_pegawai_nik'      => $request->hrm_m_pegawai_nik,
+                'hrm_m_pegawai_name'     => $request->hrm_m_pegawai_name,
+                'hrm_master_pegawai_dob' => $request->hrm_master_pegawai_dob,
+                'hrm_master_pegawai_dop' => $request->hrm_master_pegawai_dop,
+                'hrm_m_pegawai_agama'    => $request->hrm_m_pegawai_agama,
+                'hrm_m_pegawai_sex'      => $request->hrm_m_pegawai_sex,
+                'hrm_m_pegawai_hp'       => $request->hrm_m_pegawai_hp,
+                'hrm_m_pegawai_email'    => $request->hrm_m_pegawai_email,
+                'hrm_m_position_code'    => $request->hrm_m_position_code,
+                'hrm_departemen_code'    => $request->hrm_departemen_code,
+                'hrm_m_position_loc'     => $request->hrm_m_position_loc,
+                'hrm_m_jam_kerja_code'   => $request->hrm_m_jam_kerja_code,
+                'hrm_m_pegawai_address'  => $request->hrm_m_pegawai_address,
+                'hrm_m_pegawai_img'      => $imgPath,
+                'hrm_m_pegawai_status'   => $request->hrm_m_pegawai_status,
+                'updated_at'             => now(),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data profil pegawai berhasil diperbarui.',
+        ]);
+    }
+    public function personal_pengalaman_store(Request $request)
+    {
+        if (!Schema::hasTable('hrm_pegawai_pengalaman')) {
+            return response()->json(['success' => false, 'message' => 'Tabel hrm_pegawai_pengalaman belum tersedia.'], 500);
+        }
+
+        $validated = $request->validate([
+            'pegawai_code'  => 'required|string|max:50',
+            'posisi'        => 'required|string|max:150',
+            'perusahaan'    => 'required|string|max:150',
+            'lokasi'        => 'nullable|string|max:120',
+            'tahun_mulai'   => 'required|string|max:10',
+            'tahun_selesai' => 'nullable|string|max:20',
+            'is_current'    => 'nullable|boolean',
+            'deskripsi'     => 'nullable|string|max:1000',
+        ]);
+
+        $isCurrent = !empty($validated['is_current']) ? 1 : 0;
+
+        $newId = DB::table('hrm_pegawai_pengalaman')->insertGetId([
+            'hrm_m_pegawai_code' => $validated['pegawai_code'],
+            'posisi'             => $validated['posisi'],
+            'perusahaan'         => $validated['perusahaan'],
+            'lokasi'             => $validated['lokasi'] ?? null,
+            'tahun_mulai'        => $validated['tahun_mulai'],
+            'tahun_selesai'      => $isCurrent ? 'Sekarang' : ($validated['tahun_selesai'] ?? null),
+            'is_current'         => $isCurrent,
+            'deskripsi'          => $validated['deskripsi'] ?? null,
+            'created_at'         => now(),
+            'updated_at'         => now(),
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Pengalaman kerja berhasil ditambahkan.', 'id' => $newId]);
+    }
+
+    public function personal_pengalaman_delete(Request $request)
+    {
+        $request->validate(['id' => 'required|integer']);
+
+        DB::table('hrm_pegawai_pengalaman')
+            ->where('id_hrm_pegawai_pengalaman', $request->id)
+            ->delete();
+
+        return response()->json(['success' => true, 'message' => 'Pengalaman kerja berhasil dihapus.']);
+    }
+
+    public function personal_pendidikan_store(Request $request)
+    {
+        if (!Schema::hasTable('hrm_pegawai_pendidikan')) {
+            return response()->json(['success' => false, 'message' => 'Tabel hrm_pegawai_pendidikan belum tersedia.'], 500);
+        }
+
+        $validated = $request->validate([
+            'pegawai_code'    => 'required|string|max:50',
+            'institusi'       => 'required|string|max:150',
+            'jenjang_jurusan' => 'required|string|max:150',
+            'tahun_mulai'     => 'required|string|max:10',
+            'tahun_selesai'   => 'nullable|string|max:20',
+            'nilai_ipk'       => 'nullable|string|max:20',
+            'keterangan'      => 'nullable|string|max:1000',
+        ]);
+
+        $newId = DB::table('hrm_pegawai_pendidikan')->insertGetId([
+            'hrm_m_pegawai_code' => $validated['pegawai_code'],
+            'institusi'          => $validated['institusi'],
+            'jenjang_jurusan'    => $validated['jenjang_jurusan'],
+            'tahun_mulai'        => $validated['tahun_mulai'],
+            'tahun_selesai'      => $validated['tahun_selesai'] ?? null,
+            'nilai_ipk'          => $validated['nilai_ipk'] ?? null,
+            'keterangan'         => $validated['keterangan'] ?? null,
+            'created_at'         => now(),
+            'updated_at'         => now(),
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Riwayat pendidikan berhasil ditambahkan.', 'id' => $newId]);
+    }
+
+    public function personal_pendidikan_delete(Request $request)
+    {
+        $request->validate(['id' => 'required|integer']);
+
+        DB::table('hrm_pegawai_pendidikan')
+            ->where('id_hrm_pegawai_pendidikan', $request->id)
+            ->delete();
+
+        return response()->json(['success' => true, 'message' => 'Riwayat pendidikan berhasil dihapus.']);
+    }
+
+    private function personalHasColumn($table, $column)
+    {
+        static $cache = [];
+        $key = $table . '.' . $column;
+        if (!array_key_exists($key, $cache)) {
+            $cache[$key] = Schema::hasTable($table) && Schema::hasColumn($table, $column);
+        }
+        return $cache[$key];
+    }
+
+    private function resolvePersonalFotoUrl($rawImg)
+    {
+        $raw = trim((string) ($rawImg ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $raw)) {
+            return $raw;
+        }
+
+        $clean = ltrim(str_replace('\\', '/', $raw), '/');
+        if (strpos($clean, 'public/storage/') === 0) {
+            $rel = substr($clean, strlen('public/storage/'));
+        } elseif (strpos($clean, 'storage/') === 0) {
+            $rel = substr($clean, strlen('storage/'));
+        } elseif (strpos($clean, 'pegawai/') === 0) {
+            $rel = $clean;
+        } else {
+            $rel = 'pegawai/profile/PA/' . basename($clean);
+        }
+
+        $segments = array_map('rawurlencode', explode('/', $rel));
+        return asset('storage/' . implode('/', $segments));
     }
     public function hrm_data_kehadiran_rekap($akses, $id)
     {
         if ($this->url_akses_sub($akses, $id) == true) {
-            // Ambil data pegawai menggunakan tabel hrm_master_pegawai
             $staffs = DB::table('hrm_master_pegawai')
-                ->select('id_hrm_m_pegawai as id', 'hrm_m_pegawai_name as name')
+                ->select(
+                    'id_hrm_m_pegawai as id',
+                    'hrm_m_pegawai_code as code',
+                    'hrm_m_pegawai_name as name'
+                )
                 ->orderBy('hrm_m_pegawai_name', 'asc')
                 ->get();
 
             return view('app-hrm.data-kehadiran.abesnsi', [
                 'akses'  => $akses,
                 'code'   => $id,
-                'staffs' => $staffs
+                'staffs' => $staffs,
             ]);
-        } else {
-            return Redirect::to('dashboard/home');
         }
+
+        return Redirect::to('dashboard/home');
     }
+
     public function data_kehadiran_search(Request $request)
     {
-        $daftar_hari = array(
+        $daftar_hari = [
             'Sun' => 'Minggu',
             'Mon' => 'Senin',
             'Tue' => 'Selasa',
             'Wed' => 'Rabu',
             'Thu' => 'Kamis',
             'Fri' => 'Jumat',
-            'Sat' => 'Sabtu'
-        );
+            'Sat' => 'Sabtu',
+        ];
 
-        $bulan = sprintf('%02d', $request->bulan); // Format: '01' - '12'
-        $tahun = $request->tahun;                   // Format: '2026'
-        $nama  = $request->nama;                    // ID Pegawai (id_hrm_m_pegawai)
+        $bulanList = [
+            '01' => 'Januari',
+            '02' => 'Februari',
+            '03' => 'Maret',
+            '04' => 'April',
+            '05' => 'Mei',
+            '06' => 'Juni',
+            '07' => 'Juli',
+            '08' => 'Agustus',
+            '09' => 'September',
+            '10' => 'Oktober',
+            '11' => 'November',
+            '12' => 'Desember',
+        ];
 
-        // 1. Ambil Data Pegawai
+        $bulanInt = max(1, min(12, (int) ($request->bulan ?: date('m'))));
+        $bulan    = sprintf('\%02d', $bulanInt);
+        $tahun    = (int) ($request->tahun ?: date('Y'));
+        $nama     = $request->nama;
+
+        // 1. Ambil Data Pegawai + Jabatan & Departemen (jika ada)
         $pegawai = null;
         if (!empty($nama)) {
-            $pegawai = DB::table('hrm_master_pegawai')
-                ->where('id_hrm_m_pegawai', $nama)
+            $queryPegawai = DB::table('hrm_master_pegawai as p')
+                ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code');
+
+            if (Schema::hasColumn('hrm_master_pegawai', 'hrm_departemen_code')) {
+                $queryPegawai->leftJoin('hrm_departemen as d', 'p.hrm_departemen_code', '=', 'd.hrm_departemen_code');
+            }
+
+            $selectPegawai = [
+                'p.*',
+                'pos.hrm_master_position_name',
+            ];
+            if (Schema::hasColumn('hrm_master_pegawai', 'hrm_departemen_code')) {
+                $selectPegawai[] = 'd.hrm_departemen_name';
+            }
+
+            $pegawai = $queryPegawai->select($selectPegawai)
+                ->where('p.id_hrm_m_pegawai', $nama)
                 ->first();
         }
 
-        // 2. Ambil Master Jam Kerja
-        $master_jam_kerja = DB::table('hrm_master_jam_kerja')->get()->keyBy('hrm_m_jam_kerja_code');
+        // Normalisasi Foto Pegawai
+        $fotoPegawaiUrl = null;
+        if ($pegawai && !empty($pegawai->hrm_m_pegawai_img)) {
+            $rawImg = trim((string)$pegawai->hrm_m_pegawai_img);
+            if (preg_match('#^https?://#i', $rawImg)) {
+                $fotoPegawaiUrl = $rawImg;
+            } else {
+                $clean = ltrim(str_replace('\\', '/', $rawImg), '/');
+                if (str_starts_with($clean, 'public/storage/')) {
+                    $rel = substr($clean, strlen('public/storage/'));
+                } elseif (str_starts_with($clean, 'storage/')) {
+                    $rel = substr($clean, strlen('storage/'));
+                } elseif (str_starts_with($clean, 'pegawai/')) {
+                    $rel = $clean;
+                } else {
+                    $rel = 'pegawai/profile/PA/' . basename($clean);
+                }
+                $encoded = collect(explode('/', $rel))->map(fn($s) => rawurlencode($s))->implode('/');
+                $fotoPegawaiUrl = asset('storage/' . $encoded);
+            }
+        }
 
-        // Shift Default Pegawai
+        // 2. Master Jam Kerja
+        $master_jam_kerja = DB::table('hrm_master_jam_kerja')->get()->keyBy('hrm_m_jam_kerja_code');
         $default_shift_code = $pegawai->hrm_m_jam_kerja_code ?? 'JK-REGULAR';
         $default_jam_kerja  = $master_jam_kerja[$default_shift_code] ?? $master_jam_kerja->first();
 
-        // 3. Ambil Plot Jadwal Shift Khusus (hrm_jadwal_shift)
+        $pegawai_code = $pegawai ? ($pegawai->hrm_m_pegawai_code ?? $pegawai->id_hrm_m_pegawai) : null;
+
+        // 3. Jadwal Shift Khusus
         $jadwal_khusus = collect();
-        if ($pegawai) {
-            $pegawai_code = $pegawai->hrm_m_pegawai_code ?? $pegawai->id_hrm_m_pegawai;
+        if ($pegawai_code) {
             $jadwal_khusus = DB::table('hrm_jadwal_shift')
                 ->where('hrm_m_pegawai_code', $pegawai_code)
-                ->whereMonth('hrm_jadwal_date', $bulan)
+                ->whereMonth('hrm_jadwal_date', $bulanInt)
                 ->whereYear('hrm_jadwal_date', $tahun)
                 ->get()
-                ->keyBy('hrm_jadwal_date');
+                ->keyBy(fn($row) => substr((string)$row->hrm_jadwal_date, 0, 10));
         }
 
-        // 4. Ambil Data Absensi Real
+        // 4. Data Absensi
         $query_absensi = DB::table('hrm_absensi')
-            ->whereMonth('hrm_absensi_date', $bulan)
+            ->whereMonth('hrm_absensi_date', $bulanInt)
             ->whereYear('hrm_absensi_date', $tahun);
 
-        if ($pegawai) {
-            $pegawai_code = $pegawai->hrm_m_pegawai_code ?? $pegawai->id_hrm_m_pegawai;
+        if ($pegawai_code) {
             $query_absensi->where('hrm_m_pegawai_code', $pegawai_code);
         }
 
-        $absensi = $query_absensi->get()->keyBy('hrm_absensi_date');
+        $absensi = $query_absensi->get()
+            ->keyBy(fn($row) => substr((string)$row->hrm_absensi_date, 0, 10));
 
-        // 5. AMBIL DATA LEMBUR DARI TABEL hrm_pengajuan_lembur
+        // 5. Data Lembur Approved
         $data_lembur = collect();
-        if ($pegawai) {
-            $pegawai_code = $pegawai->hrm_m_pegawai_code ?? $pegawai->id_hrm_m_pegawai;
+        if ($pegawai_code) {
             $data_lembur = DB::table('hrm_pengajuan_lembur')
                 ->where('hrm_m_pegawai_code', $pegawai_code)
-                ->whereMonth('hrm_lembur_date', $bulan)
+                ->whereMonth('hrm_lembur_date', $bulanInt)
                 ->whereYear('hrm_lembur_date', $tahun)
                 ->where('hrm_lembur_status', 'approved')
                 ->get()
-                ->keyBy('hrm_lembur_date');
+                ->keyBy(fn($row) => substr((string)$row->hrm_lembur_date, 0, 10));
         }
 
-        // 6. Build Data Per Hari
-        $jumlah_hari = cal_days_in_month(CAL_GREGORIAN, (int)$bulan, (int)$tahun);
+        // 6. Build Data Harian & Ringkasan KPI
+        $jumlah_hari = cal_days_in_month(CAL_GREGORIAN, $bulanInt, $tahun);
 
         $tgl = [];
         $hari = [];
@@ -258,148 +761,1426 @@ class HrmController extends Controller
         $late_minutes_calculated = [];
         $overtime_calculated = [];
 
+        $summary = [
+            'hadir'           => 0,
+            'terlambat_hari'  => 0,
+            'menit_terlambat' => 0,
+            'jam_lembur'      => 0.0,
+            'izin_sakit_cuti' => 0,
+            'alpa'            => 0,
+        ];
+
         for ($i = 1; $i <= $jumlah_hari; $i++) {
-            $date_string = sprintf('%04d-%02d-%02d', $tahun, $bulan, $i);
+            $date_string = sprintf('%04d-%02d-%02d', $tahun, $bulanInt, $i);
             $date_keys[$i] = $date_string;
+            $ts = strtotime($date_string);
 
-            $tgl[$i] = date('d - M - Y', strtotime($date_string));
-
-            $day_code = date('D', strtotime($date_string));
-            $hari_nama = $daftar_hari[$day_code];
+            $tgl[$i] = date('d - M - Y', $ts);
+            $hari_nama = $daftar_hari[date('D', $ts)];
             $hari[$i] = $hari_nama;
 
-            // Prioritas Shift Aktif Hari Ini
-            $is_shift_khusus = false;
-            if (isset($jadwal_khusus[$date_string])) {
+            $is_shift_khusus = isset($jadwal_khusus[$date_string]);
+            if ($is_shift_khusus) {
                 $shift_code_hari_ini = $jadwal_khusus[$date_string]->hrm_m_jam_kerja_code;
                 $shift_hari_ini      = $master_jam_kerja[$shift_code_hari_ini] ?? $default_jam_kerja;
-                $is_shift_khusus     = true;
             } else {
                 $shift_hari_ini = $default_jam_kerja;
             }
 
-            // Hari Libur
             $days_off = !empty($shift_hari_ini->hrm_m_jam_kerja_days_off)
-                ? json_decode($shift_hari_ini->hrm_m_jam_kerja_days_off, true)
+                ? (json_decode($shift_hari_ini->hrm_m_jam_kerja_days_off, true) ?: ['Minggu'])
                 : ['Minggu'];
 
-            // Format HTML Tampilan Jam Kerja
-            if (in_array($hari_nama, $days_off)) {
-                $jam_kerja[$i] = '<span class="badge bg-soft-danger text-danger rounded-pill px-2">Libur</span>';
+            if (in_array($hari_nama, $days_off, true)) {
+                $jam_kerja[$i] = '<span class="ent-badge fs--2" style="background: rgba(225, 29, 72, 0.14); color: #e11d48; border: 1px solid rgba(225, 29, 72, 0.25);">Libur</span>';
             } else {
-                $jam_masuk  = date('H:i', strtotime($shift_hari_ini->hrm_m_jam_kerja_in));
-                $jam_keluar = date('H:i', strtotime($shift_hari_ini->hrm_m_jam_kerja_out));
+                $jam_masuk  = date('H:i', strtotime($shift_hari_ini->hrm_m_jam_kerja_in ?? '08:00:00'));
+                $jam_keluar = date('H:i', strtotime($shift_hari_ini->hrm_m_jam_kerja_out ?? '17:00:00'));
                 $html_jam   = '<span class="fw-semibold">' . $jam_masuk . ' - ' . $jam_keluar . '</span>';
 
                 if ($is_shift_khusus) {
                     $ket = $jadwal_khusus[$date_string]->hrm_jadwal_keterangan ?? 'Shift Khusus';
-                    $html_jam .= ' <br><span class="badge bg-soft-warning text-warning fs--2 rounded-pill mt-1" data-bs-toggle="tooltip" title="' . e($ket) . '"><i class="fas fa-exchange-alt me-1"></i>' . e($shift_hari_ini->hrm_m_jam_kerja_name) . '</span>';
+                    $html_jam .= ' <br><span class="ent-badge fs--2 mt-1" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.28);" data-bs-toggle="tooltip" title="' . e($ket) . '"><i class="fas fa-exchange-alt"></i>' . e($shift_hari_ini->hrm_m_jam_kerja_name ?? 'Shift') . '</span>';
                 }
-
                 $jam_kerja[$i] = $html_jam;
             }
 
-            // A. PERHITUNGAN TERLAMBAT (DINAMIS)
             $record = $absensi[$date_string] ?? null;
             $terlambat_menit = 0;
 
-            if ($record && !empty($record->hrm_absensi_in) && !in_array($hari_nama, $days_off)) {
-                $time_masuk_real  = date('H:i:s', strtotime($record->hrm_absensi_in));
-                $time_masuk_shift = date('H:i:s', strtotime($shift_hari_ini->hrm_m_jam_kerja_in));
-
-                $dt_masuk_real  = Carbon::parse($date_string . ' ' . $time_masuk_real);
-                $dt_masuk_shift = Carbon::parse($date_string . ' ' . $time_masuk_shift);
+            if ($record && !empty($record->hrm_absensi_in) && !in_array($hari_nama, $days_off, true)) {
+                $dt_masuk_real  = Carbon::parse($date_string . ' ' . date('H:i:s', strtotime($record->hrm_absensi_in)));
+                $dt_masuk_shift = Carbon::parse($date_string . ' ' . date('H:i:s', strtotime($shift_hari_ini->hrm_m_jam_kerja_in ?? '08:00:00')));
 
                 if ($dt_masuk_real->gt($dt_masuk_shift)) {
                     $terlambat_menit = $dt_masuk_shift->diffInMinutes($dt_masuk_real);
                 }
             }
 
-            // B. AMBIL JAM LEMBUR DARI TABEL hrm_pengajuan_lembur
             $lembur_info = $data_lembur[$date_string] ?? null;
-            $lembur_jam  = $lembur_info ? (float)$lembur_info->hrm_lembur_total_hours : 0;
+            $lembur_jam  = $lembur_info ? (float) $lembur_info->hrm_lembur_total_hours : 0.0;
 
             $late_minutes_calculated[$i] = $terlambat_menit;
             $overtime_calculated[$i]     = $lembur_jam;
+            $summary['jam_lembur']        += $lembur_jam;
+
+            if ($record) {
+                $status = strtolower((string) ($record->hrm_absensi_status ?? ''));
+                if (in_array($status, ['hadir', 'terlambat', 'dinas_luar'], true)) {
+                    $summary['hadir']++;
+                }
+                if ($terlambat_menit > 0 || $status === 'terlambat') {
+                    $summary['terlambat_hari']++;
+                    $summary['menit_terlambat'] += $terlambat_menit;
+                }
+                if (in_array($status, ['izin', 'sakit', 'cuti'], true)) {
+                    $summary['izin_sakit_cuti']++;
+                }
+                if ($status === 'alpa') {
+                    $summary['alpa']++;
+                }
+            }
         }
 
         return view('app-hrm.data-kehadiran.absensi.data-absensi', [
-            'data'                     => $jumlah_hari,
-            'tgl'                      => $tgl,
-            'hari'                     => $hari,
-            'jam_kerja'                => $jam_kerja,
-            'date_keys'                => $date_keys,
-            'bulan'                    => $bulan,
-            'tahun'                    => $tahun,
-            'pegawai'                  => $pegawai,
-            'jam_kerja_setting'        => $default_jam_kerja,
-            'absensi'                  => $absensi,
-            'data_lembur'              => $data_lembur,
-            'late_minutes_calculated'  => $late_minutes_calculated,
-            'overtime_calculated'      => $overtime_calculated,
+            'data'                    => $jumlah_hari,
+            'tgl'                     => $tgl,
+            'hari'                    => $hari,
+            'jam_kerja'               => $jam_kerja,
+            'date_keys'               => $date_keys,
+            'bulan'                   => $bulan,
+            'nama_bulan'              => $bulanList[$bulan] ?? date('F', mktime(0, 0, 0, $bulanInt, 1)),
+            'tahun'                   => $tahun,
+            'pegawai'                 => $pegawai,
+            'foto_pegawai_url'        => $fotoPegawaiUrl,
+            'jam_kerja_setting'       => $default_jam_kerja,
+            'absensi'                 => $absensi,
+            'data_lembur'             => $data_lembur,
+            'late_minutes_calculated' => $late_minutes_calculated,
+            'overtime_calculated'     => $overtime_calculated,
+            'summary'                 => $summary,
         ]);
     }
     // CUTI dan IZIM
     public function hrm_data_kehadiran_cuti_izin($akses, $id)
     {
-        if ($this->url_akses_sub($akses, $id) == true) {
-            return view('app-hrm.data-kehadiran.cuti-dan-izin', ['akses' => $akses, 'code' => $id]);
-        } else {
+        if ($this->url_akses_sub($akses, $id) !== true) {
             return Redirect::to('dashboard/home');
         }
+
+        $pegawaiList = DB::table('hrm_master_pegawai')
+            ->select(
+                'id_hrm_m_pegawai as id',
+                'hrm_m_pegawai_code as code',
+                'hrm_m_pegawai_name as name',
+                'hrm_m_pegawai_img as img'
+            )
+            ->orderBy('hrm_m_pegawai_name', 'asc')
+            ->get();
+
+        $tahunAktif      = (int) date('Y');
+        $kuotaTahunan    = 12;
+        $hasTableCuti    = Schema::hasTable('hrm_pengajuan_cuti_izin');
+
+        $summary = [
+            'total_pengajuan' => 0,
+            'pending'         => 0,
+            'approved'        => 0,
+            'rejected'        => 0,
+            'kuota_tahunan'   => $kuotaTahunan,
+        ];
+
+        if ($hasTableCuti) {
+            $base = DB::table('hrm_pengajuan_cuti_izin')->whereYear('tanggal_mulai', $tahunAktif);
+            $summary['total_pengajuan'] = (clone $base)->count();
+            $summary['pending']         = (clone $base)->where('status', 'pending')->count();
+            $summary['approved']        = (clone $base)->where('status', 'approved')->count();
+            $summary['rejected']        = (clone $base)->where('status', 'rejected')->count();
+        }
+
+        return view('app-hrm.data-kehadiran.cuti-dan-izin', [
+            'akses'       => $akses,
+            'code'        => $id,
+            'pegawaiList' => $pegawaiList,
+            'summary'     => $summary,
+        ]);
+    }
+    public function hrm_cuti_izin_data($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        if (!Schema::hasTable('hrm_pengajuan_cuti_izin')) {
+            return response()->json([
+                'success' => true,
+                'data'    => [],
+                'stats'   => ['total' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0],
+            ]);
+        }
+
+        $hasDeptCol = Schema::hasColumn('hrm_master_pegawai', 'hrm_departemen_code');
+
+        $query = DB::table('hrm_pengajuan_cuti_izin as c')
+            ->leftJoin('hrm_master_pegawai as p', 'c.hrm_m_pegawai_code', '=', 'p.hrm_m_pegawai_code')
+            ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code');
+
+        if ($hasDeptCol) {
+            $query->leftJoin('hrm_departemen as d', 'p.hrm_departemen_code', '=', 'd.hrm_departemen_code');
+        }
+
+        if ($request->filled('pegawai_code')) {
+            $query->where('c.hrm_m_pegawai_code', $request->pegawai_code);
+        }
+        if ($request->filled('jenis')) {
+            $query->where('c.jenis_pengajuan', $request->jenis);
+        }
+        if ($request->filled('status')) {
+            $query->where('c.status', $request->status);
+        }
+        if ($request->filled('bulan')) {
+            $query->whereMonth('c.tanggal_mulai', (int) $request->bulan);
+        }
+        if ($request->filled('tahun')) {
+            $query->whereYear('c.tanggal_mulai', (int) $request->tahun);
+        }
+
+        $selects = [
+            'c.*',
+            'p.hrm_m_pegawai_name',
+            'p.hrm_m_pegawai_img',
+            'p.hrm_m_pegawai_nip',
+            'pos.hrm_master_position_name',
+        ];
+        if ($hasDeptCol) {
+            $selects[] = 'd.hrm_departemen_name';
+        }
+
+        $tahunKuota   = (int) ($request->tahun ?: date('Y'));
+        $kuotaDefault = 12;
+
+        $terpakaiPerPegawai = DB::table('hrm_pengajuan_cuti_izin')
+            ->select('hrm_m_pegawai_code', DB::raw('COALESCE(SUM(jumlah_hari), 0) as total_hari'))
+            ->where('jenis_pengajuan', 'cuti')
+            ->where('status', 'approved')
+            ->whereYear('tanggal_mulai', $tahunKuota)
+            ->groupBy('hrm_m_pegawai_code')
+            ->pluck('total_hari', 'hrm_m_pegawai_code');
+
+        $rows = $query->select($selects)
+            ->orderByRaw("CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByDesc('c.created_at')
+            ->get()
+            ->map(function ($item) use ($terpakaiPerPegawai, $kuotaDefault) {
+                $fotoUrl = $this->resolvePegawaiFotoUrl($item->hrm_m_pegawai_img ?? null);
+
+                $lampiranUrl = !empty($item->lampiran_path)
+                    ? asset('storage/' . ltrim(str_replace('\\', '/', $item->lampiran_path), '/'))
+                    : null;
+
+                $terpakai   = (float) ($terpakaiPerPegawai[$item->hrm_m_pegawai_code] ?? 0);
+                $sisaKuota  = max(0, $kuotaDefault - $terpakai);
+
+                return [
+                    'id'               => $item->id,
+                    'kode_pengajuan'   => $item->kode_pengajuan ?? ('CTI-' . str_pad((string) $item->id, 5, '0', STR_PAD_LEFT)),
+                    'pegawai_code'     => $item->hrm_m_pegawai_code,
+                    'pegawai_name'     => $item->hrm_m_pegawai_name ?? '-',
+                    'pegawai_nip'      => $item->hrm_m_pegawai_nip ?? '-',
+                    'jabatan'          => $item->hrm_master_position_name ?? '-',
+                    'divisi'           => $item->hrm_departemen_name ?? '-',
+                    'foto_url'         => $fotoUrl,
+                    'jenis'            => $item->jenis_pengajuan,
+                    'kategori_cuti'    => $item->kategori_cuti ?? '-',
+                    'tanggal_mulai'    => $item->tanggal_mulai,
+                    'tanggal_selesai'  => $item->tanggal_selesai,
+                    'jumlah_hari'      => (float) $item->jumlah_hari,
+                    'alasan'           => $item->alasan ?? '-',
+                    'lampiran_url'     => $lampiranUrl,
+                    'status'           => $item->status,
+                    'catatan_approver' => $item->catatan_approver ?? null,
+                    'approved_by'      => $item->approved_by ?? null,
+                    'approved_at'      => $item->approved_at ?? null,
+                    'sisa_kuota'       => $sisaKuota,
+                    'created_at'       => $item->created_at,
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'data'    => $rows->values(),
+            'stats'   => [
+                'total'    => $rows->count(),
+                'pending'  => $rows->where('status', 'pending')->count(),
+                'approved' => $rows->where('status', 'approved')->count(),
+                'rejected' => $rows->where('status', 'rejected')->count(),
+            ],
+        ]);
+    }
+    public function hrm_cuti_izin_store($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validated = $request->validate([
+            'hrm_m_pegawai_code' => 'required|string|max:50',
+            'jenis_pengajuan'    => 'required|in:cuti,izin,sakit,dinas_luar',
+            'kategori_cuti'      => 'nullable|string|max:80',
+            'tanggal_mulai'      => 'required|date',
+            'tanggal_selesai'    => 'required|date|after_or_equal:tanggal_mulai',
+            'alasan'             => 'required|string|min:5|max:1000',
+            'lampiran'           => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:3072',
+        ]);
+
+        $pegawai = DB::table('hrm_master_pegawai')
+            ->where('hrm_m_pegawai_code', $validated['hrm_m_pegawai_code'])
+            ->first();
+
+        if (!$pegawai) {
+            return response()->json(['success' => false, 'message' => 'Data pegawai tidak ditemukan.'], 422);
+        }
+
+        $start = Carbon::parse($validated['tanggal_mulai'])->startOfDay();
+        $end   = Carbon::parse($validated['tanggal_selesai'])->startOfDay();
+
+        $jumlahHari = 0;
+        foreach (CarbonPeriod::create($start, $end) as $dt) {
+            if (!$dt->isSunday()) {
+                $jumlahHari++;
+            }
+        }
+        if ($jumlahHari <= 0) {
+            $jumlahHari = 1;
+        }
+
+        $overlap = DB::table('hrm_pengajuan_cuti_izin')
+            ->where('hrm_m_pegawai_code', $validated['hrm_m_pegawai_code'])
+            ->whereIn('status', ['pending', 'approved'])
+            ->where(function ($q) use ($validated) {
+                $q->whereBetween('tanggal_mulai', [$validated['tanggal_mulai'], $validated['tanggal_selesai']])
+                    ->orWhereBetween('tanggal_selesai', [$validated['tanggal_mulai'], $validated['tanggal_selesai']])
+                    ->orWhere(function ($q2) use ($validated) {
+                        $q2->where('tanggal_mulai', '<=', $validated['tanggal_mulai'])
+                            ->where('tanggal_selesai', '>=', $validated['tanggal_selesai']);
+                    });
+            })
+            ->exists();
+
+        if ($overlap) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terdapat pengajuan cuti/izin yang bentrok pada rentang tanggal tersebut.',
+            ], 422);
+        }
+
+        $kategori = $validated['kategori_cuti'] ?? (
+            $validated['jenis_pengajuan'] === 'cuti'
+            ? 'Tahunan'
+            : ucfirst(str_replace('_', ' ', $validated['jenis_pengajuan']))
+        );
+
+        if ($validated['jenis_pengajuan'] === 'cuti' && $kategori === 'Tahunan') {
+            $terpakai = (float) DB::table('hrm_pengajuan_cuti_izin')
+                ->where('hrm_m_pegawai_code', $validated['hrm_m_pegawai_code'])
+                ->where('jenis_pengajuan', 'cuti')
+                ->where('kategori_cuti', 'Tahunan')
+                ->where('status', 'approved')
+                ->whereYear('tanggal_mulai', $start->year)
+                ->sum('jumlah_hari');
+
+            if (($terpakai + $jumlahHari) > 12) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Sisa kuota cuti tahunan tidak mencukupi. Terpakai: {$terpakai} hari, diajukan: {$jumlahHari} hari (batas 12 hari).",
+                ], 422);
+            }
+        }
+
+        $lampiranPath = null;
+        if ($request->hasFile('lampiran')) {
+            $lampiranPath = $request->file('lampiran')->store('pegawai/cuti-izin', 'public');
+        }
+
+        $kode = 'CTI-' . $start->format('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
+
+        $idInserted = DB::table('hrm_pengajuan_cuti_izin')->insertGetId([
+            'kode_pengajuan'     => $kode,
+            'hrm_m_pegawai_code' => $validated['hrm_m_pegawai_code'],
+            'jenis_pengajuan'    => $validated['jenis_pengajuan'],
+            'kategori_cuti'      => $kategori,
+            'tanggal_mulai'      => $validated['tanggal_mulai'],
+            'tanggal_selesai'    => $validated['tanggal_selesai'],
+            'jumlah_hari'        => $jumlahHari,
+            'alasan'             => $validated['alasan'],
+            'lampiran_path'      => $lampiranPath,
+            'status'             => 'pending',
+            'created_by'         => Auth::user()->userid ?? Auth::id() ?? 'system',
+            'created_at'         => now(),
+            'updated_at'         => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Pengajuan {$kode} berhasil dikirim dan menunggu persetujuan.",
+            'id'      => $idInserted,
+        ]);
+    }
+    public function hrm_cuti_izin_detail($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response('<div class="p-4 text-danger">Akses ditolak.</div>', 403);
+        }
+
+        $pengajuanId = $request->input('id');
+        $row = DB::table('hrm_pengajuan_cuti_izin as c')
+            ->leftJoin('hrm_master_pegawai as p', 'c.hrm_m_pegawai_code', '=', 'p.hrm_m_pegawai_code')
+            ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code')
+            ->select('c.*', 'p.hrm_m_pegawai_name', 'p.hrm_m_pegawai_img', 'p.hrm_m_pegawai_nip', 'pos.hrm_master_position_name')
+            ->where('c.id', $pengajuanId)
+            ->first();
+
+        if (!$row) {
+            return response('<div class="p-4 text-danger">Data pengajuan tidak ditemukan.</div>', 404);
+        }
+
+        return view('app-hrm.data-kehadiran.partials.modal-cuti-izin', [
+            'row'      => $row,
+            'foto_url' => $this->resolvePegawaiFotoUrl($row->hrm_m_pegawai_img ?? null),
+        ]);
+    }
+    public function hrm_cuti_izin_approve($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validated = $request->validate([
+            'id'               => 'required|integer|exists:hrm_pengajuan_cuti_izin,id',
+            'action'           => 'required|in:approve,reject',
+            'catatan_approver' => 'nullable|string|max:500',
+        ]);
+
+        $row = DB::table('hrm_pengajuan_cuti_izin')->where('id', $validated['id'])->first();
+        if (!$row || $row->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Pengajuan sudah diproses atau tidak valid.'], 422);
+        }
+
+        $newStatus = $validated['action'] === 'approve' ? 'approved' : 'rejected';
+        $approver  = Auth::user()->name ?? Auth::user()->userid ?? 'Admin HRM';
+
+        DB::transaction(function () use ($row, $newStatus, $approver, $validated) {
+            DB::table('hrm_pengajuan_cuti_izin')
+                ->where('id', $row->id)
+                ->update([
+                    'status'           => $newStatus,
+                    'catatan_approver' => $validated['catatan_approver'] ?? null,
+                    'approved_by'      => $approver,
+                    'approved_at'      => now(),
+                    'updated_at'       => now(),
+                ]);
+
+            if ($newStatus === 'approved' && Schema::hasTable('hrm_absensi')) {
+                $statusAbsensi = 'izin';
+                switch ($row->jenis_pengajuan) {
+                    case 'cuti':
+                        $statusAbsensi = 'cuti';
+                        break;
+                    case 'sakit':
+                        $statusAbsensi = 'sakit';
+                        break;
+                    case 'dinas_luar':
+                        $statusAbsensi = 'dinas_luar';
+                        break;
+                    default:
+                        $statusAbsensi = 'izin';
+                        break;
+                }
+
+                foreach (CarbonPeriod::create($row->tanggal_mulai, $row->tanggal_selesai) as $dt) {
+                    if ($dt->isSunday()) {
+                        continue;
+                    }
+
+                    $tgl = $dt->format('Y-m-d');
+                    $existing = DB::table('hrm_absensi')
+                        ->where('hrm_m_pegawai_code', $row->hrm_m_pegawai_code)
+                        ->whereDate('hrm_absensi_date', $tgl)
+                        ->first();
+
+                    $catatan = 'Sinkronisasi ' . ($row->kode_pengajuan ?? 'Cuti/Izin') . ' (' . $statusAbsensi . ')';
+
+                    if ($existing) {
+                        DB::table('hrm_absensi')
+                            ->where('id_hrm_absensi', $existing->id_hrm_absensi)
+                            ->update([
+                                'hrm_absensi_status' => $statusAbsensi,
+                                'hrm_absensi_notes'  => $existing->hrm_absensi_notes ?: $catatan,
+                                'updated_at'         => now(),
+                            ]);
+                    } else {
+                        $absensiCode = 'ABS-' . $dt->format('Ymd') . '-' . strtoupper(substr(uniqid(), -6));
+
+                        DB::table('hrm_absensi')->insert([
+                            'hrm_absensi_code'   => $absensiCode,
+                            'hrm_m_pegawai_code' => $row->hrm_m_pegawai_code,
+                            'hrm_absensi_date'   => $tgl,
+                            'hrm_absensi_status' => $statusAbsensi,
+                            'hrm_absensi_notes'  => $catatan,
+                            'created_at'         => now(),
+                            'updated_at'         => now(),
+                        ]);
+                    }
+                }
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $newStatus === 'approved'
+                ? 'Pengajuan berhasil disetujui & disinkronkan ke absensi.'
+                : 'Pengajuan telah ditolak.',
+        ]);
+    }
+    public function hrm_cuti_izin_cancel($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $pengajuanId = $request->input('id');
+        $row = DB::table('hrm_pengajuan_cuti_izin')->where('id', $pengajuanId)->first();
+        if (!$row) {
+            return response()->json(['success' => false, 'message' => 'Data tidak ditemukan.'], 404);
+        }
+
+        DB::table('hrm_pengajuan_cuti_izin')
+            ->where('id', $pengajuanId)
+            ->update([
+                'status'     => 'cancelled',
+                'updated_at' => now(),
+            ]);
+
+        return response()->json(['success' => true, 'message' => 'Pengajuan dibatalkan.']);
+    }
+    private function resolvePegawaiFotoUrl($rawImg)
+    {
+        $raw = trim((string) ($rawImg ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $raw)) {
+            return $raw;
+        }
+
+        $clean = ltrim(str_replace('\\', '/', $raw), '/');
+        if (strpos($clean, 'public/storage/') === 0) {
+            $rel = substr($clean, strlen('public/storage/'));
+        } elseif (strpos($clean, 'storage/') === 0) {
+            $rel = substr($clean, strlen('storage/'));
+        } elseif (strpos($clean, 'pegawai/') === 0) {
+            $rel = $clean;
+        } else {
+            $rel = 'pegawai/profile/PA/' . basename($clean);
+        }
+
+        $segments = array_map('rawurlencode', explode('/', $rel));
+        return asset('storage/' . implode('/', $segments));
     }
     // DATA LEMBUR
     public function hrm_data_kehadiran_lembur($akses, $id, Request $request)
     {
-        if ($this->url_akses_sub($akses, $id) == true) {
-            // 1. Ambil List Pegawai untuk Dropdown Filter & Modal
-            $list_pegawai = DB::table('hrm_master_pegawai')
-                ->select('id_hrm_m_pegawai', 'hrm_m_pegawai_code', 'hrm_m_pegawai_name')
-                ->orderBy('hrm_m_pegawai_name', 'asc')
-                ->get();
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
 
-            // 2. Ambil Input Filter (Bulan, Tahun, Pegawai)
-            $bulan = sprintf('%02d', $request->input('bulan', date('m')));
-            $tahun = $request->input('tahun', date('Y'));
-            $pegawai_code = $request->input('pegawai_code');
+        $pegawaiCols = ['id_hrm_m_pegawai', 'hrm_m_pegawai_code', 'hrm_m_pegawai_name'];
+        if ($this->lemburHasColumn('hrm_master_pegawai', 'hrm_m_pegawai_img')) {
+            $pegawaiCols[] = 'hrm_m_pegawai_img';
+        }
 
-            // Jika belum pilih pegawai di filter, otomatis ambil pegawai pertama dari list
-            if (empty($pegawai_code) && $list_pegawai->isNotEmpty()) {
-                $pegawai_code = $list_pegawai->first()->hrm_m_pegawai_code;
-            }
+        $list_pegawai = DB::table('hrm_master_pegawai')
+            ->select($pegawaiCols)
+            ->orderBy('hrm_m_pegawai_name', 'asc')
+            ->get();
 
-            // 3. Query Data Lembur dari Tabel hrm_pengajuan_lembur
-            $query_lembur = DB::table('hrm_pengajuan_lembur')
-                ->whereMonth('hrm_lembur_date', $bulan)
+        $bulanInput   = $request->input('bulan', date('m'));
+        $bulan        = is_numeric($bulanInput) ? sprintf('%02d', max(1, min(12, (int) $bulanInput))) : date('m');
+        $tahunInput   = $request->input('tahun', date('Y'));
+        $tahun        = is_numeric($tahunInput) ? (int) $tahunInput : (int) date('Y');
+        $pegawai_code = $request->input('pegawai_code'); // Kosong = Semua Pegawai
+
+        $summary = [
+            'total_pengajuan'    => 0,
+            'pending'            => 0,
+            'approved'           => 0,
+            'rejected'           => 0,
+            'total_jam_approved' => 0.0,
+        ];
+
+        if (Schema::hasTable('hrm_pengajuan_lembur')) {
+            $base = DB::table('hrm_pengajuan_lembur')
+                ->whereMonth('hrm_lembur_date', (int) $bulan)
                 ->whereYear('hrm_lembur_date', $tahun);
 
             if (!empty($pegawai_code)) {
-                $query_lembur->where('hrm_m_pegawai_code', $pegawai_code);
+                $base->where('hrm_m_pegawai_code', $pegawai_code);
             }
 
-            $list_lembur = $query_lembur
-                ->orderBy('hrm_lembur_date', 'desc')
-                ->get();
-
-            // 4. Hitung Total Jam Lembur yang Disetujui (Approved)
-            $total_jam_approved = $list_lembur
+            $summary['total_pengajuan']    = (clone $base)->count();
+            $summary['pending']            = (clone $base)->where('hrm_lembur_status', 'pending')->count();
+            $summary['approved']           = (clone $base)->where('hrm_lembur_status', 'approved')->count();
+            $summary['rejected']           = (clone $base)->where('hrm_lembur_status', 'rejected')->count();
+            $summary['total_jam_approved'] = (float) (clone $base)
                 ->where('hrm_lembur_status', 'approved')
                 ->sum('hrm_lembur_total_hours');
+        }
 
-            // 5. Return View
-            return view('app-hrm.data-kehadiran.data-lembur', [
-                'akses'              => $akses,
-                'code'               => $id,
-                'list_pegawai'       => $list_pegawai,
-                'list_lembur'        => $list_lembur,
-                'total_jam_approved' => $total_jam_approved,
-                'bulan'              => $bulan,
-                'tahun'              => $tahun,
-                'pegawai_code'       => $pegawai_code
+        return view('app-hrm.data-kehadiran.data-lembur', [
+            'akses'              => $akses,
+            'code'               => $id,
+            'list_pegawai'       => $list_pegawai,
+            'total_jam_approved' => $summary['total_jam_approved'],
+            'summary'            => $summary,
+            'bulan'              => $bulan,
+            'tahun'              => $tahun,
+            'pegawai_code'       => $pegawai_code,
+        ]);
+    }
+    public function hrm_lembur_data($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        if (!Schema::hasTable('hrm_pengajuan_lembur')) {
+            return response()->json([
+                'success' => true,
+                'data'    => [],
+                'stats'   => ['total' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0, 'jam_approved' => 0],
             ]);
+        }
+
+        $pkCol      = $this->resolveLemburPkColumn();
+        $hasDeptCol = $this->lemburHasColumn('hrm_master_pegawai', 'hrm_departemen_code')
+            && Schema::hasTable('hrm_departemen');
+
+        $query = DB::table('hrm_pengajuan_lembur as l')
+            ->leftJoin('hrm_master_pegawai as p', 'l.hrm_m_pegawai_code', '=', 'p.hrm_m_pegawai_code')
+            ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code');
+
+        if ($hasDeptCol) {
+            $query->leftJoin('hrm_departemen as d', 'p.hrm_departemen_code', '=', 'd.hrm_departemen_code');
+        }
+
+        if ($request->filled('pegawai_code')) {
+            $query->where('l.hrm_m_pegawai_code', $request->pegawai_code);
+        }
+        if ($request->filled('status')) {
+            $query->where('l.hrm_lembur_status', $request->status);
+        }
+        if ($request->filled('bulan')) {
+            $query->whereMonth('l.hrm_lembur_date', (int) $request->bulan);
+        }
+        if ($request->filled('tahun')) {
+            $query->whereYear('l.hrm_lembur_date', (int) $request->tahun);
+        }
+
+        $selects = [
+            'l.*',
+            'p.hrm_m_pegawai_name',
+            'p.hrm_m_pegawai_img',
+            'p.hrm_m_pegawai_nip',
+            'pos.hrm_master_position_name',
+        ];
+        if ($hasDeptCol) {
+            $selects[] = 'd.hrm_departemen_name';
+        }
+
+        $rows = $query->select($selects)
+            ->orderByRaw("CASE WHEN l.hrm_lembur_status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByDesc('l.hrm_lembur_date')
+            ->orderByDesc('l.' . $pkCol)
+            ->get()
+            ->map(function ($item) use ($pkCol) {
+                $pk      = $item->{$pkCol} ?? ($item->id ?? null);
+                $fotoUrl = $this->resolveLemburFotoUrl($item->hrm_m_pegawai_img ?? null);
+
+                $lampiranUrl = !empty($item->hrm_lembur_lampiran)
+                    ? asset('storage/' . ltrim(str_replace('\\', '/', $item->hrm_lembur_lampiran), '/'))
+                    : null;
+
+                return [
+                    'id'               => $pk,
+                    'kode_lembur'      => $item->hrm_lembur_code ?? ('LBR-' . str_pad((string) $pk, 5, '0', STR_PAD_LEFT)),
+                    'pegawai_code'     => $item->hrm_m_pegawai_code,
+                    'pegawai_name'     => $item->hrm_m_pegawai_name ?? '-',
+                    'pegawai_nip'      => $item->hrm_m_pegawai_nip ?? '-',
+                    'jabatan'          => $item->hrm_master_position_name ?? '-',
+                    'divisi'           => $item->hrm_departemen_name ?? '-',
+                    'foto_url'         => $fotoUrl,
+                    'tanggal'          => $item->hrm_lembur_date,
+                    'jam_mulai'        => substr((string) $item->hrm_lembur_start, 0, 5),
+                    'jam_selesai'      => substr((string) $item->hrm_lembur_end, 0, 5),
+                    'total_jam'        => (float) $item->hrm_lembur_total_hours,
+                    'jenis_hari'       => $item->hrm_lembur_day_type ?? 'hari_kerja',
+                    'keterangan'       => $item->hrm_lembur_keterangan ?? '-',
+                    'lampiran_url'     => $lampiranUrl,
+                    'status'           => $item->hrm_lembur_status ?? 'pending',
+                    'catatan_approver' => $item->hrm_lembur_notes ?? null,
+                    'approved_by'      => $item->hrm_lembur_approved_by ?? null,
+                    'approved_at'      => $item->hrm_lembur_approved_at ?? null,
+                ];
+            });
+
+        $approvedRows = $rows->where('status', 'approved');
+
+        return response()->json([
+            'success' => true,
+            'data'    => $rows->values(),
+            'stats'   => [
+                'total'        => $rows->count(),
+                'pending'      => $rows->where('status', 'pending')->count(),
+                'approved'     => $approvedRows->count(),
+                'rejected'     => $rows->where('status', 'rejected')->count(),
+                'jam_approved' => round((float) $approvedRows->sum('total_jam'), 2),
+            ],
+        ]);
+    }
+    public function hrm_lembur_store($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        if (!Schema::hasTable('hrm_pengajuan_lembur')) {
+            return response()->json(['success' => false, 'message' => 'Tabel hrm_pengajuan_lembur belum tersedia.'], 500);
+        }
+
+        $request->merge([
+            'hrm_lembur_start' => substr((string) $request->input('hrm_lembur_start'), 0, 5),
+            'hrm_lembur_end'   => substr((string) $request->input('hrm_lembur_end'), 0, 5),
+        ]);
+
+        $validated = $request->validate([
+            'hrm_m_pegawai_code'    => 'required|string|max:50',
+            'hrm_lembur_date'       => 'required|date',
+            'hrm_lembur_start'      => 'required|date_format:H:i',
+            'hrm_lembur_end'        => 'required|date_format:H:i',
+            'hrm_lembur_day_type'   => 'nullable|in:hari_kerja,akhir_pekan,libur_nasional',
+            'hrm_lembur_keterangan' => 'required|string|min:5|max:1000',
+            'lampiran'              => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:3072',
+        ]);
+
+        $pegawai = DB::table('hrm_master_pegawai')
+            ->where('hrm_m_pegawai_code', $validated['hrm_m_pegawai_code'])
+            ->first();
+
+        if (!$pegawai) {
+            return response()->json(['success' => false, 'message' => 'Pegawai tidak ditemukan.'], 422);
+        }
+
+        $startDt = Carbon::createFromFormat('Y-m-d H:i', $validated['hrm_lembur_date'] . ' ' . $validated['hrm_lembur_start']);
+        $endDt   = Carbon::createFromFormat('Y-m-d H:i', $validated['hrm_lembur_date'] . ' ' . $validated['hrm_lembur_end']);
+
+        if ($endDt->lte($startDt)) {
+            $endDt->addDay();
+        }
+
+        $menit = $startDt->diffInMinutes($endDt);
+        if ($menit < 30) {
+            return response()->json(['success' => false, 'message' => 'Durasi lembur minimal 30 menit.'], 422);
+        }
+
+        $totalJam = round($menit / 60, 2);
+
+        $overlap = DB::table('hrm_pengajuan_lembur')
+            ->where('hrm_m_pegawai_code', $validated['hrm_m_pegawai_code'])
+            ->where('hrm_lembur_date', $validated['hrm_lembur_date'])
+            ->whereIn('hrm_lembur_status', ['pending', 'approved'])
+            ->exists();
+
+        if ($overlap) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sudah ada pengajuan lembur aktif/disetujui pada tanggal tersebut.',
+            ], 422);
+        }
+
+        $lampiranPath = null;
+        if ($request->hasFile('lampiran')) {
+            $lampiranPath = $request->file('lampiran')->store('pegawai/lembur', 'public');
+        }
+
+        $kode = 'LBR-' . $startDt->format('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
+
+        $payload = [
+            'hrm_m_pegawai_code'     => $validated['hrm_m_pegawai_code'],
+            'hrm_lembur_date'        => $validated['hrm_lembur_date'],
+            'hrm_lembur_start'       => $validated['hrm_lembur_start'] . ':00',
+            'hrm_lembur_end'         => $validated['hrm_lembur_end'] . ':00',
+            'hrm_lembur_total_hours' => $totalJam,
+            'hrm_lembur_keterangan'  => $validated['hrm_lembur_keterangan'],
+            'hrm_lembur_status'      => 'pending',
+            'created_at'             => now(),
+            'updated_at'             => now(),
+        ];
+
+        if ($this->lemburHasColumn('hrm_pengajuan_lembur', 'hrm_lembur_code')) {
+            $payload['hrm_lembur_code'] = $kode;
+        }
+        if ($this->lemburHasColumn('hrm_pengajuan_lembur', 'hrm_lembur_day_type')) {
+            $payload['hrm_lembur_day_type'] = $validated['hrm_lembur_day_type'] ?? ($startDt->isSunday() ? 'akhir_pekan' : 'hari_kerja');
+        }
+        if ($this->lemburHasColumn('hrm_pengajuan_lembur', 'hrm_lembur_lampiran')) {
+            $payload['hrm_lembur_lampiran'] = $lampiranPath;
+        }
+
+        $newId = DB::table('hrm_pengajuan_lembur')->insertGetId($payload);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Pengajuan lembur {$kode} ({$totalJam} jam) berhasil dikirim.",
+            'id'      => $newId,
+        ]);
+    }
+    public function hrm_lembur_detail($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response('<div class="p-4 text-danger">Akses ditolak.</div>', 403);
+        }
+
+        $lemburId = $request->input('id');
+        $pkCol    = $this->resolveLemburPkColumn();
+
+        $row = DB::table('hrm_pengajuan_lembur as l')
+            ->leftJoin('hrm_master_pegawai as p', 'l.hrm_m_pegawai_code', '=', 'p.hrm_m_pegawai_code')
+            ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code')
+            ->select('l.*', 'p.hrm_m_pegawai_name', 'p.hrm_m_pegawai_img', 'p.hrm_m_pegawai_nip', 'pos.hrm_master_position_name')
+            ->where('l.' . $pkCol, $lemburId)
+            ->first();
+
+        if (!$row) {
+            return response('<div class="p-4 text-danger">Data lembur tidak ditemukan.</div>', 404);
+        }
+
+        return view('app-hrm.data-kehadiran.partials.modal-lembur-detail', [
+            'row'      => $row,
+            'foto_url' => $this->resolveLemburFotoUrl($row->hrm_m_pegawai_img ?? null),
+        ]);
+    }
+    public function hrm_lembur_approve($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $pkCol = $this->resolveLemburPkColumn();
+
+        $validated = $request->validate([
+            'id'               => 'required|integer',
+            'action'           => 'required|in:approve,reject',
+            'catatan_approver' => 'nullable|string|max:500',
+        ]);
+
+        $row = DB::table('hrm_pengajuan_lembur')->where($pkCol, $validated['id'])->first();
+        if (!$row || $row->hrm_lembur_status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Pengajuan sudah diproses atau tidak valid.'], 422);
+        }
+
+        $newStatus = $validated['action'] === 'approve' ? 'approved' : 'rejected';
+        $approver  = Auth::user()->name ?? Auth::user()->userid ?? 'Admin HRM';
+
+        DB::transaction(function () use ($row, $pkCol, $newStatus, $approver, $validated) {
+            $update = [
+                'hrm_lembur_status' => $newStatus,
+                'updated_at'        => now(),
+            ];
+
+            if ($this->lemburHasColumn('hrm_pengajuan_lembur', 'hrm_lembur_notes')) {
+                $update['hrm_lembur_notes'] = $validated['catatan_approver'] ?? null;
+            }
+            if ($this->lemburHasColumn('hrm_pengajuan_lembur', 'hrm_lembur_approved_by')) {
+                $update['hrm_lembur_approved_by'] = $approver;
+            }
+            if ($this->lemburHasColumn('hrm_pengajuan_lembur', 'hrm_lembur_approved_at')) {
+                $update['hrm_lembur_approved_at'] = now();
+            }
+
+            DB::table('hrm_pengajuan_lembur')->where($pkCol, $row->{$pkCol})->update($update);
+
+            if (
+                $newStatus === 'approved'
+                && Schema::hasTable('hrm_absensi')
+                && $this->lemburHasColumn('hrm_absensi', 'hrm_absensi_overtime_hours')
+            ) {
+                $totalLemburApproved = (float) DB::table('hrm_pengajuan_lembur')
+                    ->where('hrm_m_pegawai_code', $row->hrm_m_pegawai_code)
+                    ->where('hrm_lembur_date', $row->hrm_lembur_date)
+                    ->where('hrm_lembur_status', 'approved')
+                    ->sum('hrm_lembur_total_hours');
+
+                $absensiQuery = DB::table('hrm_absensi')
+                    ->where('hrm_m_pegawai_code', $row->hrm_m_pegawai_code)
+                    ->whereDate('hrm_absensi_date', $row->hrm_lembur_date);
+
+                if ($absensiQuery->exists()) {
+                    $absensiQuery->update([
+                        'hrm_absensi_overtime_hours' => $totalLemburApproved,
+                        'updated_at'                   => now(),
+                    ]);
+                }
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $newStatus === 'approved' ? 'Lembur disetujui & disinkronkan ke absensi.' : 'Lembur ditolak.',
+        ]);
+    }
+    public function hrm_lembur_cancel($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $pkCol    = $this->resolveLemburPkColumn();
+        $lemburId = $request->input('id');
+
+        $row = DB::table('hrm_pengajuan_lembur')->where($pkCol, $lemburId)->first();
+        if (!$row) {
+            return response()->json(['success' => false, 'message' => 'Data lembur tidak ditemukan.'], 404);
+        }
+
+        if ($row->hrm_lembur_status !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pengajuan lembur berstatus pending yang dapat dibatalkan.',
+            ], 422);
+        }
+
+        DB::table('hrm_pengajuan_lembur')
+            ->where($pkCol, $row->{$pkCol})
+            ->update([
+                'hrm_lembur_status' => 'cancelled',
+                'updated_at'        => now(),
+            ]);
+
+        return response()->json(['success' => true, 'message' => 'Pengajuan lembur dibatalkan.']);
+    }
+    private function resolveLemburPkColumn(): string
+    {
+        static $cachedPk = null;
+        if ($cachedPk !== null) {
+            return $cachedPk;
+        }
+
+        foreach (['id_hrm_pengajuan_lembur', 'id_hrm_lembur', 'id'] as $col) {
+            if ($this->lemburHasColumn('hrm_pengajuan_lembur', $col)) {
+                return $cachedPk = $col;
+            }
+        }
+
+        return $cachedPk = 'id';
+    }
+    private function lemburHasColumn(string $table, string $column): bool
+    {
+        static $cache = [];
+        $key = $table . '.' . $column;
+
+        if (!array_key_exists($key, $cache)) {
+            $cache[$key] = Schema::hasTable($table) && Schema::hasColumn($table, $column);
+        }
+
+        return $cache[$key];
+    }
+    private function resolveLemburFotoUrl($rawImg)
+    {
+        $raw = trim((string) ($rawImg ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $raw)) {
+            return $raw;
+        }
+
+        $clean = ltrim(str_replace('\\', '/', $raw), '/');
+        if (strpos($clean, 'public/storage/') === 0) {
+            $rel = substr($clean, strlen('public/storage/'));
+        } elseif (strpos($clean, 'storage/') === 0) {
+            $rel = substr($clean, strlen('storage/'));
+        } elseif (strpos($clean, 'pegawai/') === 0) {
+            $rel = $clean;
         } else {
+            $rel = 'pegawai/profile/PA/' . basename($clean);
+        }
+
+        $segments = array_map('rawurlencode', explode('/', $rel));
+        return asset('storage/' . implode('/', $segments));
+    }
+    // DATA ADJUSTMEN ABSENSI
+    public function hrm_adjustment_absesnsi($akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
             return Redirect::to('dashboard/home');
         }
+
+        $pegawaiCols = ['id_hrm_m_pegawai', 'hrm_m_pegawai_code', 'hrm_m_pegawai_name'];
+        if ($this->adjHasColumn('hrm_master_pegawai', 'hrm_m_pegawai_img')) {
+            $pegawaiCols[] = 'hrm_m_pegawai_img';
+        }
+
+        $list_pegawai = DB::table('hrm_master_pegawai')
+            ->select($pegawaiCols)
+            ->orderBy('hrm_m_pegawai_name', 'asc')
+            ->get();
+
+        $bulan = (int) date('m');
+        $tahun = (int) date('Y');
+
+        $summary = [
+            'total'    => 0,
+            'pending'  => 0,
+            'approved' => 0,
+            'rejected' => 0,
+        ];
+
+        if (Schema::hasTable('hrm_adjustment_absensi')) {
+            $base = DB::table('hrm_adjustment_absensi')
+                ->whereMonth('tanggal_absensi', $bulan)
+                ->whereYear('tanggal_absensi', $tahun);
+
+            $summary['total']    = (clone $base)->count();
+            $summary['pending']  = (clone $base)->where('status', 'pending')->count();
+            $summary['approved'] = (clone $base)->where('status', 'approved')->count();
+            $summary['rejected'] = (clone $base)->where('status', 'rejected')->count();
+        }
+
+        return view('app-hrm.data-kehadiran.adjustment-absensi', [
+            'akses'        => $akses,
+            'code'         => $id,
+            'list_pegawai' => $list_pegawai,
+            'summary'      => $summary,
+        ]);
+    }
+    public function hrm_adjustment_absensi_data($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        if (!Schema::hasTable('hrm_adjustment_absensi')) {
+            return response()->json([
+                'success' => true,
+                'data'    => [],
+                'stats'   => ['total' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0],
+            ]);
+        }
+
+        $hasDeptCol = $this->adjHasColumn('hrm_master_pegawai', 'hrm_departemen_code')
+            && Schema::hasTable('hrm_departemen');
+
+        $query = DB::table('hrm_adjustment_absensi as a')
+            ->leftJoin('hrm_master_pegawai as p', 'a.hrm_m_pegawai_code', '=', 'p.hrm_m_pegawai_code')
+            ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code');
+
+        if ($hasDeptCol) {
+            $query->leftJoin('hrm_departemen as d', 'p.hrm_departemen_code', '=', 'd.hrm_departemen_code');
+        }
+
+        if ($request->filled('pegawai_code')) {
+            $query->where('a.hrm_m_pegawai_code', $request->pegawai_code);
+        }
+        if ($request->filled('tipe')) {
+            $query->where('a.tipe_adjustment', $request->tipe);
+        }
+        if ($request->filled('status')) {
+            $query->where('a.status', $request->status);
+        }
+        if ($request->filled('bulan')) {
+            $query->whereMonth('a.tanggal_absensi', (int) $request->bulan);
+        }
+        if ($request->filled('tahun')) {
+            $query->whereYear('a.tanggal_absensi', (int) $request->tahun);
+        }
+
+        $selects = [
+            'a.*',
+            'p.hrm_m_pegawai_name',
+            'p.hrm_m_pegawai_img',
+            'p.hrm_m_pegawai_nip',
+            'pos.hrm_master_position_name',
+        ];
+        if ($hasDeptCol) {
+            $selects[] = 'd.hrm_departemen_name';
+        }
+
+        $rows = $query->select($selects)
+            ->orderByRaw("CASE WHEN a.status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByDesc('a.tanggal_absensi')
+            ->orderByDesc('a.id_hrm_adjustment_absensi')
+            ->get()
+            ->map(function ($item) {
+                $pk = $item->id_hrm_adjustment_absensi ?? ($item->id ?? null);
+                $fotoUrl = $this->resolveAdjFotoUrl($item->hrm_m_pegawai_img ?? null);
+
+                $lampiranUrl = !empty($item->lampiran_path)
+                    ? asset('storage/' . ltrim(str_replace('\\', '/', $item->lampiran_path), '/'))
+                    : null;
+
+                return [
+                    'id'               => $pk,
+                    'kode_adjustment'  => $item->hrm_adjustment_code ?? ('ADJ-' . $pk),
+                    'absensi_code'     => $item->hrm_absensi_code ?? '-',
+                    'pegawai_code'     => $item->hrm_m_pegawai_code,
+                    'pegawai_name'     => $item->hrm_m_pegawai_name ?? '-',
+                    'pegawai_nip'      => $item->hrm_m_pegawai_nip ?? '-',
+                    'jabatan'          => $item->hrm_master_position_name ?? '-',
+                    'divisi'           => $item->hrm_departemen_name ?? '-',
+                    'foto_url'         => $fotoUrl,
+                    'tanggal_absensi'  => $item->tanggal_absensi,
+                    'tipe_adjustment'  => $item->tipe_adjustment,
+                    'old_in'           => $item->old_in ? substr((string) $item->old_in, 11, 5) : '-',
+                    'old_out'          => $item->old_out ? substr((string) $item->old_out, 11, 5) : '-',
+                    'old_status'       => $item->old_status ?? 'belum ada',
+                    'new_in'           => $item->new_in ? substr((string) $item->new_in, 11, 5) : '-',
+                    'new_out'          => $item->new_out ? substr((string) $item->new_out, 11, 5) : '-',
+                    'new_status'       => $item->new_status,
+                    'work_hours'       => (float) ($item->work_hours ?? 0),
+                    'late_minutes'     => (int) ($item->late_minutes ?? 0),
+                    'overtime_hours'   => (float) ($item->overtime_hours ?? 0),
+                    'alasan'           => $item->alasan ?? '-',
+                    'lampiran_url'     => $lampiranUrl,
+                    'status'           => $item->status,
+                    'catatan_approver' => $item->catatan_approver ?? null,
+                    'approved_by'      => $item->approved_by ?? null,
+                    'approved_at'      => $item->approved_at ?? null,
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'data'    => $rows->values(),
+            'stats'   => [
+                'total'    => $rows->count(),
+                'pending'  => $rows->where('status', 'pending')->count(),
+                'approved' => $rows->where('status', 'approved')->count(),
+                'rejected' => $rows->where('status', 'rejected')->count(),
+            ],
+        ]);
+    }
+
+    public function hrm_adjustment_absensi_store($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        if (!Schema::hasTable('hrm_adjustment_absensi')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tabel hrm_adjustment_absensi belum tersedia. Jalankan SQL/migrasi terlebih dahulu.',
+            ], 500);
+        }
+
+        $validated = $request->validate([
+            'hrm_m_pegawai_code' => 'required|string|max:50',
+            'tanggal_absensi'    => 'required|date',
+            'tipe_adjustment'    => 'required|in:input_manual,koreksi_jam,ubah_status,lupa_absen_in,lupa_absen_out',
+            'shift_code'         => 'nullable|string|max:50',
+            'jam_in'             => 'nullable|date_format:H:i',
+            'jam_out'            => 'nullable|date_format:H:i',
+            'new_status'         => 'required|in:hadir,terlambat,dinas_luar,izin,sakit,cuti,alpa',
+            'late_minutes'       => 'nullable|integer|min:0|max:1440',
+            'early_leave_minutes' => 'nullable|integer|min:0|max:1440',
+            'overtime_hours'     => 'nullable|numeric|min:0|max:24',
+            'alasan'             => 'required|string|min:5|max:1000',
+            'lampiran'           => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:3072',
+        ]);
+
+        $pegawai = DB::table('hrm_master_pegawai')
+            ->where('hrm_m_pegawai_code', $validated['hrm_m_pegawai_code'])
+            ->first();
+
+        if (!$pegawai) {
+            return response()->json(['success' => false, 'message' => 'Data pegawai tidak ditemukan.'], 422);
+        }
+
+        // Cegah pengajuan pending ganda untuk pegawai & tanggal yang sama
+        $dupPending = DB::table('hrm_adjustment_absensi')
+            ->where('hrm_m_pegawai_code', $validated['hrm_m_pegawai_code'])
+            ->whereDate('tanggal_absensi', $validated['tanggal_absensi'])
+            ->where('status', 'pending')
+            ->exists();
+
+        if ($dupPending) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Masih ada pengajuan adjustment berstatus pending pada tanggal tersebut.',
+            ], 422);
+        }
+
+        // Ambil snapshot data absensi eksisting jika ada
+        $existingAbsensi = null;
+        if (Schema::hasTable('hrm_absensi')) {
+            $existingAbsensi = DB::table('hrm_absensi')
+                ->where('hrm_m_pegawai_code', $validated['hrm_m_pegawai_code'])
+                ->whereDate('hrm_absensi_date', $validated['tanggal_absensi'])
+                ->first();
+        }
+
+        $tgl = $validated['tanggal_absensi'];
+        $newIn = !empty($validated['jam_in']) ? ($tgl . ' ' . $validated['jam_in'] . ':00') : null;
+        $newOut = null;
+
+        if (!empty($validated['jam_out'])) {
+            $inCarbon  = Carbon::parse($newIn ?: ($tgl . ' 08:00:00'));
+            $outCarbon = Carbon::createFromFormat('Y-m-d H:i', $tgl . ' ' . $validated['jam_out']);
+            if ($outCarbon->lte($inCarbon)) {
+                $outCarbon->addDay();
+            }
+            $newOut = $outCarbon->format('Y-m-d H:i:s');
+        }
+
+        // Kalkulasi jam kerja otomatis jika jam_in dan jam_out tersedia
+        $workHours = 0.00;
+        if ($newIn && $newOut) {
+            $menitKerja = Carbon::parse($newIn)->diffInMinutes(Carbon::parse($newOut));
+            // Potongan istirahat 60 menit jika durasi >= 5 jam (opsional sesuai kebijakan)
+            if ($menitKerja >= 300) {
+                $menitKerja -= 60;
+            }
+            $workHours = round(max(0, $menitKerja) / 60, 2);
+        }
+
+        $lampiranPath = null;
+        if ($request->hasFile('lampiran')) {
+            $lampiranPath = $request->file('lampiran')->store('pegawai/adjustment-absensi', 'public');
+        }
+
+        $kodeAdj = 'ADJ-' . Carbon::parse($tgl)->format('Ymd') . '-' . strtoupper(Str::random(4));
+
+        $newId = DB::table('hrm_adjustment_absensi')->insertGetId([
+            'hrm_adjustment_code' => $kodeAdj,
+            'hrm_absensi_code'    => $existingAbsensi ? $existingAbsensi->hrm_absensi_code : null,
+            'hrm_m_pegawai_code'  => $validated['hrm_m_pegawai_code'],
+            'tanggal_absensi'     => $tgl,
+            'tipe_adjustment'     => $validated['tipe_adjustment'],
+            'shift_code'          => $validated['shift_code'] ?? ($existingAbsensi->hrm_absensi_shift_code ?? null),
+            'old_in'              => $existingAbsensi->hrm_absensi_in ?? null,
+            'old_out'             => $existingAbsensi->hrm_absensi_out ?? null,
+            'old_status'          => $existingAbsensi->hrm_absensi_status ?? null,
+            'new_in'              => $newIn,
+            'new_out'             => $newOut,
+            'new_status'          => $validated['new_status'],
+            'late_minutes'        => (int) ($validated['late_minutes'] ?? 0),
+            'early_leave_minutes' => (int) ($validated['early_leave_minutes'] ?? 0),
+            'overtime_hours'      => round((float) ($validated['overtime_hours'] ?? 0), 2),
+            'work_hours'          => $workHours,
+            'alasan'              => $validated['alasan'],
+            'lampiran_path'       => $lampiranPath,
+            'status'              => 'pending',
+            'created_by'          => Auth::user()->userid ?? Auth::id() ?? 'system',
+            'created_at'          => now(),
+            'updated_at'          => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Pengajuan adjustment {$kodeAdj} berhasil disimpan dan menunggu persetujuan.",
+            'id'      => $newId,
+        ]);
+    }
+
+    public function hrm_adjustment_absensi_detail($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response('<div class="p-4 text-danger">Akses ditolak.</div>', 403);
+        }
+
+        $adjId = $request->input('id');
+        $row = DB::table('hrm_adjustment_absensi as a')
+            ->leftJoin('hrm_master_pegawai as p', 'a.hrm_m_pegawai_code', '=', 'p.hrm_m_pegawai_code')
+            ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code')
+            ->select('a.*', 'p.hrm_m_pegawai_name', 'p.hrm_m_pegawai_img', 'p.hrm_m_pegawai_nip', 'pos.hrm_master_position_name')
+            ->where('a.id_hrm_adjustment_absensi', $adjId)
+            ->first();
+
+        if (!$row) {
+            return response('<div class="p-4 text-danger">Data adjustment tidak ditemukan.</div>', 404);
+        }
+
+        return view('app-hrm.data-kehadiran.partials.modal-adjustment-detail', [
+            'row'      => $row,
+            'foto_url' => $this->resolveAdjFotoUrl($row->hrm_m_pegawai_img ?? null),
+        ]);
+    }
+
+    public function hrm_adjustment_absensi_approve($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validated = $request->validate([
+            'id'               => 'required|integer',
+            'action'           => 'required|in:approve,reject',
+            'catatan_approver' => 'nullable|string|max:500',
+        ]);
+
+        $row = DB::table('hrm_adjustment_absensi')
+            ->where('id_hrm_adjustment_absensi', $validated['id'])
+            ->first();
+
+        if (!$row || $row->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Pengajuan sudah diproses atau tidak valid.'], 422);
+        }
+
+        $newStatus = $validated['action'] === 'approve' ? 'approved' : 'rejected';
+        $approver  = Auth::user()->name ?? Auth::user()->userid ?? 'Admin HRM';
+        $absensiCodeFinal = $row->hrm_absensi_code;
+
+        DB::transaction(function () use ($row, $newStatus, $approver, $validated, &$absensiCodeFinal) {
+            if ($newStatus === 'approved' && Schema::hasTable('hrm_absensi')) {
+                $existing = DB::table('hrm_absensi')
+                    ->where('hrm_m_pegawai_code', $row->hrm_m_pegawai_code)
+                    ->whereDate('hrm_absensi_date', $row->tanggal_absensi)
+                    ->first();
+
+                $noteText = 'Adjustment ' . $row->hrm_adjustment_code . ': ' . $row->alasan;
+
+                if ($existing) {
+                    $absensiCodeFinal = $existing->hrm_absensi_code;
+                    $updateAbs = [
+                        'hrm_absensi_status'              => $row->new_status,
+                        'hrm_absensi_late_minutes'        => (int) $row->late_minutes,
+                        'hrm_absensi_early_leave_minutes' => (int) $row->early_leave_minutes,
+                        'hrm_absensi_overtime_hours'      => (float) $row->overtime_hours,
+                        'hrm_absensi_work_hours'          => (float) $row->work_hours,
+                        'hrm_absensi_notes'               => $existing->hrm_absensi_notes ? ($existing->hrm_absensi_notes . ' | ' . $noteText) : $noteText,
+                        'updated_at'                      => now(),
+                    ];
+
+                    if (!empty($row->shift_code)) {
+                        $updateAbs['hrm_absensi_shift_code'] = $row->shift_code;
+                    }
+                    if (!empty($row->new_in)) {
+                        $updateAbs['hrm_absensi_in'] = $row->new_in;
+                    }
+                    if (!empty($row->new_out)) {
+                        $updateAbs['hrm_absensi_out'] = $row->new_out;
+                    }
+
+                    DB::table('hrm_absensi')
+                        ->where('id_hrm_absensi', $existing->id_hrm_absensi)
+                        ->update($updateAbs);
+                } else {
+                    $absensiCodeFinal = 'ABS-' . Carbon::parse($row->tanggal_absensi)->format('Ymd') . '-' . strtoupper(Str::random(6));
+
+                    DB::table('hrm_absensi')->insert([
+                        'hrm_absensi_code'                => $absensiCodeFinal,
+                        'hrm_m_pegawai_code'              => $row->hrm_m_pegawai_code,
+                        'hrm_absensi_date'                => $row->tanggal_absensi,
+                        'hrm_absensi_in'                  => $row->new_in,
+                        'hrm_absensi_out'                 => $row->new_out,
+                        'hrm_absensi_shift_code'          => $row->shift_code,
+                        'hrm_absensi_late_minutes'        => (int) $row->late_minutes,
+                        'hrm_absensi_early_leave_minutes' => (int) $row->early_leave_minutes,
+                        'hrm_absensi_overtime_hours'      => (float) $row->overtime_hours,
+                        'hrm_absensi_work_hours'          => (float) $row->work_hours,
+                        'hrm_absensi_status'              => $row->new_status,
+                        'hrm_absensi_notes'               => $noteText,
+                        'created_at'                      => now(),
+                        'updated_at'                      => now(),
+                    ]);
+                }
+            }
+
+            DB::table('hrm_adjustment_absensi')
+                ->where('id_hrm_adjustment_absensi', $row->id_hrm_adjustment_absensi)
+                ->update([
+                    'hrm_absensi_code' => $absensiCodeFinal,
+                    'status'           => $newStatus,
+                    'catatan_approver' => $validated['catatan_approver'] ?? null,
+                    'approved_by'      => $approver,
+                    'approved_at'      => now(),
+                    'updated_at'       => now(),
+                ]);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $newStatus === 'approved'
+                ? 'Adjustment disetujui & berhasil diterapkan ke tabel hrm_absensi.'
+                : 'Adjustment telah ditolak.',
+        ]);
+    }
+
+    public function hrm_adjustment_absensi_cancel($akses, $id, Request $request)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $adjId = $request->input('id');
+        $row = DB::table('hrm_adjustment_absensi')
+            ->where('id_hrm_adjustment_absensi', $adjId)
+            ->first();
+
+        if (!$row) {
+            return response()->json(['success' => false, 'message' => 'Data adjustment tidak ditemukan.'], 404);
+        }
+
+        if ($row->status !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pengajuan berstatus pending yang dapat dibatalkan.',
+            ], 422);
+        }
+
+        DB::table('hrm_adjustment_absensi')
+            ->where('id_hrm_adjustment_absensi', $adjId)
+            ->update([
+                'status'     => 'cancelled',
+                'updated_at' => now(),
+            ]);
+
+        return response()->json(['success' => true, 'message' => 'Pengajuan adjustment dibatalkan.']);
+    }
+
+    private function adjHasColumn($table, $column)
+    {
+        static $cache = array();
+        $key = $table . '.' . $column;
+        if (!array_key_exists($key, $cache)) {
+            $cache[$key] = Schema::hasTable($table) && Schema::hasColumn($table, $column);
+        }
+        return $cache[$key];
+    }
+
+    private function resolveAdjFotoUrl($rawImg)
+    {
+        $raw = trim((string) ($rawImg ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $raw)) {
+            return $raw;
+        }
+
+        $clean = ltrim(str_replace('\\', '/', $raw), '/');
+        if (strpos($clean, 'public/storage/') === 0) {
+            $rel = substr($clean, strlen('public/storage/'));
+        } elseif (strpos($clean, 'storage/') === 0) {
+            $rel = substr($clean, strlen('storage/'));
+        } elseif (strpos($clean, 'pegawai/') === 0) {
+            $rel = $clean;
+        } else {
+            $rel = 'pegawai/profile/PA/' . basename($clean);
+        }
+
+        $segments = array_map('rawurlencode', explode('/', $rel));
+        return asset('storage/' . implode('/', $segments));
     }
     // DATA GAJI
     public function payroll_data_gaji($akses, $id)
@@ -1700,43 +3481,94 @@ class HrmController extends Controller
     }
     public function master_data_pegawai_data(Request $request)
     {
-        $data = DB::table('hrm_master_pegawai')
-            ->select(
-                'hrm_m_pegawai_code',
-                'hrm_m_pegawai_name',
-                'hrm_m_position_code',
-                'hrm_m_pegawai_email',
-                'hrm_m_pegawai_img',
-                'hrm_m_pegawai_hp',
-                'hrm_m_pegawai_status'
-            )
+        $hasStatusCol = Schema::hasColumn('hrm_master_pegawai', 'hrm_m_pegawai_status');
+        $hasDeptCol   = Schema::hasColumn('hrm_master_pegawai', 'hrm_departemen_code');
+
+        $query = DB::table('hrm_master_pegawai as p')
+            ->leftJoin('hrm_master_position as pos', 'p.hrm_m_position_code', '=', 'pos.hrm_master_position_code');
+
+        if ($hasDeptCol) {
+            $query->leftJoin('hrm_departemen as d', 'p.hrm_departemen_code', '=', 'd.hrm_departemen_code');
+        }
+
+        $selects = [
+            'p.hrm_m_pegawai_code',
+            'p.hrm_m_pegawai_name',
+            'p.hrm_m_position_code',
+            'pos.hrm_master_position_name',
+            'p.hrm_m_pegawai_email',
+            'p.hrm_m_pegawai_img',
+            'p.hrm_m_pegawai_hp',
+        ];
+
+        if ($hasDeptCol) {
+            $selects[] = 'p.hrm_departemen_code';
+            $selects[] = 'd.hrm_departemen_name';
+        }
+        if ($hasStatusCol) {
+            $selects[] = 'p.hrm_m_pegawai_status';
+        }
+
+        $defaultAvatar = asset('img/default-avatar.png');
+        $profileSubdir = 'pegawai/profile/PA';
+
+        $data = $query->select($selects)
+            ->orderBy('p.hrm_m_pegawai_name')
             ->get()
-            ->map(function ($item) {
-                // Cek path foto agar url valid
-                $fotoUrl = asset('img/default-avatar.png');
-                if (!empty($item->hrm_m_pegawai_img)) {
-                    // Jika tersimpan hanya nama file/path relatif di storage
-                    $fotoUrl = str_contains($item->hrm_m_pegawai_img, 'http')
-                        ? $item->hrm_m_pegawai_img
-                        : asset('storage/pegawai/profile/PA/' . $item->hrm_m_pegawai_img); // Sesuaikan lokasi storage Anda
+            ->map(function ($item) use ($hasStatusCol, $hasDeptCol, $defaultAvatar, $profileSubdir) {
+                $fotoUrl = $defaultAvatar;
+                $rawImg  = trim((string) ($item->hrm_m_pegawai_img ?? ''));
+
+                if ($rawImg !== '') {
+                    if (preg_match('#^https?://#i', $rawImg)) {
+                        $fotoUrl = $rawImg;
+                    } else {
+                        $clean = ltrim(str_replace('\\', '/', $rawImg), '/');
+
+                        if (str_starts_with($clean, 'public/storage/')) {
+                            $relativeStorage = substr($clean, strlen('public/storage/'));
+                        } elseif (str_starts_with($clean, 'storage/')) {
+                            $relativeStorage = substr($clean, strlen('storage/'));
+                        } elseif (str_starts_with($clean, 'public/')) {
+                            $relativeStorage = substr($clean, strlen('public/'));
+                        } elseif (str_starts_with($clean, 'pegawai/')) {
+                            $relativeStorage = $clean;
+                        } else {
+                            $relativeStorage = $profileSubdir . '/' . basename($clean);
+                        }
+
+                        $encodedPath = collect(explode('/', $relativeStorage))
+                            ->map(fn($seg) => rawurlencode($seg))
+                            ->implode('/');
+
+                        $fotoUrl = asset('storage/' . $encodedPath);
+                    }
                 }
 
+                $rawStatus = $hasStatusCol ? ($item->hrm_m_pegawai_status ?? 'Aktif') : 'Aktif';
+                $isAktif   = in_array(strtolower(trim((string) $rawStatus)), ['1', 'aktif', 'active', 'true'], true);
+
+                $deptCode = $hasDeptCol ? ($item->hrm_departemen_code ?? '') : '';
+                $deptName = $hasDeptCol ? ($item->hrm_departemen_name ?? ($deptCode ?: '-')) : '-';
+
                 return [
-                    "code"    => $item->hrm_m_pegawai_code,
-                    "nama"    => $item->hrm_m_pegawai_name,
-                    "jabatan" => $item->hrm_m_position_code ?? '-',
-                    "divisi"  => $item->hrm_m_position_code ?? '-',
-                    "foto"    => $fotoUrl,
-                    "kontak"  => $item->hrm_m_pegawai_hp ?? '-',
-                    "email"   => $item->hrm_m_pegawai_email ?? '-',
-                    "status"  => $item->hrm_m_pegawai_status ?? 'Aktif',
+                    'code'         => $item->hrm_m_pegawai_code,
+                    'nama'         => $item->hrm_m_pegawai_name,
+                    'jabatan'      => $item->hrm_master_position_name ?? ($item->hrm_m_position_code ?? '-'),
+                    'jabatan_code' => $item->hrm_m_position_code ?? '',
+                    'divisi'       => $deptName,
+                    'divisi_code'  => $deptCode,
+                    'foto'         => $fotoUrl,
+                    'kontak'       => $item->hrm_m_pegawai_hp ?? '-',
+                    'email'        => $item->hrm_m_pegawai_email ?? '-',
+                    'status'       => $isAktif ? 'Aktif' : 'Tidak Aktif',
+                    'status_raw'   => $rawStatus,
                 ];
             });
 
-        // Mengembalikan data JSON yang siap digunakan oleh DataTables/AJAX
         return response()->json([
             'success' => true,
-            'data'    => $data
+            'data'    => $data,
         ]);
     }
     public function master_data_pegawai_create_login(Request $request)
@@ -2136,20 +3968,582 @@ class HrmController extends Controller
     // MASTER Jabatan
     public function master_data_jabatan($akses, $id)
     {
-        if ($this->url_akses($akses, $id) == true) {
-            return view('app-hrm.master-pegawai.data-jabatan', ['akses' => $akses, 'code' => $id]);
-        } else {
+        if ($this->url_akses($akses, $id) != true) {
             return Redirect::to('dashboard/home');
+        }
+
+        $rows = DB::table('hrm_jabatan')
+            ->orderBy('hrm_jabatan_level')
+            ->orderBy('hrm_jabatan_name')
+            ->get();
+
+        $levels = $rows->pluck('hrm_jabatan_level')
+            ->map(fn($v) => trim((string) $v))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return view('app-hrm.master-pegawai.data-jabatan', [
+            'akses'      => $akses,
+            'code'       => $id,
+            'totalCount' => $rows->count(),
+            'levels'     => $levels,
+        ]);
+    }
+
+    public function master_data_jabatan_data(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $hasStatusCol = Schema::hasColumn('hrm_jabatan', 'hrm_jabatan_status');
+        $hasPosCol    = Schema::hasTable('hrm_master_pegawai') && Schema::hasColumn('hrm_master_pegawai', 'hrm_m_position_code');
+        $hasJabCol    = Schema::hasTable('hrm_master_pegawai') && Schema::hasColumn('hrm_master_pegawai', 'hrm_jabatan_code');
+
+        $usageByPos = $hasPosCol
+            ? DB::table('hrm_master_pegawai')
+            ->select('hrm_m_position_code', DB::raw('COUNT(*) as total'))
+            ->groupBy('hrm_m_position_code')
+            ->pluck('total', 'hrm_m_position_code')
+            : collect();
+
+        $usageByJab = $hasJabCol
+            ? DB::table('hrm_master_pegawai')
+            ->select('hrm_jabatan_code', DB::raw('COUNT(*) as total'))
+            ->groupBy('hrm_jabatan_code')
+            ->pluck('total', 'hrm_jabatan_code')
+            : collect();
+
+        $rows = DB::table('hrm_jabatan')
+            ->orderByDesc('id_hrm_jabatan')
+            ->get()
+            ->map(function ($row) use ($hasStatusCol, $usageByPos, $usageByJab) {
+                $code    = (string) $row->hrm_jabatan_code;
+                $dipakai = (int) ($usageByJab[$code] ?? ($usageByPos[$code] ?? 0));
+                $status  = $hasStatusCol ? (string) ($row->hrm_jabatan_status ?? 'Aktif') : 'Aktif';
+
+                return [
+                    'id'         => (int) $row->id_hrm_jabatan,
+                    'code'       => $code,
+                    'name'       => (string) $row->hrm_jabatan_name,
+                    'level'      => (string) $row->hrm_jabatan_level,
+                    'desc'       => (string) ($row->hrm_jabatan_desc ?? ''),
+                    'status'     => $status,
+                    'used_count' => $dipakai,
+                    'updated_at' => $row->updated_at
+                        ? date('d/m/Y H:i', strtotime((string) $row->updated_at))
+                        : '-',
+                ];
+            })
+            ->values();
+
+        $totalAll     = $rows->count();
+        $totalAktif   = $rows->filter(fn($r) => strcasecmp($r['status'], 'Aktif') === 0 || $r['status'] === '1')->count();
+        $totalDipakai = $rows->filter(fn($r) => $r['used_count'] > 0)->count();
+
+        return response()->json([
+            'success' => true,
+            'summary' => [
+                'total'   => $totalAll,
+                'aktif'   => $totalAktif,
+                'dipakai' => $totalDipakai,
+            ],
+            'data' => $rows,
+        ]);
+    }
+
+    public function master_data_jabatan_store(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'hrm_jabatan_code'   => 'nullable|string|max:50|unique:hrm_jabatan,hrm_jabatan_code',
+            'hrm_jabatan_name'   => 'required|string|max:150',
+            'hrm_jabatan_level'  => 'required|string|max:50',
+            'hrm_jabatan_desc'   => 'nullable|string|max:2000',
+            'hrm_jabatan_status' => 'nullable|in:Aktif,Tidak Aktif',
+        ], [
+            'hrm_jabatan_code.unique'    => 'Kode jabatan sudah digunakan.',
+            'hrm_jabatan_name.required'  => 'Nama jabatan wajib diisi.',
+            'hrm_jabatan_level.required' => 'Level jabatan wajib diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $code = strtoupper(trim((string) $request->hrm_jabatan_code));
+        if ($code === '') {
+            $prefix = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string) $request->hrm_jabatan_name) ?: 'JAB', 0, 3));
+            $code   = 'JAB-' . $prefix . '-' . strtoupper(Str::random(4));
+        }
+
+        $payload = [
+            'hrm_jabatan_code'  => $code,
+            'hrm_jabatan_name'  => trim((string) $request->hrm_jabatan_name),
+            'hrm_jabatan_level' => trim((string) $request->hrm_jabatan_level),
+            'hrm_jabatan_desc'  => trim((string) ($request->hrm_jabatan_desc ?? '-')),
+            'created_at'        => now(),
+            'updated_at'        => now(),
+        ];
+
+        if (Schema::hasColumn('hrm_jabatan', 'hrm_jabatan_status')) {
+            $payload['hrm_jabatan_status'] = $request->hrm_jabatan_status ?? 'Aktif';
+        }
+
+        DB::beginTransaction();
+        try {
+            DB::table('hrm_jabatan')->insert($payload);
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Master jabatan berhasil ditambahkan.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal menyimpan jabatan: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function master_data_jabatan_update(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $jabatanId = (int) $request->id_hrm_jabatan;
+        $existing  = DB::table('hrm_jabatan')->where('id_hrm_jabatan', $jabatanId)->first();
+
+        if (!$existing) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Data jabatan tidak ditemukan.',
+            ], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'id_hrm_jabatan'     => 'required|integer',
+            'hrm_jabatan_code'   => 'required|string|max:50|unique:hrm_jabatan,hrm_jabatan_code,' . $jabatanId . ',id_hrm_jabatan',
+            'hrm_jabatan_name'   => 'required|string|max:150',
+            'hrm_jabatan_level'  => 'required|string|max:50',
+            'hrm_jabatan_desc'   => 'nullable|string|max:2000',
+            'hrm_jabatan_status' => 'nullable|in:Aktif,Tidak Aktif',
+        ], [
+            'hrm_jabatan_code.required'  => 'Kode jabatan wajib diisi.',
+            'hrm_jabatan_code.unique'    => 'Kode jabatan sudah digunakan jabatan lain.',
+            'hrm_jabatan_name.required'  => 'Nama jabatan wajib diisi.',
+            'hrm_jabatan_level.required' => 'Level jabatan wajib diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $payload = [
+            'hrm_jabatan_code'  => strtoupper(trim((string) $request->hrm_jabatan_code)),
+            'hrm_jabatan_name'  => trim((string) $request->hrm_jabatan_name),
+            'hrm_jabatan_level' => trim((string) $request->hrm_jabatan_level),
+            'hrm_jabatan_desc'  => trim((string) ($request->hrm_jabatan_desc ?? '-')),
+            'updated_at'        => now(),
+        ];
+
+        if (Schema::hasColumn('hrm_jabatan', 'hrm_jabatan_status')) {
+            $payload['hrm_jabatan_status'] = $request->hrm_jabatan_status ?? 'Aktif';
+        }
+
+        DB::beginTransaction();
+        try {
+            DB::table('hrm_jabatan')->where('id_hrm_jabatan', $jabatanId)->update($payload);
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Master jabatan berhasil diperbarui.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal memperbarui jabatan: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function master_data_jabatan_delete(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $jabatanId = (int) $request->id_hrm_jabatan;
+        $existing  = DB::table('hrm_jabatan')->where('id_hrm_jabatan', $jabatanId)->first();
+
+        if (!$existing) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Data jabatan tidak ditemukan.',
+            ], 404);
+        }
+
+        $hasPosCol = Schema::hasTable('hrm_master_pegawai') && Schema::hasColumn('hrm_master_pegawai', 'hrm_m_position_code');
+        $hasJabCol = Schema::hasTable('hrm_master_pegawai') && Schema::hasColumn('hrm_master_pegawai', 'hrm_jabatan_code');
+
+        $dipakaiPos = $hasPosCol
+            ? DB::table('hrm_master_pegawai')->where('hrm_m_position_code', $existing->hrm_jabatan_code)->exists()
+            : false;
+
+        $dipakaiJab = $hasJabCol
+            ? DB::table('hrm_master_pegawai')->where('hrm_jabatan_code', $existing->hrm_jabatan_code)->exists()
+            : false;
+
+        if ($dipakaiPos || $dipakaiJab) {
+            return response()->json([
+                'status'  => 'warning',
+                'message' => 'Jabatan tidak dapat dihapus karena masih digunakan oleh data pegawai.',
+            ], 409);
+        }
+
+        DB::beginTransaction();
+        try {
+            DB::table('hrm_jabatan')->where('id_hrm_jabatan', $jabatanId)->delete();
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Master jabatan berhasil dihapus.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal menghapus jabatan: ' . $e->getMessage(),
+            ], 500);
         }
     }
     // MASTER Departemen
     public function master_data_departemen($akses, $id)
     {
-        if ($this->url_akses($akses, $id) == true) {
-            $data = DB::table('hrm_departemen')->get();
-            return view('app-hrm.master-pegawai.data-departemen', ['akses' => $akses, 'code' => $id], compact('data'));
-        } else {
+        if ($this->url_akses($akses, $id) != true) {
             return Redirect::to('dashboard/home');
+        }
+
+        $data = DB::table('hrm_departemen')
+            ->orderBy('hrm_departemen_name')
+            ->get();
+
+        $pegawaiList = Schema::hasTable('hrm_master_pegawai')
+            ? DB::table('hrm_master_pegawai')
+            ->select('hrm_m_pegawai_code', 'hrm_m_pegawai_name', 'hrm_m_position_code')
+            ->orderBy('hrm_m_pegawai_name')
+            ->get()
+            : collect();
+
+        $lokasiList = $data->pluck('hrm_departemen_lokasi')
+            ->map(fn($v) => trim((string) $v))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return view('app-hrm.master-pegawai.data-departemen', [
+            'akses'       => $akses,
+            'code'        => $id,
+            'data'        => $data,
+            'pegawaiList' => $pegawaiList,
+            'lokasiList'  => $lokasiList,
+        ]);
+    }
+
+    public function master_data_departemen_data(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $hasStatusCol = Schema::hasColumn('hrm_departemen', 'hrm_departemen_status');
+        $hasPegawai   = Schema::hasTable('hrm_master_pegawai');
+        $hasDeptCol   = $hasPegawai && Schema::hasColumn('hrm_master_pegawai', 'hrm_departemen_code');
+        $hasPosCol    = $hasPegawai && Schema::hasColumn('hrm_master_pegawai', 'hrm_m_position_code');
+
+        $usageByDept = $hasDeptCol
+            ? DB::table('hrm_master_pegawai')
+            ->whereNotNull('hrm_departemen_code')
+            ->select('hrm_departemen_code', DB::raw('COUNT(*) as total'))
+            ->groupBy('hrm_departemen_code')
+            ->pluck('total', 'hrm_departemen_code')
+            : collect();
+
+        $usageByPos = $hasPosCol
+            ? DB::table('hrm_master_pegawai')
+            ->select('hrm_m_position_code', DB::raw('COUNT(*) as total'))
+            ->groupBy('hrm_m_position_code')
+            ->pluck('total', 'hrm_m_position_code')
+            : collect();
+
+        $pegawaiMap = $hasPegawai
+            ? DB::table('hrm_master_pegawai')
+            ->pluck('hrm_m_pegawai_name', 'hrm_m_pegawai_code')
+            : collect();
+
+        $rows = DB::table('hrm_departemen')
+            ->orderByDesc('id_hrm_departemen')
+            ->get()
+            ->map(function ($row) use ($hasStatusCol, $usageByDept, $usageByPos, $pegawaiMap) {
+                $code        = (string) $row->hrm_departemen_code;
+                $kepalaCode  = (string) ($row->hrm_departemen_kepala ?? '');
+                $kepalaNama  = $pegawaiMap[$kepalaCode] ?? null;
+                $jumlahStaff = (int) ($usageByDept[$code] ?? ($usageByPos[$code] ?? 0));
+                $status      = $hasStatusCol ? (string) ($row->hrm_departemen_status ?? 'Aktif') : 'Aktif';
+
+                return [
+                    'id'           => (int) $row->id_hrm_departemen,
+                    'code'         => $code,
+                    'name'         => (string) $row->hrm_departemen_name,
+                    'lokasi'       => (string) ($row->hrm_departemen_lokasi ?? '-'),
+                    'kepala_code'  => $kepalaCode,
+                    'kepala_nama'  => $kepalaNama ?: ($kepalaCode !== '' ? $kepalaCode : '-'),
+                    'staff_count'  => $jumlahStaff,
+                    'status'       => $status,
+                    'updated_at'   => $row->updated_at
+                        ? date('d/m/Y H:i', strtotime((string) $row->updated_at))
+                        : '-',
+                ];
+            })
+            ->values();
+
+        $totalAll    = $rows->count();
+        $totalAktif  = $rows->filter(fn($r) => strcasecmp($r['status'], 'Aktif') === 0 || $r['status'] === '1')->count();
+        $totalLokasi = $rows->pluck('lokasi')->map(fn($v) => trim((string) $v))->filter(fn($v) => $v !== '' && $v !== '-')->unique()->count();
+
+        return response()->json([
+            'success' => true,
+            'summary' => [
+                'total'  => $totalAll,
+                'aktif'  => $totalAktif,
+                'lokasi' => $totalLokasi,
+            ],
+            'data' => $rows,
+        ]);
+    }
+
+    public function master_data_departemen_store(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'hrm_departemen_code'   => 'nullable|string|max:50|unique:hrm_departemen,hrm_departemen_code',
+            'hrm_departemen_name'   => 'required|string|max:150',
+            'hrm_departemen_lokasi' => 'required|string|max:150',
+            'hrm_departemen_kepala' => 'nullable|string|max:50',
+            'hrm_departemen_status' => 'nullable|in:Aktif,Tidak Aktif',
+        ], [
+            'hrm_departemen_code.unique'     => 'Kode departemen sudah digunakan.',
+            'hrm_departemen_name.required'   => 'Nama departemen wajib diisi.',
+            'hrm_departemen_lokasi.required' => 'Lokasi departemen wajib diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $code = strtoupper(trim((string) $request->hrm_departemen_code));
+        if ($code === '') {
+            $prefix = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string) $request->hrm_departemen_name) ?: 'DEP', 0, 3));
+            $code   = 'DEP-' . $prefix . '-' . strtoupper(Str::random(4));
+        }
+
+        $payload = [
+            'hrm_departemen_code'   => $code,
+            'hrm_departemen_name'   => trim((string) $request->hrm_departemen_name),
+            'hrm_departemen_lokasi' => trim((string) $request->hrm_departemen_lokasi),
+            'hrm_departemen_kepala' => trim((string) ($request->hrm_departemen_kepala ?? '')),
+            'created_at'            => now(),
+            'updated_at'            => now(),
+        ];
+
+        if (Schema::hasColumn('hrm_departemen', 'hrm_departemen_status')) {
+            $payload['hrm_departemen_status'] = $request->hrm_departemen_status ?? 'Aktif';
+        }
+
+        DB::beginTransaction();
+        try {
+            DB::table('hrm_departemen')->insert($payload);
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Master departemen berhasil ditambahkan.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal menyimpan departemen: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function master_data_departemen_update(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $deptId   = (int) $request->id_hrm_departemen;
+        $existing = DB::table('hrm_departemen')->where('id_hrm_departemen', $deptId)->first();
+
+        if (!$existing) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Data departemen tidak ditemukan.',
+            ], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'id_hrm_departemen'     => 'required|integer',
+            'hrm_departemen_code'   => 'required|string|max:50|unique:hrm_departemen,hrm_departemen_code,' . $deptId . ',id_hrm_departemen',
+            'hrm_departemen_name'   => 'required|string|max:150',
+            'hrm_departemen_lokasi' => 'required|string|max:150',
+            'hrm_departemen_kepala' => 'nullable|string|max:50',
+            'hrm_departemen_status' => 'nullable|in:Aktif,Tidak Aktif',
+        ], [
+            'hrm_departemen_code.required'   => 'Kode departemen wajib diisi.',
+            'hrm_departemen_code.unique'     => 'Kode departemen sudah digunakan departemen lain.',
+            'hrm_departemen_name.required'   => 'Nama departemen wajib diisi.',
+            'hrm_departemen_lokasi.required' => 'Lokasi departemen wajib diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $payload = [
+            'hrm_departemen_code'   => strtoupper(trim((string) $request->hrm_departemen_code)),
+            'hrm_departemen_name'   => trim((string) $request->hrm_departemen_name),
+            'hrm_departemen_lokasi' => trim((string) $request->hrm_departemen_lokasi),
+            'hrm_departemen_kepala' => trim((string) ($request->hrm_departemen_kepala ?? '')),
+            'updated_at'            => now(),
+        ];
+
+        if (Schema::hasColumn('hrm_departemen', 'hrm_departemen_status')) {
+            $payload['hrm_departemen_status'] = $request->hrm_departemen_status ?? 'Aktif';
+        }
+
+        DB::beginTransaction();
+        try {
+            DB::table('hrm_departemen')->where('id_hrm_departemen', $deptId)->update($payload);
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Master departemen berhasil diperbarui.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal memperbarui departemen: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function master_data_departemen_delete(Request $request, $akses, $id)
+    {
+        if ($this->url_akses($akses, $id) != true) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $deptId   = (int) $request->id_hrm_departemen;
+        $existing = DB::table('hrm_departemen')->where('id_hrm_departemen', $deptId)->first();
+
+        if (!$existing) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Data departemen tidak ditemukan.',
+            ], 404);
+        }
+
+        $hasPegawai = Schema::hasTable('hrm_master_pegawai');
+        $dipakaiDept = ($hasPegawai && Schema::hasColumn('hrm_master_pegawai', 'hrm_departemen_code'))
+            ? DB::table('hrm_master_pegawai')->where('hrm_departemen_code', $existing->hrm_departemen_code)->exists()
+            : false;
+
+        $dipakaiPos = ($hasPegawai && Schema::hasColumn('hrm_master_pegawai', 'hrm_m_position_code'))
+            ? DB::table('hrm_master_pegawai')->where('hrm_m_position_code', $existing->hrm_departemen_code)->exists()
+            : false;
+
+        if ($dipakaiDept || $dipakaiPos) {
+            return response()->json([
+                'status'  => 'warning',
+                'message' => 'Departemen tidak dapat dihapus karena masih digunakan oleh data pegawai.',
+            ], 409);
+        }
+
+        DB::beginTransaction();
+        try {
+            DB::table('hrm_departemen')->where('id_hrm_departemen', $deptId)->delete();
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Master departemen berhasil dihapus.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Gagal menghapus departemen: ' . $e->getMessage(),
+            ], 500);
         }
     }
     // MASTER KPI
@@ -2158,11 +4552,28 @@ class HrmController extends Controller
         if ($this->url_akses($akses, $id) == true) {
             $data = DB::table('hrm_kpi_master')
                 ->join('hrm_departemen', 'hrm_departemen.hrm_departemen_code', '=', 'hrm_kpi_master.hrm_departemen_code')
+                ->select(
+                    'hrm_kpi_master.*',
+                    'hrm_departemen.hrm_departemen_name'
+                )
+                ->orderBy('hrm_departemen.hrm_departemen_name')
+                ->orderBy('hrm_kpi_master.hrm_kpi_master_code')
                 ->get();
-            return view('app-hrm.master-kpi.master-kpi', ['akses' => $akses, 'code' => $id], compact('data'));
-        } else {
-            return Redirect::to('dashboard/home');
+
+            $departemenMaster = DB::table('hrm_departemen')
+                ->select('hrm_departemen_code', 'hrm_departemen_name')
+                ->orderBy('hrm_departemen_name')
+                ->get();
+
+            return view('app-hrm.master-kpi.master-kpi', [
+                'akses'            => $akses,
+                'code'             => $id,
+                'data'             => $data,
+                'departemenMaster' => $departemenMaster,
+            ]);
         }
+
+        return Redirect::to('dashboard/home');
     }
     public function master_data_kpi_add(Request $request)
     {

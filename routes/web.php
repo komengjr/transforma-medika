@@ -128,32 +128,7 @@ Route::prefix('console/')->group(function (): void {
 });
 
 Route::prefix('{akses}/{id}')->group(function (): void {
-    // HRM
-    Route::get('dashboard/personal-data', [HrmController::class, 'personal_data'])->name('personal_data');
-    Route::get('data-kehadiran/rekap-kehadiran', [HrmController::class, 'hrm_data_kehadiran_rekap'])->name('hrm_data_kehadiran_rekap');
-    Route::get('data-kehadiran/cuti-dan-izin', [HrmController::class, 'hrm_data_kehadiran_cuti_izin'])->name('hrm_data_kehadiran_cuti_izin');
-    Route::get('data-kehadiran/lembur', [HrmController::class, 'hrm_data_kehadiran_lembur'])->name('hrm_data_kehadiran_lembur');
-    Route::get('payroll/data-gaji', [HrmController::class, 'payroll_data_gaji'])->name('payroll_data_gaji');
-    Route::get('payroll/slip-gaji', [HrmController::class, 'payroll_slip_gaji'])->name('payroll_slip_gaji');
-    Route::get('payroll/pajak-and-bpjs', [HrmController::class, 'payroll_pajak_bpjs'])->name('payroll_pajak_bpjs');
-    Route::get('manajemen/kpi-dan-target', [HrmController::class, 'manajemen_kpi_target'])->name('manajemen_kpi_target');
-    Route::get('pelatihan-pegawai/jadwal-pelatihan', [HrmController::class, 'pelatihan_pegawai_jadwal'])->name('pelatihan_pegawai_jadwal');
-    Route::get('master-data/data-pegawai', [HrmController::class, 'master_data_pegawai'])->name('master_data_pegawai');
-    Route::get('master-data/data-jabatan', [HrmController::class, 'master_data_jabatan'])->name('master_data_jabatan');
-    Route::get('master-data/data-departemen', [HrmController::class, 'master_data_departemen'])->name('master_data_departemen');
-    Route::get('master-kpi/master-kpi', [HrmController::class, 'master_data_kpi'])->name('master_data_kpi');
-    Route::get('master-kpi/master-kpi-pegawai', [HrmController::class, 'master_data_kpi_pegawai'])->name('master_data_kpi_pegawai');
-    Route::get('master-kpi/master-kpi-rekap', [HrmController::class, 'master_data_kpi_rekap'])->name('master_data_kpi_rekap');
-    Route::get('accounting-hrm/payroll-payment', [HrmController::class, 'accounting_hrm_payroll_payment'])->name('accounting_hrm_payroll_payment');
     // Route::get('{id}/dashboard', [dashboardController::class, 'dashboard_medica'])->name('dashboard_medica');
-    // INVENTARIS
-    Route::get('menu-peminjaman/data-peminjaman', [PeminjamanController::class, 'menu_data_peminjaman'])->name('menu_data_peminjaman');
-    Route::get('menu-peminjaman/order-peminjaman', [PeminjamanController::class, 'menu_order_peminjaman'])->name('menu_order_peminjaman');
-    Route::get('menu-mutasi/data-mutasi', [PeminjamanController::class, 'menu_data_mutasi'])->name('menu_data_mutasi');
-    Route::get('menu-mutasi/order-mutasi', [PeminjamanController::class, 'menu_order_mutasi'])->name('menu_order_mutasi');
-    Route::get('master-barang', [InventarisMasterController::class, 'master_barang'])->name('master_barang');
-    Route::get('master-lokasi', [InventarisMasterController::class, 'master_lokasi'])->name('master_lokasi');
-    Route::get('keuangan/penerimaan-nota', [InventarisMasterController::class, 'inventaris_penerimaan_nota'])->name('inventaris_penerimaan_nota');
 
     // ACCOUNTING
     Route::get('ledger/general-ledger', [AccountingController::class, 'general_ledger'])->name('general_ledger');
@@ -374,26 +349,7 @@ Route::prefix('accounting/')->group(function (): void {
     Route::post('master-accounting/master-coa/update-save-level', [AccountingController::class, 'master_accounting_coa_update_save_level'])->name('master_accounting_coa_update_save_level');
 });
 
-// HUMAN RESOURCE
-Route::prefix('hrm/')->group(function (): void {
-    Route::post('dashboard/personal-data/update-desc', [HrmController::class, 'personal_data_update_desc'])->name('personal_data_update_desc');
 
-    Route::post('data-kehadiran/absensi/search', [HrmController::class, 'data_kehadiran_search'])->name('data_kehadiran_search');
-
-    Route::get('master-data/data-pegawai/data', [HrmController::class, 'master_data_pegawai_data'])->name('master_data_pegawai_data');
-    Route::post('master-data/data-pegawai/create-login', [HrmController::class, 'master_data_pegawai_create_login'])->name('master_data_pegawai_create_login');
-    Route::post('master-data/data-pegawai/save-login', [HrmController::class, 'master_data_pegawai_save_login'])->name('master_data_pegawai_save_login');
-    Route::post('master-data/data-pegawai/reset-password', [HrmController::class, 'master_data_pegawai_reset_password'])->name('master_data_pegawai_reset_password');
-    Route::post('master-data/data-pegawai/add', [HrmController::class, 'master_data_pegawai_add'])->name('master_data_pegawai_add');
-    Route::post('master-data/data-pegawai/save', [HrmController::class, 'master_data_pegawai_save'])->name('master_data_pegawai_save');
-    Route::post('master-data/data-pegawai/update', [HrmController::class, 'master_data_pegawai_update'])->name('master_data_pegawai_update');
-    Route::post('master-data/data-pegawai/update-store', [HrmController::class, 'master_data_pegawai_update_store'])->name('master_data_pegawai_update_store');
-    Route::post('master-data/data-pegawai/detail', [HrmController::class, 'master_data_pegawai_detail'])->name('master_data_pegawai_detail');
-    Route::post('master-data/data-pegawai/upload_profile', [HrmController::class, 'master_data_pegawai_upload_profile'])->name('master_data_pegawai_upload_profile');
-
-    Route::post('master-kpi/master-kpi/add', [HrmController::class, 'master_data_kpi_add'])->name('master_data_kpi_add');
-    Route::post('master-kpi/master-kpi/save', [HrmController::class, 'master_data_kpi_save'])->name('master_data_kpi_save');
-});
 
 // PEMBELIAN
 Route::prefix('pembelian/')->group(function (): void {
@@ -579,6 +535,9 @@ include 'movies.php';
 include 'elektromedis.php';
 include 'exam.php';
 include 'qc.php';
+include 'satu-sehat.php';
+include 'inventaris.php';
+include 'news.php';
 
 Route::post('/upload-sftp', [FileUploadController::class, 'uploadFile'])->name('upload.sftp');
 Route::post('/upload-ftp', [FileUploadController::class, 'uploadFileftp'])->name('upload.ftp');

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Code;
 use Maatwebsite\Excel\Facades\Excel;
@@ -704,6 +705,59 @@ class RadiologiController extends Controller
             return "<div class='alert alert-danger p-3 rounded-3'>Data pasien tidak ditemukan.</div>";
         }
 
+        // Ambil daftar ICD-9-CM (dari tabel master jika ada, atau daftar standar radiologi)
+        $icd9List = collect();
+        foreach (['master_icd9', 'icd9_cm', 'ref_icd9'] as $tblIcd9) {
+            if (Schema::hasTable($tblIcd9)) {
+                $cols = Schema::getColumnListing($tblIcd9);
+                $codeCol = in_array('kode', $cols) ? 'kode' : (in_array('code', $cols) ? 'code' : (in_array('kode_icd9', $cols) ? 'kode_icd9' : null));
+                $descCol = in_array('nama', $cols) ? 'nama' : (in_array('deskripsi', $cols) ? 'deskripsi' : (in_array('display', $cols) ? 'display' : (in_array('nama_icd9', $cols) ? 'nama_icd9' : null)));
+                if ($codeCol && $descCol) {
+                    $icd9List = DB::table($tblIcd9)
+                        ->select($codeCol . ' as code', $descCol . ' as display')
+                        ->orderBy($codeCol)
+                        ->limit(500)
+                        ->get();
+                    break;
+                }
+            }
+        }
+
+        if ($icd9List->isEmpty()) {
+            $icd9List = collect([
+                (object) ['code' => '87.44', 'display' => 'Routine chest x-ray, so described'],
+                (object) ['code' => '87.49', 'display' => 'Other chest x-ray'],
+                (object) ['code' => '87.22', 'display' => 'Other x-ray of spine'],
+                (object) ['code' => '87.23', 'display' => 'Cervical spine x-ray'],
+                (object) ['code' => '87.24', 'display' => 'Other thoracic spine x-ray'],
+                (object) ['code' => '87.29', 'display' => 'Other x-ray of spine (lumbar/sacral)'],
+                (object) ['code' => '88.21', 'display' => 'Skeletal x-ray of shoulder and upper arm'],
+                (object) ['code' => '88.22', 'display' => 'Skeletal x-ray of elbow and forearm'],
+                (object) ['code' => '88.23', 'display' => 'Skeletal x-ray of wrist and hand'],
+                (object) ['code' => '88.26', 'display' => 'Skeletal x-ray of hip and thigh'],
+                (object) ['code' => '88.27', 'display' => 'Skeletal x-ray of knee and lower leg'],
+                (object) ['code' => '88.28', 'display' => 'Skeletal x-ray of ankle and foot'],
+                (object) ['code' => '88.19', 'display' => 'Other x-ray of abdomen'],
+                (object) ['code' => '88.72', 'display' => 'Diagnostic ultrasound of heart'],
+                (object) ['code' => '88.74', 'display' => 'Diagnostic ultrasound of digestive system'],
+                (object) ['code' => '88.75', 'display' => 'Diagnostic ultrasound of urinary system'],
+                (object) ['code' => '88.76', 'display' => 'Diagnostic ultrasound of abdomen and retroperitoneum'],
+                (object) ['code' => '88.78', 'display' => 'Diagnostic ultrasound of gravid uterus'],
+                (object) ['code' => '87.03', 'display' => 'Computerized axial tomography of head'],
+                (object) ['code' => '87.41', 'display' => 'Computerized axial tomography of thorax'],
+                (object) ['code' => '88.01', 'display' => 'Computerized axial tomography of abdomen'],
+            ]);
+        }
+
+        // Ambil kode ICD-9 yang sudah tersimpan di ss_clinical_resource untuk registrasi ini (bila ada)
+        $savedSsProcedures = collect();
+        if (Schema::hasTable('ss_clinical_resource') && !empty($dataPasien->no_registrasi)) {
+            $savedSsProcedures = DB::table('ss_clinical_resource')
+                ->where('no_registrasi', $dataPasien->no_registrasi)
+                ->where('resource_type', 'Procedure')
+                ->get();
+        }
+
         $transaksiIds = DB::table('medical_transaksi')
             ->where('registrasi_id', $registrasiId)
             ->whereNull('deleted_at')
@@ -749,6 +803,31 @@ class RadiologiController extends Controller
 
             $item->is_verified = ($savedHeader && strtoupper($savedHeader->status_verifikasi ?? '') === 'VERIFIED');
 
+            // Tentukan ICD-9 terpilih (dari saved_header -> ss_clinical_resource -> default 87.44)
+            $selectedIcd9Code = trim((string) ($savedHeader->icd9_code ?? ''));
+            $selectedIcd9Display = trim((string) ($savedHeader->icd9_display ?? ''));
+
+            if ($selectedIcd9Code === '' && $savedSsProcedures->isNotEmpty()) {
+                $matchedSs = $savedSsProcedures->first(function ($ss) use ($item) {
+                    $payloadArr = json_decode($ss->payload_json ?? '', true);
+                    $metaDetId = data_get($payloadArr, 'radiologi_meta.transaksi_detail_id');
+                    return (int) $metaDetId === (int) $item->detail_id;
+                }) ?? $savedSsProcedures->first();
+
+                if ($matchedSs && !empty($matchedSs->code_value) && strtoupper((string) $matchedSs->code_value) !== 'RAD-001') {
+                    $selectedIcd9Code = trim((string) $matchedSs->code_value);
+                    $selectedIcd9Display = trim((string) ($matchedSs->code_display ?? ''));
+                }
+            }
+
+            if ($selectedIcd9Code === '') {
+                $selectedIcd9Code = '87.44';
+                $selectedIcd9Display = 'Routine chest x-ray, so described';
+            }
+
+            $item->selected_icd9_code = $selectedIcd9Code;
+            $item->selected_icd9_display = $selectedIcd9Display;
+
             $item->parameters = DB::table('medical_master_pemeriksaan_parameter as mpp')
                 ->select(
                     'mpp.kode_parameter as t_pem_list_val_code',
@@ -791,12 +870,14 @@ class RadiologiController extends Controller
         return view('application.radiologi.verifikasi-hasil.form-verifikasi-hasil-pasien', [
             'data'             => $dataPasien,
             'pemeriksaanList'  => $pemeriksaanList,
+            'icd9List'         => $icd9List,
             'code'             => $registrasiId,
             'reg'              => $orderRadCode,
             'hasAnyPaidItem'   => $hasAnyPaidItem,
             'fallbackDicomUrl' => asset('dicom/data.dcm'),
         ]);
     }
+
     public function simpan_hasil_ekspertise(\Illuminate\Http\Request $request)
     {
         DB::beginTransaction();
@@ -805,10 +886,13 @@ class RadiologiController extends Controller
 
             if (!$detailId) {
                 return response()->json([
-                    'status' => 'error',
+                    'status'  => 'error',
                     'message' => 'ID Transaksi Detail tidak ditemukan.'
                 ], 422);
             }
+
+            $icd9Code    = trim((string) $request->input('icd9_code', '87.44'));
+            $icd9Display = trim((string) $request->input('icd9_display', ''));
 
             $header = DB::table('medical_radiologi_hasil')->where('transaksi_detail_id', $detailId)->first();
 
@@ -824,23 +908,43 @@ class RadiologiController extends Controller
                 'updated_at'          => now()
             ];
 
-            if ($header) {
-                DB::table('medical_radiologi_hasil')->where('id', $header->id)->update($dataHeader);
-                $headerId = $header->id;
-            } else {
-                $dataHeader['status_verifikasi'] = 'DRAFT';
-                $dataHeader['created_at']        = now();
-                $headerId = DB::table('medical_radiologi_hasil')->insertGetId($dataHeader);
+            if (Schema::hasColumn('medical_radiologi_hasil', 'icd9_code')) {
+                $dataHeader['icd9_code'] = $icd9Code;
+            }
+            if (Schema::hasColumn('medical_radiologi_hasil', 'icd9_display') && $icd9Display !== '') {
+                $dataHeader['icd9_display'] = $icd9Display;
             }
 
-            // Ambil data detail parameter dari form modal
+            // Simpan pilihan ICD-9 ke dataHeader untuk dipakai syncRadiologiHasilToSatuSehat
+            $dataHeader['_icd9_code']    = $icd9Code;
+            $dataHeader['_icd9_display'] = $icd9Display;
+
+            $dbHeader = $dataHeader;
+            unset($dbHeader['_icd9_code'], $dbHeader['_icd9_display']);
+
+            if ($header) {
+                DB::table('medical_radiologi_hasil')->where('id', $header->id)->update($dbHeader);
+                $headerId = $header->id;
+            } else {
+                $dbHeader['status_verifikasi'] = 'DRAFT';
+                $dbHeader['created_at']        = now();
+                $headerId = DB::table('medical_radiologi_hasil')->insertGetId($dbHeader);
+            }
+
             $inputDetails = $request->input('details');
+            $normalizedDetails = [];
 
             if (!empty($inputDetails) && is_array($inputDetails)) {
                 foreach ($inputDetails as $det) {
-                    $parameterCode = $det['parameter_code'] ?? 'DEFAULT';
-                    $namaParameter = $det['nama_parameter'] ?? 'Parameter';
-                    $nilaiHasil    = $det['nilai_hasil'] ?? '';
+                    $parameterCode = trim((string) ($det['parameter_code'] ?? 'DEFAULT'));
+                    $namaParameter = trim((string) ($det['nama_parameter'] ?? 'Parameter'));
+                    $nilaiHasil    = (string) ($det['nilai_hasil'] ?? '');
+
+                    $normalizedDetails[] = [
+                        'parameter_code' => $parameterCode !== '' ? $parameterCode : 'DEFAULT',
+                        'nama_parameter' => $namaParameter !== '' ? $namaParameter : 'Parameter',
+                        'nilai_hasil'    => $nilaiHasil,
+                    ];
 
                     $exist = DB::table('medical_radiologi_hasil_detail')
                         ->where('radiologi_hasil_id', $headerId)
@@ -867,18 +971,260 @@ class RadiologiController extends Controller
                 }
             }
 
+            $ssSync = $this->syncRadiologiHasilToSatuSehat(
+                (int) $detailId,
+                (int) $headerId,
+                $dataHeader,
+                $normalizedDetails
+            );
+
             DB::commit();
             return response()->json([
-                'status' => 'success',
-                'message' => 'Draf berhasil disimpan'
+                'status'         => 'success',
+                'message'        => 'Draf berhasil disimpan dan masuk ke list SATUSEHAT.',
+                'satusehat_sync' => $ssSync,
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
-                'status' => 'error',
+                'status'  => 'error',
                 'message' => 'Gagal menyimpan ke database: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    protected function syncRadiologiHasilToSatuSehat(
+        int $detailId,
+        int $headerId,
+        array $dataHeader,
+        array $details = []
+    ): array {
+        if (!Schema::hasTable('ss_clinical_resource')) {
+            return ['synced' => false, 'reason' => 'Tabel ss_clinical_resource belum tersedia'];
+        }
+
+        $trxInfo = DB::table('medical_transaksi_detail as td')
+            ->leftJoin('medical_transaksi as t', 'td.transaksi_id', '=', 't.id')
+            ->leftJoin('medical_registrasi as r', 't.registrasi_id', '=', 'r.id')
+            ->leftJoin('medical_patient as p', 'r.pasien_id', '=', 'p.id')
+            ->leftJoin('medical_master_pemeriksaan as mp', 'td.master_pemeriksaan_id', '=', 'mp.id')
+            ->select(
+                'td.id as detail_id',
+                'td.transaksi_id',
+                'td.no_pemeriksaan',
+                'td.nama_item',
+                'mp.kode_layanan',
+                'mp.nama_layanan',
+                't.registrasi_id',
+                'r.no_registrasi',
+                'p.pid as no_rm',
+                'p.nama as patient_name',
+                'p.no_id as patient_nik'
+            )
+            ->where('td.id', $detailId)
+            ->first();
+
+        if (!$trxInfo) {
+            return [
+                'synced' => false,
+                'reason' => "Data medical_transaksi_detail dengan id={$detailId} tidak ditemukan",
+            ];
+        }
+
+        $noRegistrasi = trim((string) ($trxInfo->no_registrasi ?? ''));
+        if ($noRegistrasi === '' && Schema::hasColumn('medical_transaksi', 'no_registrasi') && !empty($trxInfo->transaksi_id)) {
+            $trxRow = DB::table('medical_transaksi')->where('id', $trxInfo->transaksi_id)->first();
+            $noRegistrasi = trim((string) ($trxRow->no_registrasi ?? ''));
+        }
+        if ($noRegistrasi === '' && !empty($trxInfo->no_pemeriksaan) && Schema::hasTable('ss_encounter')) {
+            $encByOrder = DB::table('ss_encounter')
+                ->where('no_registrasi', 'LIKE', '%' . $trxInfo->no_pemeriksaan . '%')
+                ->first();
+            $noRegistrasi = trim((string) ($encByOrder->no_registrasi ?? ''));
+        }
+
+        if ($noRegistrasi === '') {
+            return [
+                'synced' => false,
+                'reason' => "no_registrasi kosong untuk transaksi_detail_id={$detailId} (registrasi_id=" . ($trxInfo->registrasi_id ?? 'null') . ")",
+            ];
+        }
+
+        $enc = Schema::hasTable('ss_encounter')
+            ? DB::table('ss_encounter')->where('no_registrasi', $noRegistrasi)->first()
+            : null;
+
+        $cfg = Schema::hasTable('ss_config')
+            ? DB::table('ss_config')->where('ss_status', 1)->orderBy('id_ss_config')->first()
+            : null;
+
+        $faskesCode = strtoupper(trim((string) ($enc->ss_faskes_code ?? ($cfg->ss_faskes_code ?? 'INNOVENTRA MEDICAL HEALTH'))));
+
+        $noRm = trim((string) ($enc->no_rm ?? ($trxInfo->no_rm ?? '')));
+        $pat  = (Schema::hasTable('ss_patient') && $noRm !== '')
+            ? DB::table('ss_patient')->where('no_rm', $noRm)->first()
+            : null;
+
+        $ihsPatientId   = trim((string) ($enc->ihs_patient_id ?? ($pat->ihs_patient_id ?? '')));
+        $ihsEncounterId = trim((string) ($enc->ihs_encounter_id ?? ''));
+
+        // Prioritaskan pilihan ICD-9 dari form, lalu nama layanan pemeriksaan lokal
+        $chosenIcd9Code    = trim((string) ($dataHeader['_icd9_code'] ?? ($dataHeader['icd9_code'] ?? '')));
+        $chosenIcd9Display = trim((string) ($dataHeader['_icd9_display'] ?? ($dataHeader['icd9_display'] ?? '')));
+
+        $procCode = $chosenIcd9Code !== '' ? $chosenIcd9Code : '87.44';
+        $procName = trim((string) ($trxInfo->nama_layanan ?: ($trxInfo->nama_item ?: ($chosenIcd9Display !== '' ? $chosenIcd9Display : 'Pemeriksaan Radiologi'))));
+
+        $orderCode = trim((string) ($dataHeader['order_rad_list_code'] ?? ($trxInfo->no_pemeriksaan ?? '')));
+        $internalRefId = $orderCode !== ''
+            ? ($orderCode . '-' . $detailId)
+            : ('RAD-' . $detailId . '-' . $headerId);
+
+        $summaryParts = [];
+        if (!empty($dataHeader['klinis_indikasi'])) {
+            $summaryParts[] = 'Klinis: ' . trim((string) $dataHeader['klinis_indikasi']);
+        }
+        if (!empty($dataHeader['teknik_pemeriksaan'])) {
+            $summaryParts[] = 'Teknik: ' . trim((string) $dataHeader['teknik_pemeriksaan']);
+        }
+        foreach ($details as $det) {
+            $valStr = trim((string) ($det['nilai_hasil'] ?? ''));
+            if ($valStr !== '') {
+                $summaryParts[] = ($det['nama_parameter'] ?? 'Parameter') . ': ' . $valStr;
+            }
+        }
+        if (!empty($dataHeader['kesan_kesimpulan'])) {
+            $summaryParts[] = 'Kesan: ' . trim((string) $dataHeader['kesan_kesimpulan']);
+        }
+        if (!empty($dataHeader['saran'])) {
+            $summaryParts[] = 'Saran: ' . trim((string) $dataHeader['saran']);
+        }
+
+        $noteText = implode(' | ', $summaryParts);
+        if ($noteText === '') {
+            $noteText = $procName;
+        }
+
+        $payloadSnapshot = [
+            'resourceType' => 'Procedure',
+            'status'       => 'completed',
+            'code'         => [
+                'coding' => [
+                    [
+                        'system'  => 'http://hl7.org/fhir/sid/icd-9-cm',
+                        'code'    => $procCode,
+                        'display' => $procName,
+                    ],
+                ],
+                'text' => $procName,
+            ],
+            'performedDateTime' => now()->toIso8601String(),
+            'note'              => [
+                ['text' => $noteText],
+            ],
+            'radiologi_meta' => [
+                'transaksi_detail_id' => $detailId,
+                'radiologi_hasil_id'  => $headerId,
+                'order_rad_list_code' => $dataHeader['order_rad_list_code'] ?? $trxInfo->no_pemeriksaan,
+                'kode_layanan_lokal'  => $trxInfo->kode_layanan ?? null,
+                'icd9_code'           => $procCode,
+                'icd9_display'        => $chosenIcd9Display !== '' ? $chosenIcd9Display : $procName,
+                'klinis_indikasi'     => $dataHeader['klinis_indikasi'] ?? null,
+                'teknik_pemeriksaan'  => $dataHeader['teknik_pemeriksaan'] ?? null,
+                'kesan_kesimpulan'    => $dataHeader['kesan_kesimpulan'] ?? null,
+                'saran'               => $dataHeader['saran'] ?? null,
+                'details'             => $details,
+            ],
+        ];
+
+        if ($ihsPatientId !== '') {
+            $payloadSnapshot['subject'] = [
+                'reference' => 'Patient/' . $ihsPatientId,
+                'display'   => $pat->patient_name ?? ($trxInfo->patient_name ?? $noRm),
+            ];
+        }
+        if ($ihsEncounterId !== '') {
+            $payloadSnapshot['encounter'] = [
+                'reference' => 'Encounter/' . $ihsEncounterId,
+            ];
+        }
+
+        $encodedPayload = json_encode($payloadSnapshot, JSON_UNESCAPED_SLASHES);
+
+        $existingQuery = DB::table('ss_clinical_resource')
+            ->where('no_registrasi', $noRegistrasi)
+            ->where('resource_type', 'Procedure');
+
+        if (Schema::hasColumn('ss_clinical_resource', 'internal_ref_id')) {
+            $existingQuery->where(function ($q) use ($internalRefId, $procCode, $trxInfo) {
+                $q->where('internal_ref_id', $internalRefId)
+                    ->orWhere('code_value', $procCode);
+                if (!empty($trxInfo->no_pemeriksaan)) {
+                    $q->orWhere('code_value', $trxInfo->no_pemeriksaan);
+                }
+            });
+        } else {
+            $existingQuery->where(function ($q) use ($procCode, $trxInfo) {
+                $q->where('code_value', $procCode);
+                if (!empty($trxInfo->no_pemeriksaan)) {
+                    $q->orWhere('code_value', $trxInfo->no_pemeriksaan);
+                }
+            });
+        }
+
+        $existing = $existingQuery->first();
+
+        $alreadySuccess = $existing && strtolower((string) ($existing->sync_status ?? '')) === 'success';
+        $nextStatus     = $alreadySuccess ? 'success' : 'pending';
+
+        $recordValues = [
+            'updated_at' => now(),
+        ];
+
+        $candidates = [
+            'ss_faskes_code'   => $faskesCode,
+            'no_registrasi'    => $noRegistrasi,
+            'no_rm'            => $noRm !== '' ? $noRm : null,
+            'ihs_patient_id'   => $ihsPatientId !== '' ? $ihsPatientId : null,
+            'ihs_encounter_id' => $ihsEncounterId !== '' ? $ihsEncounterId : null,
+            'internal_ref_id'  => $internalRefId,
+            'resource_type'    => 'Procedure',
+            'code_system'      => 'http://hl7.org/fhir/sid/icd-9-cm',
+            'code_value'       => $procCode,
+            'code_display'     => $procName,
+            'note'             => $noteText,
+            'payload_json'     => $encodedPayload,
+            'fhir_payload'     => $encodedPayload,
+            'sync_status'      => $nextStatus,
+        ];
+
+        foreach ($candidates as $col => $val) {
+            if (Schema::hasColumn('ss_clinical_resource', $col)) {
+                $recordValues[$col] = $val;
+            }
+        }
+
+        if ($existing) {
+            $pk = Schema::hasColumn('ss_clinical_resource', 'id_ss_resource') ? 'id_ss_resource' : 'id';
+            DB::table('ss_clinical_resource')->where($pk, $existing->{$pk})->update($recordValues);
+            $resourceId = $existing->{$pk};
+        } else {
+            if (Schema::hasColumn('ss_clinical_resource', 'retry_count')) {
+                $recordValues['retry_count'] = 0;
+            }
+            if (Schema::hasColumn('ss_clinical_resource', 'created_at')) {
+                $recordValues['created_at'] = now();
+            }
+            $resourceId = DB::table('ss_clinical_resource')->insertGetId($recordValues);
+        }
+
+        return [
+            'synced'        => true,
+            'resource_id'   => $resourceId,
+            'no_registrasi' => $noRegistrasi,
+            'code_value'    => $procCode,
+            'sync_status'   => $nextStatus,
+        ];
     }
     // FUNGSI VERIFIKASI FINAL (Dipanggil oleh AJAX saat tombol Verifikasi Final diklik)
     public function verifikasi_final(\Illuminate\Http\Request $request)

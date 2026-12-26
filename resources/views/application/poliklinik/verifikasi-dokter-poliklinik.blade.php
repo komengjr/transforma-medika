@@ -11,10 +11,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
-    /* =========================================
-       MODERN ENTERPRISE HEALTHCARE UI STYLES
-       (ADAPTIVE LIGHT & DARK MODE BOOTSTRAP 5)
-       ========================================= */
     :root {
         --ent-indigo: #4f46e5;
         --ent-indigo-dark: #4338ca;
@@ -38,7 +34,6 @@
         font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
-    /* Adaptive Enterprise Card */
     .ent-card {
         border: 1px solid var(--ent-grid-border);
         border-radius: 16px;
@@ -52,7 +47,6 @@
         border-bottom: 1px solid var(--ent-grid-border) !important;
     }
 
-    /* Hero Banner */
     .ent-header-banner {
         background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
         border: 1px solid rgba(99, 102, 241, 0.35);
@@ -82,7 +76,6 @@
         color: #ffffff;
     }
 
-    /* Modern Buttons */
     .ent-btn {
         font-weight: 600 !important;
         border-radius: 10px;
@@ -120,19 +113,6 @@
         color: #ffffff;
     }
 
-    .ent-btn-outline {
-        border: 1px solid var(--ent-grid-border);
-        background-color: transparent;
-        color: var(--bs-body-color);
-    }
-
-    .ent-btn-outline:hover {
-        background-color: rgba(79, 70, 229, 0.08);
-        border-color: var(--ent-indigo);
-        color: var(--bs-body-color);
-    }
-
-    /* Adaptive Floating Filters */
     .form-floating-custom {
         position: relative;
     }
@@ -185,7 +165,6 @@
         outline: none;
     }
 
-    /* Select2 Adaptive & Solid Dropdown Styling */
     .form-floating-custom .select2-container--bootstrap-5 {
         width: 100% !important;
     }
@@ -226,26 +205,26 @@
     }
 
     .select2-container--bootstrap-5 .select2-dropdown {
-        background-color: var(--ent-solid-bg) !important;
-        color: var(--ent-solid-text) !important;
-        border: 1px solid var(--ent-grid-border) !important;
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid rgba(99, 102, 241, 0.35) !important;
         border-radius: 12px !important;
-        box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.24) !important;
+        box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.28) !important;
         overflow: hidden;
         opacity: 1 !important;
-        z-index: 1080 !important;
+        z-index: 2050 !important;
         font-size: 0.8rem;
     }
 
     .select2-container--bootstrap-5 .select2-search--dropdown {
-        background-color: var(--ent-solid-bg) !important;
+        background-color: #ffffff !important;
         padding: 8px !important;
         border-bottom: 1px solid var(--ent-grid-border);
     }
 
     .select2-container--bootstrap-5 .select2-search--dropdown .select2-search__field {
-        background-color: var(--ent-solid-bg) !important;
-        color: var(--ent-solid-text) !important;
+        background-color: #ffffff !important;
+        color: #0f172a !important;
         border: 1px solid var(--ent-grid-border) !important;
         border-radius: 8px !important;
         font-size: 0.8rem !important;
@@ -260,15 +239,15 @@
     }
 
     .select2-container--bootstrap-5 .select2-results__options {
-        background-color: var(--ent-solid-bg) !important;
-        color: var(--ent-solid-text) !important;
-        max-height: 240px;
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        max-height: 220px;
         overflow-y: auto;
     }
 
     .select2-container--bootstrap-5 .select2-results__option {
-        background-color: var(--ent-solid-bg) !important;
-        color: var(--ent-solid-text) !important;
+        background-color: #ffffff !important;
+        color: #0f172a !important;
         font-size: 0.8rem !important;
         font-weight: 600 !important;
         padding: 7px 12px !important;
@@ -285,9 +264,6 @@
         color: var(--ent-indigo) !important;
     }
 
-    /* =========================================================
-       TRANSPARENT TABLE WITH COLORED GRID BORDERS & FULL ACTION
-       ========================================================= */
     .table-custom {
         width: 100% !important;
         border-collapse: collapse !important;
@@ -350,7 +326,6 @@
         border-right: none !important;
     }
 
-    /* FULL-CELL ACTION BUTTON STYLING */
     .table-custom td.action-cell-full {
         padding: 0 !important;
         height: 100%;
@@ -384,7 +359,6 @@
         color: #ffffff;
     }
 
-    /* DataTables Top & Bottom Controls Padding (Adaptive Transparent) */
     #example_wrapper>.row:first-child,
     #example_wrapper .dt-layout-row:first-child {
         padding: 16px 20px 12px 20px;
@@ -461,20 +435,18 @@
         letter-spacing: 0.03em;
     }
 
-    /* Modal Adaptive Enterprise */
     .modal-ent-content {
         border: 1px solid var(--ent-grid-border) !important;
         border-radius: 18px !important;
         box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35) !important;
         background-color: var(--bs-body-bg);
         color: var(--bs-body-color);
-        overflow: hidden;
+        overflow: visible !important;
     }
 </style>
 @endsection
 
 @section('content')
-<!-- HEADER HERO BANNER ENTERPRISE -->
 <div class="row mb-3">
     <div class="col-12">
         <div class="card ent-header-banner p-1">
@@ -511,12 +483,9 @@
     </div>
 </div>
 
-<!-- MAIN DATA TABLE CARD (TRANSPARENT HEADER + ADAPTIVE TABLE BODY + COLORED GRID) -->
 <div class="ent-card mb-3">
     <div class="card-header py-3 px-3 px-md-4">
         <form method="GET" action="" class="row align-items-center g-2">
-
-            <!-- TOMBOL AKSI UTAMA & TOGGLE FILTER MOBILE -->
             <div class="col-12 col-md-auto d-flex align-items-center justify-content-between gap-2">
                 <a href="{{ url()->current() }}" class="btn btn-sm ent-btn ent-btn-primary px-3 py-2 d-flex align-items-center gap-2" style="height: 44px;"
                     data-bs-toggle="tooltip" title="Reset & Refresh Data Hari Ini">
@@ -532,11 +501,8 @@
                 </button>
             </div>
 
-            <!-- CONTAINER DERETAN FILTER -->
             <div class="col-12 col-md collapse d-md-block" id="collapseFilterMobile">
                 <div class="row g-2 align-items-center mt-2 mt-md-0 pt-2 pt-md-0 border-top border-md-0">
-
-                    <!-- Filter Tanggal Awal -->
                     <div class="col-12 col-sm-6 col-md-3">
                         <div class="form-floating-custom">
                             <label>Tanggal Awal</label>
@@ -544,7 +510,6 @@
                         </div>
                     </div>
 
-                    <!-- Filter Tanggal Akhir -->
                     <div class="col-12 col-sm-6 col-md-3">
                         <div class="form-floating-custom">
                             <label>Tanggal Akhir</label>
@@ -552,7 +517,6 @@
                         </div>
                     </div>
 
-                    <!-- Filter Poliklinik -->
                     <div class="col-12 col-sm-6 col-md-4">
                         <div class="form-floating-custom">
                             <label>Pilih Poliklinik</label>
@@ -567,17 +531,14 @@
                         </div>
                     </div>
 
-                    <!-- Tombol Submit Filter -->
                     <div class="col-12 col-sm-6 col-md-2">
                         <button type="submit" class="btn btn-sm ent-btn ent-btn-primary w-100 d-flex align-items-center justify-content-center gap-2" style="height: 44px;">
                             <i class="fas fa-search"></i>
                             <span class="fw-semibold">Filter</span>
                         </button>
                     </div>
-
                 </div>
             </div>
-
         </form>
     </div>
 
@@ -586,19 +547,26 @@
             <table id="example" class="table table-custom align-middle pb-3 w-100">
                 <thead class="text-dark">
                     <tr>
-                        <th width="5%" class="text-center">No</th>
-                        <th width="15%">No Registrasi</th>
-                        <th width="20%">Nama Pasien</th>
-                        <th width="14%">Tanggal Reg</th>
-                        <th width="14%">Poliklinik</th>
-                        <th width="15%">Dokter Pemeriksa</th>
-                        <th width="10%" class="text-center">Status</th>
-                        <th width="7%" class="text-center">Aksi</th>
+                        <th width="4%" class="text-center">No</th>
+                        <th width="12%">No Registrasi</th>
+                        <th width="17%">Nama Pasien</th>
+                        <th width="11%">Tanggal Reg</th>
+                        <th width="11%">Poliklinik</th>
+                        <th width="12%">Dokter Pemeriksa</th>
+                        <th width="16%">Status ICD-10</th>
+                        <th width="6%" class="text-center">Status</th>
+                        <th width="5%" class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @php $no = 1; @endphp
                     @foreach ($data as $datas)
+                    @php
+                        $icdCode = trim((string) ($datas->icd10_code ?? $datas->kode_icd10 ?? ''));
+                        $icdDisplay = trim((string) ($datas->icd10_display ?? $datas->icd10_display_id ?? ''));
+                        $procCode = trim((string) ($datas->procedure_code ?? ''));
+                        $procDisplay = trim((string) ($datas->procedure_display ?? ''));
+                    @endphp
                     <tr>
                         <td class="text-center fw-semibold">{{ $no++ }}</td>
                         <td>
@@ -620,6 +588,46 @@
                         </td>
                         <td class="fw-semibold">
                             <i class="fas fa-user-md me-1 text-primary"></i> {{ $datas->master_doctor_name ?? 'Belum Ditentukan' }}
+                        </td>
+                        <td>
+                            @if ($icdCode !== '')
+                            <div class="d-flex flex-column gap-1">
+                                <div>
+                                    <span class="ent-badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35); font-family: 'JetBrains Mono', monospace;">
+                                        <i class="fas fa-check me-1"></i> {{ $icdCode }}
+                                    </span>
+                                </div>
+                                @if ($icdDisplay !== '')
+                                <div class="fw-semibold" style="font-size: 0.75rem; line-height: 1.3;">
+                                    {{ $icdDisplay }}
+                                </div>
+                                @endif
+                            </div>
+                            @else
+                            <div class="d-flex flex-column gap-1">
+                                <div>
+                                    <span class="ent-badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.4);">
+                                        <i class="fas fa-exclamation-circle me-1"></i> Belum Diisi
+                                    </span>
+                                </div>
+                                <div class="text-muted fw-semibold" style="font-size: 0.72rem;">
+                                    ICD-10 belum diisi
+                                </div>
+                            </div>
+                            @endif
+
+                            @if ($procCode !== '')
+                            <div class="mt-1 pt-1" style="border-top: 1px dashed var(--ent-grid-border);">
+                                <span class="ent-badge" style="background: rgba(79, 70, 229, 0.12); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.3); font-family: 'JetBrains Mono', monospace;">
+                                    <i class="fas fa-procedures me-1"></i> {{ $procCode }}
+                                </span>
+                                @if ($procDisplay !== '')
+                                <div class="text-muted fw-semibold mt-0.5" style="font-size: 0.7rem; line-height: 1.25;">
+                                    {{ \Illuminate\Support\Str::limit($procDisplay, 48) }}
+                                </div>
+                                @endif
+                            </div>
+                            @endif
                         </td>
                         <td class="text-center">
                             @if (isset($datas->status_verifikasi_dokter) && $datas->status_verifikasi_dokter == 'Verified')
@@ -648,13 +656,10 @@
     </div>
 </div>
 
-<!-- Modal Form Handling -->
 <div class="modal fade" id="modal-poliklinik" data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
         <div class="modal-content modal-ent-content">
-            <div class="position-absolute top-0 end-0 mt-3 me-3" style="z-index: 10;">
-                <!-- <button class="btn-close shadow-sm rounded-circle p-2" data-bs-dismiss="modal" aria-label="Close"></button> -->
-            </div>
+            <div class="position-absolute top-0 end-0 mt-3 me-3" style="z-index: 10;"></div>
             <div id="menu-poliklinik"></div>
         </div>
     </div>
@@ -703,7 +708,7 @@
             responsive: true,
             language: {
                 search: "_INPUT_",
-                searchPlaceholder: "Cari nama, RM, atau No Reg...",
+                searchPlaceholder: "Cari nama, RM, No Reg, atau ICD-10...",
                 lengthMenu: "Tampilkan _MENU_ data",
                 info: "Menampilkan _START_ - _END_ dari _TOTAL_ pasien",
                 paginate: {
@@ -714,9 +719,13 @@
                 }
             }
         });
+
+        $('#modal-poliklinik').on('hidden.bs.modal', function() {
+            $('.select2-container--bootstrap-5 .select2-dropdown').remove();
+            $('#menu-poliklinik').empty();
+        });
     });
 
-    // Klik Tombol Verifikasi (Membuka Form Handling Detail)
     $(document).on("click", "#button-proses-verifikasi", function(e) {
         e.preventDefault();
         var code = $(this).data("code");
@@ -739,13 +748,26 @@
         });
     });
 
-    // Simpan & Verifikasi Final oleh Dokter
     $(document).on("click", "#button-save-data-diagnosa-pasien-poli", function(e) {
         e.preventDefault();
 
+        if (typeof window.buildVitalMapSatuSehat === 'function') {
+            window.buildVitalMapSatuSehat();
+        }
+
+        const selectedIcd = $('#select-icd10-poli').val() || '';
+        if (!selectedIcd && $('#select-icd10-poli').length > 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'ICD-10 Belum Dipilih',
+                text: 'Silakan pilih Kode Diagnosa ICD-10 terlebih dahulu.'
+            });
+            return;
+        }
+
         Swal.fire({
             title: "Verifikasi & Simpan Pemeriksaan?",
-            text: "Data anamnesa, vital sign, tindakan, resep, dan diagnosa akan diverifikasi final oleh dokter.",
+            text: "Data anamnesa, vital sign, tindakan, resep, dan diagnosa ICD-10 akan diverifikasi final oleh dokter.",
             icon: "warning",
             showCancelButton: true,
             confirmButtonText: "Ya, Verifikasi!",
@@ -757,6 +779,10 @@
             buttonsStyling: false
         }).then((result) => {
             if (result.isConfirmed) {
+                if (typeof window.buildVitalMapSatuSehat === 'function') {
+                    window.buildVitalMapSatuSehat();
+                }
+
                 let formData = $('#form-handling-medis').serialize();
 
                 $.ajax({
@@ -783,13 +809,29 @@
                                 type: "POST",
                                 data: {
                                     "_token": "{{ csrf_token() }}",
-                                    "code": regCode
+                                    "code": regCode,
+                                    "icd10_code": $('#select-icd10-poli').val() || '',
+                                    "icd10_display": $('#input-icd10-display').val() || '',
+                                    "diagnosa_akhir": $('#textarea-diagnosa-akhir').val() || '',
+                                    "vital_map_json": $('#input-vital-map-json').val() || '',
+                                    "tekanan_darah": $('#vital-tekanan-darah').val() || '',
+                                    "nadi": $('#vital-nadi').val() || '',
+                                    "suhu": $('#vital-suhu').val() || '',
+                                    "pernapasan": $('#vital-pernapasan').val() || '',
+                                    "saturasi_o2": $('#vital-saturasi-o2').val() || '',
+                                    "berat_badan": $('#vital-berat-badan').val() || '',
+                                    "tinggi_badan": $('#vital-tinggi-badan').val() || '',
+                                    "procedure_code": $('#input-procedure-code').val() || '',
+                                    "procedure_display": $('#input-procedure-display').val() || '',
+                                    "procedure_system": $('#input-procedure-system').val() || 'http://hl7.org/fhir/sid/icd-9-cm',
+                                    "procedure_body_site": $('#input-procedure-body-site').val() || '',
+                                    "procedure_note": $('#input-procedure-note').val() || ''
                                 },
                                 dataType: "json",
                                 success: function(res) {
                                     Swal.fire({
                                         title: "Berhasil Terverifikasi!",
-                                        text: "Pemeriksaan pasien poli telah disetujui oleh dokter.",
+                                        text: res.message || "Pemeriksaan pasien poli, diagnosa ICD-10, tindakan medis & observasi vital (vital_map) telah disetujui dokter.",
                                         icon: "success",
                                         confirmButtonColor: "#4f46e5"
                                     }).then(() => {

@@ -1543,8 +1543,6 @@ class LaboratoriumController extends Controller
     public function verifikasi_laboratorium($akses, $id)
     {
         if ($this->url_akses_sub($akses, $id) == true) {
-            // Mengambil registrasi yang memiliki pemeriksaan lab dengan status 'SELESAI' (Menunggu Verifikasi)
-            // Mendukung item satuan lab maupun membongkar item paket yang mengandung unsur lab
             $rawQuery = DB::table('medical_transaksi_detail as td')
                 ->join('medical_transaksi as t', 'td.transaksi_id', '=', 't.id')
                 ->join('medical_registrasi as reg', 't.registrasi_id', '=', 'reg.id')
@@ -1552,7 +1550,7 @@ class LaboratoriumController extends Controller
                 ->join('medical_master_pemeriksaan as mp', 'td.master_pemeriksaan_id', '=', 'mp.id')
                 ->leftJoin('medical_tipe_layanan as tl', 'mp.tipe_layanan_id', '=', 'tl.id')
                 ->leftJoin('medical_master_doctor as doc_pengirim', 'doc_pengirim.id', '=', 'reg.doctor_id')
-                ->where('td.status_pemeriksaan', 'SELESAI') // Syarat: Hasil sudah diisi di menu Proses Result
+                ->where('td.status_pemeriksaan', 'SELESAI')
                 ->where(function ($q) {
                     $q->where('tl.prefix', 'LIKE', '%LAB%')
                         ->orWhere('td.no_pemeriksaan', 'LIKE', 'LAB%')
@@ -1575,7 +1573,6 @@ class LaboratoriumController extends Controller
                 ->orderBy('reg.tanggal_registrasi', 'DESC')
                 ->get();
 
-            // Grouping berdasarkan no_registrasi dan bongkar paket jika item berupa paket
             $groupedData = $rawQuery->groupBy('no_registrasi')->map(function ($rows) {
                 $first = $rows->first();
                 $itemsPemeriksaan = [];
@@ -1583,7 +1580,6 @@ class LaboratoriumController extends Controller
 
                 foreach ($rows as $row) {
                     if ($row->is_paket == 1 || $row->is_paket == true) {
-                        // Bongkar komponen sub-pemeriksaan lab di dalam paket
                         $subItems = DB::table('medical_paket_detail as pd')
                             ->join('medical_master_pemeriksaan as sub_mp', 'pd.pemeriksaan_id', '=', 'sub_mp.id')
                             ->leftJoin('medical_tipe_layanan as sub_tl', 'sub_mp.tipe_layanan_id', '=', 'sub_tl.id')
@@ -1601,7 +1597,6 @@ class LaboratoriumController extends Controller
                             }
                         }
                     } else {
-                        // Pemeriksaan satuan lab reguler
                         if (!in_array($row->master_pemeriksaan_id, $collectedIds)) {
                             $collectedIds[] = $row->master_pemeriksaan_id;
                             $itemsPemeriksaan[] = (object)[
@@ -1618,7 +1613,7 @@ class LaboratoriumController extends Controller
                     'master_doctor_name'  => $first->master_doctor_name ?? '-',
                     'master_patient_name' => $first->master_patient_name,
                     'master_patient_rm'   => $first->master_patient_rm,
-                    'items'               => $itemsPemeriksaan, // Daftar sub-pemeriksaan lab bersih
+                    'items'               => $itemsPemeriksaan,
                     'status'              => $first->status_pemeriksaan
                 ];
             })->values();
@@ -1634,14 +1629,14 @@ class LaboratoriumController extends Controller
     }
     public function verifikasi_laboratorium_detail(Request $request)
     {
-        $registrasiId = $request->code; // ID dari medical_registrasi
-        $noReg = $request->reg;         // Nomor Registrasi
+        $registrasiId = $request->code;
+        $noReg = $request->reg;
 
-        // 1. Ambil data registrasi & pasien
         $data = DB::table('medical_registrasi as reg')
             ->join('medical_patient as p', 'reg.pasien_id', '=', 'p.id')
             ->where('reg.id', $registrasiId)
             ->select(
+                'reg.id as registrasi_id',
                 'reg.no_registrasi',
                 'p.nama as master_patient_name',
                 'p.pid as master_patient_code',
@@ -1651,10 +1646,24 @@ class LaboratoriumController extends Controller
             )
             ->first();
 
-        // 2. Ambil list pemeriksaan lab dengan membongkar paket jika ada (is_paket == 1)
         $finalPemeriksaan = [];
 
         if ($data) {
+            $tdSelect = [
+                'td.id as detail_id',
+                'td.no_pemeriksaan as order_lab_list_code',
+                'mp.id as t_pemeriksaan_list_code',
+                'mp.nama_layanan as t_pemeriksaan_list_name',
+                'mp.is_paket',
+            ];
+
+            if (Schema::hasColumn('medical_transaksi_detail', 'icd9_code')) {
+                $tdSelect[] = 'td.icd9_code';
+            }
+            if (Schema::hasColumn('medical_transaksi_detail', 'icd9_display')) {
+                $tdSelect[] = 'td.icd9_display';
+            }
+
             $pemeriksaanRaw = DB::table('medical_transaksi_detail as td')
                 ->join('medical_transaksi as t', 'td.transaksi_id', '=', 't.id')
                 ->join('medical_master_pemeriksaan as mp', 'td.master_pemeriksaan_id', '=', 'mp.id')
@@ -1665,20 +1674,16 @@ class LaboratoriumController extends Controller
                         ->orWhere('td.no_pemeriksaan', 'LIKE', 'LAB%')
                         ->orWhere('mp.is_paket', 1);
                 })
-                ->select(
-                    'td.id as detail_id',
-                    'td.no_pemeriksaan as order_lab_list_code',
-                    'mp.id as t_pemeriksaan_list_code',
-                    'mp.nama_layanan as t_pemeriksaan_list_name',
-                    'mp.is_paket'
-                )
+                ->select($tdSelect)
                 ->get();
 
             $collectedIds = [];
 
             foreach ($pemeriksaanRaw as $pem) {
+                $parentIcd9Code = $pem->icd9_code ?? null;
+                $parentIcd9Disp = $pem->icd9_display ?? null;
+
                 if ($pem->is_paket == 1 || $pem->is_paket == true) {
-                    // Ambil sub-pemeriksaan lab di dalam paket
                     $subItems = DB::table('medical_paket_detail as pd')
                         ->join('medical_master_pemeriksaan as sub_mp', 'pd.pemeriksaan_id', '=', 'sub_mp.id')
                         ->leftJoin('medical_tipe_layanan as sub_tl', 'sub_mp.tipe_layanan_id', '=', 'sub_tl.id')
@@ -1688,18 +1693,25 @@ class LaboratoriumController extends Controller
                             'sub_mp.id as t_pemeriksaan_list_code',
                             'sub_mp.nama_layanan as t_pemeriksaan_list_name',
                             DB::raw("'" . $pem->detail_id . "' as detail_id"),
-                            DB::raw("'" . $pem->order_lab_list_code . "' as order_lab_list_code")
+                            DB::raw("'" . $pem->order_lab_list_code . "' as order_lab_list_code"),
+                            DB::raw("'" . addslashes((string) $parentIcd9Code) . "' as icd9_code"),
+                            DB::raw("'" . addslashes((string) $parentIcd9Disp) . "' as icd9_display"),
                         ])
                         ->get();
 
                     foreach ($subItems as $sub) {
+                        if ($sub->icd9_code === '') {
+                            $sub->icd9_code = null;
+                        }
+                        if ($sub->icd9_display === '') {
+                            $sub->icd9_display = null;
+                        }
                         if (!in_array($sub->t_pemeriksaan_list_code, $collectedIds)) {
                             $collectedIds[] = $sub->t_pemeriksaan_list_code;
                             $finalPemeriksaan[] = $sub;
                         }
                     }
                 } else {
-                    // Jika pemeriksaan satuan reguler
                     if (!in_array($pem->t_pemeriksaan_list_code, $collectedIds)) {
                         $collectedIds[] = $pem->t_pemeriksaan_list_code;
                         $finalPemeriksaan[] = $pem;
@@ -1708,12 +1720,303 @@ class LaboratoriumController extends Controller
             }
         }
 
+        $icd9Preset = collect();
+        if (Schema::hasTable('medical_master_icd9')) {
+            $icd9Preset = DB::table('medical_master_icd9')
+                ->where('is_active', 1)
+                ->where(function ($q) {
+                    $q->whereNull('category')
+                        ->orWhere('category', '')
+                        ->orWhere('category', 'LIKE', '%LAB%');
+                })
+                ->orderBy('code', 'ASC')
+                ->select('code', 'display', 'display_id', 'category')
+                ->get();
+        }
+
+        if ($icd9Preset->isEmpty()) {
+            $icd9Preset = collect([
+                (object)['code' => '90.59', 'display' => 'Other microscopic examination of blood', 'display_id' => null],
+                (object)['code' => '90.39', 'display' => 'Other microscopic examination of specimen from lower gastrointestinal tract and of stool', 'display_id' => null],
+                (object)['code' => '91.39', 'display' => 'Other microscopic examination of specimen from urinary tract', 'display_id' => null],
+            ]);
+        }
+
         return view('application.laboratorium.verifikasi-hasil.verifikasi-hasil-detail', [
             'code'        => $registrasiId,
             'reg'         => $noReg,
             'pemeriksaan' => $finalPemeriksaan,
             'data'        => $data,
+            'icd9Preset'  => $icd9Preset,
         ]);
+    }
+    public function simpan_hasil_dan_satusehat_lab(Request $request)
+    {
+        $request->validate([
+            'code' => 'required',
+            'reg'  => 'required',
+        ]);
+
+        $registrasiId  = $request->code;
+        $noReg         = trim((string) $request->reg);
+        $hasilInput    = $request->input('hasil', []);
+        $satusehatMeta = $request->input('satusehat', []);
+
+        DB::beginTransaction();
+        try {
+            foreach ($hasilInput as $detailId => $params) {
+                if (!is_array($params)) {
+                    continue;
+                }
+
+                foreach ($params as $paramId => $row) {
+                    $nilaiHasil = isset($row['nilai']) ? trim((string) $row['nilai']) : '';
+                    $flag       = isset($row['flag']) ? strtoupper(trim((string) $row['flag'])) : '';
+                    $catatan    = isset($row['catatan']) ? trim((string) $row['catatan']) : '';
+                    $loincCode  = isset($row['loinc_code']) ? trim((string) $row['loinc_code']) : '';
+                    $loincDisp  = isset($row['loinc_display']) ? trim((string) $row['loinc_display']) : '';
+
+                    $existing = DB::table('medical_transaksi_hasil')
+                        ->where('detail_id', $detailId)
+                        ->where('parameter_id', $paramId)
+                        ->first();
+
+                    $payload = [
+                        'hasil'      => $nilaiHasil,
+                        'flag'       => $flag !== '' ? $flag : null,
+                        'catatan'    => $catatan !== '' ? $catatan : null,
+                        'updated_at' => now(),
+                    ];
+
+                    if (Schema::hasColumn('medical_transaksi_hasil', 'loinc_code')) {
+                        $payload['loinc_code'] = $loincCode !== '' ? $loincCode : null;
+                    }
+                    if (Schema::hasColumn('medical_transaksi_hasil', 'loinc_display')) {
+                        $payload['loinc_display'] = $loincDisp !== '' ? $loincDisp : null;
+                    }
+
+                    if ($existing) {
+                        DB::table('medical_transaksi_hasil')
+                            ->where('id', $existing->id)
+                            ->update($payload);
+                    } else {
+                        $payload['detail_id']    = $detailId;
+                        $payload['parameter_id'] = $paramId;
+                        $payload['created_at']   = now();
+                        DB::table('medical_transaksi_hasil')->insert($payload);
+                    }
+                }
+            }
+
+            if (!empty($satusehatMeta) && is_array($satusehatMeta) && Schema::hasTable('medical_transaksi_detail')) {
+                foreach ($satusehatMeta as $detailId => $meta) {
+                    $icd9Code = trim((string) ($meta['icd9_code'] ?? ''));
+                    $icd9Disp = trim((string) ($meta['icd9_display'] ?? ''));
+
+                    $updateDetail = [];
+                    if (Schema::hasColumn('medical_transaksi_detail', 'icd9_code')) {
+                        $updateDetail['icd9_code'] = $icd9Code !== '' ? $icd9Code : null;
+                    }
+                    if (Schema::hasColumn('medical_transaksi_detail', 'icd9_display')) {
+                        $updateDetail['icd9_display'] = $icd9Disp !== '' ? $icd9Disp : null;
+                    }
+                    if (Schema::hasColumn('medical_transaksi_detail', 'satusehat_status')) {
+                        $updateDetail['satusehat_status'] = 'READY';
+                    }
+                    if (!empty($updateDetail)) {
+                        if (Schema::hasColumn('medical_transaksi_detail', 'updated_at')) {
+                            $updateDetail['updated_at'] = now();
+                        }
+                        DB::table('medical_transaksi_detail')
+                            ->where('id', $detailId)
+                            ->update($updateDetail);
+                    }
+                }
+            }
+
+            if (Schema::hasTable('ss_clinical_resource')) {
+                $enc = Schema::hasTable('ss_encounter')
+                    ? DB::table('ss_encounter')->where('no_registrasi', $noReg)->first()
+                    : null;
+
+                $faskesCode = '';
+                if (!empty($enc->ss_faskes_code)) {
+                    $faskesCode = (string) $enc->ss_faskes_code;
+                } elseif (Schema::hasColumn('ss_clinical_resource', 'ss_faskes_code')) {
+                    $sampleFaskes = DB::table('ss_clinical_resource')
+                        ->whereNotNull('ss_faskes_code')
+                        ->where('ss_faskes_code', '!=', '')
+                        ->value('ss_faskes_code');
+                    $faskesCode = (string) ($sampleFaskes ?? config('services.satusehat.org_id', env('SATUSEHAT_ORG_ID', '')));
+                }
+
+                $upsertResource = function (
+                    string $resourceType,
+                    string $internalRefId,
+                    array $payloadData,
+                    ?string $codeSystem = null,
+                    ?string $codeValue = null,
+                    ?string $codeDisplay = null
+                ) use ($faskesCode, $noReg, $registrasiId, $enc) {
+                    $encodedPayload = json_encode($payloadData, JSON_UNESCAPED_SLASHES);
+
+                    $lookup = DB::table('ss_clinical_resource')
+                        ->where('no_registrasi', $noReg)
+                        ->where('resource_type', $resourceType);
+
+                    if (Schema::hasColumn('ss_clinical_resource', 'internal_ref_id')) {
+                        $lookup->where('internal_ref_id', $internalRefId);
+                    }
+
+                    $existingSs = $lookup->first();
+                    $alreadySuccess = $existingSs && strtolower((string) ($existingSs->sync_status ?? '')) === 'success';
+                    $nextStatus     = $alreadySuccess ? 'success' : 'READY';
+
+                    $candidateValues = [
+                        'ss_faskes_code'   => $faskesCode,
+                        'no_registrasi'    => $noReg,
+                        'internal_ref_id'  => $internalRefId,
+                        'resource_type'    => $resourceType,
+                        'module'           => 'laboratorium',
+                        'registrasi_id'    => $registrasiId,
+                        'ihs_patient_id'   => $enc->ihs_patient_id ?? null,
+                        'ihs_encounter_id' => $enc->ihs_encounter_id ?? null,
+                        'code_system'      => $codeSystem,
+                        'code_value'       => $codeValue,
+                        'code_display'     => $codeDisplay,
+                        'payload_json'     => $encodedPayload,
+                        'fhir_payload'     => $encodedPayload,
+                        'payload_request'  => $encodedPayload,
+                        'sync_status'      => $nextStatus,
+                        'status'           => $nextStatus,
+                        'updated_at'       => now(),
+                    ];
+
+                    $writeValues = [];
+                    foreach ($candidateValues as $col => $val) {
+                        if (Schema::hasColumn('ss_clinical_resource', $col)) {
+                            $writeValues[$col] = $val;
+                        }
+                    }
+
+                    if ($existingSs) {
+                        $pkCol = Schema::hasColumn('ss_clinical_resource', 'id_ss_resource') ? 'id_ss_resource' : 'id';
+                        DB::table('ss_clinical_resource')
+                            ->where($pkCol, $existingSs->{$pkCol})
+                            ->update($writeValues);
+                    } else {
+                        if (Schema::hasColumn('ss_clinical_resource', 'created_at')) {
+                            $writeValues['created_at'] = now();
+                        }
+                        DB::table('ss_clinical_resource')->insert($writeValues);
+                    }
+                };
+
+                // 1. Procedure (ICD-9-CM)
+                if (!empty($satusehatMeta) && is_array($satusehatMeta)) {
+                    foreach ($satusehatMeta as $detailId => $meta) {
+                        $icd9Code = trim((string) ($meta['icd9_code'] ?? ''));
+                        $icd9Disp = trim((string) ($meta['icd9_display'] ?? ''));
+
+                        if ($icd9Code !== '' || $icd9Disp !== '') {
+                            $upsertResource(
+                                'Procedure',
+                                'LAB-' . $noReg . '-Detail-' . $detailId . '-Procedure',
+                                [
+                                    'registrasi_id' => $registrasiId,
+                                    'no_registrasi' => $noReg,
+                                    'detail_id'     => $detailId,
+                                    'icd9_code'     => $icd9Code,
+                                    'icd9_display'  => $icd9Disp,
+                                ],
+                                'http://hl7.org/fhir/sid/icd-9-cm',
+                                $icd9Code !== '' ? $icd9Code : null,
+                                $icd9Disp !== '' ? $icd9Disp : null
+                            );
+                        }
+                    }
+                }
+
+                // 2. Observation (LOINC & nilai hasil)
+                foreach ($hasilInput as $detailId => $params) {
+                    if (!is_array($params)) {
+                        continue;
+                    }
+                    foreach ($params as $paramId => $row) {
+                        $nilaiHasil = isset($row['nilai']) ? trim((string) $row['nilai']) : '';
+                        $loincCode  = isset($row['loinc_code']) ? trim((string) $row['loinc_code']) : '';
+                        $loincDisp  = isset($row['loinc_display']) ? trim((string) $row['loinc_display']) : '';
+
+                        if ($loincDisp === '' && Schema::hasTable('medical_master_parameter')) {
+                            $paramRow = DB::table('medical_master_parameter')->where('id', $paramId)->first();
+                            if ($paramRow) {
+                                $loincDisp = trim((string) ($paramRow->loinc_display ?? $paramRow->nama_parameter ?? ''));
+                                if ($loincCode === '' && !empty($paramRow->loinc_code)) {
+                                    $loincCode = trim((string) $paramRow->loinc_code);
+                                }
+                            }
+                        }
+
+                        if ($nilaiHasil !== '' || $loincCode !== '') {
+                            $obsDisplay = $loincDisp !== ''
+                                ? ($nilaiHasil !== '' ? "{$loincDisp}: {$nilaiHasil}" : $loincDisp)
+                                : ($nilaiHasil !== '' ? "Hasil Lab: {$nilaiHasil}" : null);
+
+                            $upsertResource(
+                                'Observation',
+                                'LAB-' . $noReg . '-Detail-' . $detailId . '-Param-' . $paramId . '-Obs',
+                                [
+                                    'registrasi_id' => $registrasiId,
+                                    'no_registrasi' => $noReg,
+                                    'detail_id'     => $detailId,
+                                    'parameter_id'  => $paramId,
+                                    'hasil'         => $nilaiHasil,
+                                    'flag'          => isset($row['flag']) ? strtoupper(trim((string) $row['flag'])) : null,
+                                    'loinc_code'    => $loincCode,
+                                    'loinc_display' => $loincDisp,
+                                    'catatan'       => isset($row['catatan']) ? trim((string) $row['catatan']) : null,
+                                ],
+                                'http://loinc.org',
+                                $loincCode !== '' ? $loincCode : null,
+                                $obsDisplay
+                            );
+                        }
+                    }
+                }
+
+                // 3. DiagnosticReport
+                $firstMeta = is_array($satusehatMeta) ? reset($satusehatMeta) : null;
+                $firstIcd9Code = is_array($firstMeta) ? trim((string) ($firstMeta['icd9_code'] ?? '')) : '';
+                $firstIcd9Disp = is_array($firstMeta) ? trim((string) ($firstMeta['icd9_display'] ?? '')) : '';
+
+                $upsertResource(
+                    'DiagnosticReport',
+                    'LAB-' . $noReg . '-DiagnosticReport',
+                    [
+                        'registrasi_id' => $registrasiId,
+                        'no_registrasi' => $noReg,
+                        'satusehat'     => $satusehatMeta,
+                        'hasil'         => $hasilInput,
+                    ],
+                    $firstIcd9Code !== '' ? 'http://hl7.org/fhir/sid/icd-9-cm' : 'http://loinc.org',
+                    $firstIcd9Code !== '' ? $firstIcd9Code : '11502-2',
+                    $firstIcd9Disp !== '' ? $firstIcd9Disp : "Laporan Hasil Laboratorium ({$noReg})"
+                );
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Hasil laboratorium & data tindakan SATUSEHAT berhasil disimpan.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return response()->json([
+                'status'  => false,
+                'message' => 'Gagal menyimpan data: ' . $e->getMessage(),
+            ], 500);
+        }
     }
     public function verifikasi_laboratorium_old($akses, $id)
     {
@@ -1748,10 +2051,9 @@ class LaboratoriumController extends Controller
     }
     public function verifikasi_laboratorium_verifikasi_data(Request $request)
     {
-        $registrasiId = $request->code; // ID registrasi (medical_registrasi)
-        $noReg        = $request->reg;  // Nomor Registrasi string
+        $registrasiId = $request->code;
+        $noReg        = $request->reg;
 
-        // 1. Ambil Data Registrasi & Pasien dengan join ke master doctor
         $data = DB::table('medical_registrasi as reg')
             ->join('medical_patient as p', 'reg.pasien_id', '=', 'p.id')
             ->leftJoin('medical_master_doctor as doc_pengirim', 'doc_pengirim.id', '=', 'reg.doctor_id')
@@ -1768,7 +2070,6 @@ class LaboratoriumController extends Controller
             )
             ->first();
 
-        // 2. Ambil Data Layanan Pemeriksaan dengan membongkar paket jika ada
         $pemeriksaanRaw = DB::table('medical_transaksi_detail as td')
             ->join('medical_transaksi as t', 'td.transaksi_id', '=', 't.id')
             ->join('medical_master_pemeriksaan as mp', 'td.master_pemeriksaan_id', '=', 'mp.id')
@@ -1793,7 +2094,6 @@ class LaboratoriumController extends Controller
 
         foreach ($pemeriksaanRaw as $pem) {
             if ($pem->is_paket == 1 || $pem->is_paket == true) {
-                // Jika item adalah paket, bongkar sub-pemeriksaan lab di dalamnya
                 $subItems = DB::table('medical_paket_detail as pd')
                     ->join('medical_master_pemeriksaan as sub_mp', 'pd.pemeriksaan_id', '=', 'sub_mp.id')
                     ->leftJoin('medical_tipe_layanan as sub_tl', 'sub_mp.tipe_layanan_id', '=', 'sub_tl.id')
@@ -1814,7 +2114,6 @@ class LaboratoriumController extends Controller
                     }
                 }
             } else {
-                // Jika pemeriksaan satuan reguler
                 if (!in_array($pem->master_pemeriksaan_id, $collectedIds)) {
                     $collectedIds[] = $pem->master_pemeriksaan_id;
                     $pemeriksaan[] = $pem;
@@ -1824,7 +2123,6 @@ class LaboratoriumController extends Controller
 
         $image = base64_encode(file_get_contents(public_path('img/logo.png')));
 
-        // 3. Generate PDF View
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadview('application.laboratorium.verifikasi-hasil.report.report-hasil-lab', [
             'code'        => $registrasiId,
             'reg'         => $noReg,
@@ -1834,25 +2132,20 @@ class LaboratoriumController extends Controller
 
         $pdf->output();
 
-        // Atur background/cover
         $canvas = $pdf->getDomPDF()->getCanvas();
         $canvas->page_script('
-            // $pdf->set_opacity(.9);
-            $pdf->image("img/cover.png", 12, 12, 575, 823);
-        ');
+        $pdf->image("img/cover.png", 12, 12, 575, 823);
+    ');
 
-        // 4. Enkripsi PDF (Password: Tanggal Lahir Pasien format dmy/dmY)
         $passwordPdf = date('dmY', strtotime($data->tgl_lahir_pasien));
         $pdf->get_canvas()->get_cpdf()->setEncryption("admin", $passwordPdf);
 
-        // 5. Simpan PDF ke Storage
         $file = base64_encode($pdf->stream());
         $base64Pdf = 'data:application/pdf;base64,' . $file;
         list($type, $pdfData) = explode(';', $base64Pdf);
         list(, $pdfData) = explode(',', $pdfData);
         $pdfBinaryData = base64_decode($pdfData);
 
-        // Pastikan direktori tersedia
         $folderPath = storage_path('app/public/hasil/lab/');
         if (!file_exists($folderPath)) {
             mkdir($folderPath, 0755, true);
@@ -1861,7 +2154,6 @@ class LaboratoriumController extends Controller
         $tempPdfPath = $folderPath . $noReg . '.pdf';
         file_put_contents($tempPdfPath, $pdfBinaryData);
 
-        // 6. Update Status Pemeriksaan menjadi TERVERIFIKASI
         DB::table('medical_transaksi_detail')
             ->join('medical_transaksi as t', 'medical_transaksi_detail.transaksi_id', '=', 't.id')
             ->where('t.registrasi_id', $registrasiId)

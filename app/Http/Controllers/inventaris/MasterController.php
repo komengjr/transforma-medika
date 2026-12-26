@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Code;
 use Maatwebsite\Excel\Facades\Excel;
 use Pion\Laravel\ChunkUpload\Handler\HandlerFactory;
@@ -39,7 +42,7 @@ class MasterController extends Controller
     {
         $data = DB::table('z_menu_user_sub')
             ->join('z_menu_sub_main', 'z_menu_sub_main.menu_main_sub_code', '=', 'z_menu_user_sub.menu_main_sub_code')
-            ->join('z_menu_sub', 'z_menu_sub.menu_sub_code', '=', 'z_menu_user.menu_sub_code')
+            ->join('z_menu_sub', 'z_menu_sub.menu_sub_code', '=', 'z_menu_sub_main.menu_sub_code')
             ->join('z_menu', 'z_menu.menu_code', '=', 'z_menu_sub.menu_code')
             ->where('z_menu.menu_super_code', $id)
             ->where('z_menu_user_sub.menu_main_sub_code', $akses)
@@ -135,13 +138,172 @@ class MasterController extends Controller
         return 'Sukses';
     }
     // MASTER LOKASI
-    public function master_lokasi($akses, $id)
+    public function menu_master_lokasi($akses, $id)
     {
-        if ($this->url_akses($akses, $id) == true) {
-            return view('app-inventaris.master.master-lokasi', ['akses' => $akses, 'code' => $id]);
-        } else {
+        if ($this->url_akses($akses, $id) != true) {
             return Redirect::to('dashboard/home');
         }
+
+        $locations = Schema::hasTable('inv_master_location')
+            ? DB::table('inv_master_location as ml')
+            ->select(
+                'ml.*',
+                Schema::hasTable('inv_data_location')
+                    ? DB::raw('(SELECT COUNT(*) FROM inv_data_location dl WHERE dl.inv_master_location_code = ml.inv_master_location_code) as total_sub_lokasi')
+                    : DB::raw('0 as total_sub_lokasi')
+            )
+            ->orderBy('ml.inv_master_location_code')
+            ->get()
+            : collect();
+
+        return view('app-inventaris.master.master-lokasi', [
+            'akses'     => $akses,
+            'code'      => $id,
+            'locations' => $locations,
+        ]);
+    }
+    public function store_master_lokasi(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'inv_master_location_code'   => 'required|string|max:100|unique:inv_master_location,inv_master_location_code',
+            'inv_master_location_name'   => 'required|string|max:255',
+            'inv_master_location_status' => 'required|in:AKTIF,NONAKTIF',
+        ], [
+            'inv_master_location_code.required' => 'Kode master lokasi wajib diisi.',
+            'inv_master_location_code.unique'   => 'Kode master lokasi sudah digunakan.',
+            'inv_master_location_name.required' => 'Nama master lokasi wajib diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        DB::table('inv_master_location')->insert([
+            'inv_master_location_code'   => strtoupper(trim($request->inv_master_location_code)),
+            'inv_master_location_name'   => trim($request->inv_master_location_name),
+            'inv_master_location_status' => $request->inv_master_location_status,
+            'created_at'                 => now(),
+            'updated_at'                 => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Master lokasi berhasil ditambahkan.',
+        ]);
+    }
+    public function update_master_lokasi(Request $request, $akses, $id, $locationId)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $existing = DB::table('inv_master_location')
+            ->where('id_inv_master_location', $locationId)
+            ->first();
+
+        if (!$existing) {
+            return response()->json(['success' => false, 'message' => 'Data master lokasi tidak ditemukan.'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'inv_master_location_code'   => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('inv_master_location', 'inv_master_location_code')
+                    ->ignore($locationId, 'id_inv_master_location'),
+            ],
+            'inv_master_location_name'   => 'required|string|max:255',
+            'inv_master_location_status' => 'required|in:AKTIF,NONAKTIF',
+        ], [
+            'inv_master_location_code.unique' => 'Kode master lokasi sudah digunakan data lain.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $newCode = strtoupper(trim($request->inv_master_location_code));
+
+        DB::beginTransaction();
+        try {
+            DB::table('inv_master_location')
+                ->where('id_inv_master_location', $locationId)
+                ->update([
+                    'inv_master_location_code'   => $newCode,
+                    'inv_master_location_name'   => trim($request->inv_master_location_name),
+                    'inv_master_location_status' => $request->inv_master_location_status,
+                    'updated_at'                 => now(),
+                ]);
+
+            // Sinkronkan kode relasi di inv_data_location jika kode master berubah
+            if ($existing->inv_master_location_code !== $newCode && Schema::hasTable('inv_data_location')) {
+                DB::table('inv_data_location')
+                    ->where('inv_master_location_code', $existing->inv_master_location_code)
+                    ->update([
+                        'inv_master_location_code' => $newCode,
+                        'updated_at'               => now(),
+                    ]);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Master lokasi berhasil diperbarui.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+    public function destroy_master_lokasi($akses, $id, $locationId)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $existing = DB::table('inv_master_location')
+            ->where('id_inv_master_location', $locationId)
+            ->first();
+
+        if (!$existing) {
+            return response()->json(['success' => false, 'message' => 'Data master lokasi tidak ditemukan.'], 404);
+        }
+
+        if (Schema::hasTable('inv_data_location')) {
+            $dipakai = DB::table('inv_data_location')
+                ->where('inv_master_location_code', $existing->inv_master_location_code)
+                ->count();
+
+            if ($dipakai > 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Tidak dapat dihapus karena masih dipakai oleh {$dipakai} sub-lokasi.",
+                ], 422);
+            }
+        }
+
+        DB::table('inv_master_location')
+            ->where('id_inv_master_location', $locationId)
+            ->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Master lokasi berhasil dihapus.',
+        ]);
     }
     public function master_barang_show_data(Request $request)
     {

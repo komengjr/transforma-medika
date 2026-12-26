@@ -3,18 +3,14 @@
 @section('base.css')
 <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.bootstrap5.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.4/css/responsive.bootstrap5.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.2.4/css/buttons.dataTables.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-<link href="{{ asset('vendors/flatpickr/flatpickr.min.css') }}" rel="stylesheet" />
-<link href="{{ asset('vendors/choices/choices.min.css') }}" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
     :root {
         --ent-indigo: #4f46e5;
         --ent-indigo-dark: #4338ca;
-        --ent-grid-border: rgba(99, 102, 241, 0.14);
+        --ent-grid-border: rgba(99, 102, 241, 0.22);
         --ent-surface: #ffffff;
         --ent-text: #0f172a;
     }
@@ -24,121 +20,86 @@
     body.dark-mode {
         --ent-surface: #0f172a;
         --ent-text: #f8fafc;
-        --ent-grid-border: rgba(148, 163, 184, 0.16);
+        --ent-grid-border: rgba(148, 163, 184, 0.2);
     }
 
     body {
         font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 1rem;
     }
 
-    /* Skala Font Standar: fs-2 (default), fs-1, fs--1, fs--2 */
-    .fs-2 {
-        font-size: 1rem !important;
-        line-height: 1.55;
-    }
-
-    .fs-1 {
-        font-size: 1.15rem !important;
-        line-height: 1.4;
-    }
-
-    .fs--1 {
-        font-size: 0.875rem !important;
-        line-height: 1.5;
-    }
-
-    .fs--2 {
-        font-size: 0.75rem !important;
-        line-height: 1.4;
+    .ent-mono {
+        font-family: 'JetBrains Mono', monospace;
     }
 
     .ent-header-banner {
         background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
-        border: 1px solid rgba(99, 102, 241, 0.25) !important;
-        border-radius: 14px;
-        box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.2);
+        border: 1px solid rgba(99, 102, 241, 0.3) !important;
+        border-radius: 16px;
+        box-shadow: 0 12px 26px -8px rgba(15, 23, 42, 0.24);
         color: #ffffff;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .ent-header-banner::before {
-        content: '';
-        position: absolute;
-        top: -50%;
-        right: -5%;
-        width: 320px;
-        height: 320px;
-        background: radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, transparent 70%);
-        pointer-events: none;
     }
 
     .ent-glass-pill {
-        background: rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.1);
         backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 12px;
         color: #ffffff;
+    }
+
+    .ent-kpi-box {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        padding: 8px 14px;
+        min-width: 108px;
     }
 
     .ent-card {
         border: 1px solid var(--ent-grid-border) !important;
         border-radius: 14px;
         background-color: var(--bs-body-bg, var(--ent-surface));
-        box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.05);
-        transition: all 0.25s ease;
-    }
-
-    .ent-card-header {
-        background-color: rgba(79, 70, 229, 0.05) !important;
-        border-bottom: 1px solid var(--ent-grid-border) !important;
-        border-radius: 14px 14px 0 0;
-        padding: 14px 20px;
+        box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.07);
+        overflow: hidden;
     }
 
     .ent-badge {
         border-radius: 9999px;
         padding: 4px 10px;
+        font-size: 0.7rem;
         font-weight: 700;
         text-transform: uppercase;
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         letter-spacing: 0.03em;
     }
 
-    .ent-input {
-        min-height: 42px;
-        border-radius: 10px !important;
-        border: 1px solid var(--ent-grid-border) !important;
-        background-color: var(--bs-body-bg, var(--ent-surface)) !important;
-        color: var(--bs-body-color, var(--ent-text)) !important;
-        padding: 8px 12px !important;
+    .badge-aktif {
+        background: rgba(16, 185, 129, 0.15);
+        color: #059669;
+        border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
-    .ent-input:focus {
-        border-color: var(--ent-indigo) !important;
-        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12) !important;
-        outline: none;
+    .badge-nonaktif {
+        background: rgba(100, 116, 139, 0.16);
+        color: #475569;
+        border: 1px solid rgba(100, 116, 139, 0.35);
     }
 
-    .search-input-wrap {
-        position: relative;
+    .table-jabatan thead th {
+        background-color: rgba(79, 70, 229, 0.1) !important;
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom: 2px solid rgba(79, 70, 229, 0.3) !important;
+        white-space: nowrap;
     }
 
-    .search-input-wrap .search-icon {
-        position: absolute;
-        top: 50%;
-        left: 14px;
-        transform: translateY(-50%);
-        opacity: 0.65;
-        z-index: 3;
-        pointer-events: none;
-    }
-
-    .search-input-wrap .form-control {
-        padding-left: 38px !important;
+    .table-jabatan td {
+        vertical-align: middle;
+        font-size: 0.85rem;
     }
 
     .ent-btn {
@@ -151,209 +112,239 @@
         transform: translateY(-1px);
     }
 
-    .ent-btn-primary {
-        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
-        border: none;
-        color: #ffffff;
-        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
+    .ent-input,
+    .ent-select {
+        min-height: 42px;
+        border-radius: 10px !important;
+        border: 1px solid var(--ent-grid-border) !important;
     }
 
-    .ent-btn-primary:hover:not(:disabled) {
-        color: #ffffff;
-    }
-
-    .table-custom thead th {
-        background-color: rgba(79, 70, 229, 0.06) !important;
-        border-bottom: 1px solid var(--ent-grid-border) !important;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        padding: 12px 14px;
-        white-space: nowrap;
-    }
-
-    .table-custom tbody td {
-        border-bottom: 1px solid var(--ent-grid-border) !important;
-        padding: 11px 14px;
-    }
-
-    .table-custom tbody tr:hover {
-        background-color: rgba(79, 70, 229, 0.04) !important;
-    }
-
-    .pagination .page-link {
-        border-radius: 9px;
-        margin: 0 3px;
-        border: 1px solid var(--ent-grid-border);
-        background-color: var(--bs-body-bg, var(--ent-surface));
-        color: var(--bs-body-color, var(--ent-text));
-        font-weight: 600;
-    }
-
-    .pagination .page-item.active .page-link {
-        background-color: #4f46e5;
-        border-color: #4f46e5;
-        color: #ffffff;
-    }
-
-    .pagination .page-item.disabled .page-link {
-        opacity: 0.5;
-    }
-
-    .ent-mono {
-        font-family: 'JetBrains Mono', monospace;
+    .modal-ent-content {
+        border: 1px solid var(--ent-grid-border) !important;
+        border-radius: 18px !important;
+        overflow: hidden;
     }
 </style>
 @endsection
 
 @section('content')
-<!-- HERO BANNER HEADER -->
-<header class="mb-3 fs-2">
+@php
+    $routeParam = ['akses' => $akses, 'id' => $code ?? ($id ?? '')];
+@endphp
+
+<header class="mb-3">
     <div class="card ent-header-banner p-1">
-        <div class="card-body p-3 p-md-4 text-white position-relative" style="z-index: 2;">
-            <div class="row align-items-center justify-content-between gy-3">
-                <div class="col-lg-8 d-flex align-items-center">
-                    <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
-                        <img src="{{ asset('img/gl.png') }}" alt="Jabatan Icon" width="36" />
+        <div class="card-body p-3 p-md-4 text-white">
+            <div class="row align-items-center gy-3">
+                <div class="col-lg-7 d-flex align-items-center">
+                    <div class="ent-glass-pill me-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 58px; height: 58px;">
+                        <i class="bi bi-briefcase-fill fs-3 text-info"></i>
                     </div>
                     <div>
                         <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
-                            <span class="ent-badge fs--2" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.35); color: #7dd3fc;">
-                                <i class="bi bi-briefcase-fill"></i> {{ Env('APP_LABEL', 'INNOVENTRA') }} MANAGEMENT SYSTEM
+                            <span class="ent-badge" style="background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.35); color: #7dd3fc;">
+                                <i class="bi bi-diagram-3"></i> HRM Master Data
                             </span>
-                            <span class="fs--2 fw-semibold" style="color: #94a3b8;">Menu: Master Jabatan</span>
+                            <span class="small fw-semibold" style="color: #94a3b8;">Tabel: hrm_jabatan</span>
                         </div>
-                        <h4 class="fw-bold mb-0 fs-1" style="letter-spacing: -0.02em; color: #ffffff;">
-                            Master Data Jabatan &amp; Struktur Kompensasi
-                        </h4>
-                        <p class="mb-0 fs--1" style="color: #cbd5e1;">Kelola daftar jabatan, divisi, level jabatan, serta komponen gaji pokok dan tunjangan.</p>
+                        <h4 class="fw-bold mb-0 text-white">Master Jabatan</h4>
+                        <p class="mb-0 small" style="color: #cbd5e1;">Kelola kode, nama, level/jenjang, deskripsi tugas, dan status jabatan pegawai.</p>
                     </div>
                 </div>
-                <div class="col-lg-4 text-lg-end">
-                    <button class="btn ent-btn btn-light text-primary fw-bold px-3 py-2 fs-2"
-                        type="button"
-                        id="btnOpenTambahJabatan"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modalTambah">
-                        <i class="bi bi-plus-circle-fill me-1"></i> Tambah Jabatan
-                    </button>
+
+                <div class="col-lg-5 text-lg-end">
+                    <div class="d-flex justify-content-lg-end flex-wrap gap-2 mb-2">
+                        <div class="ent-kpi-box text-start">
+                            <div class="small fw-bold" style="color: #94a3b8; font-size: 0.65rem;">TOTAL JABATAN</div>
+                            <div class="fw-bold ent-mono fs-3" id="kpiTotalJabatan">{{ $totalCount ?? 0 }}</div>
+                        </div>
+                        <div class="ent-kpi-box text-start">
+                            <div class="small fw-bold" style="color: #6ee7b7; font-size: 0.65rem;">AKTIF</div>
+                            <div class="fw-bold ent-mono fs-3 text-success" id="kpiAktifJabatan">0</div>
+                        </div>
+                        <div class="ent-kpi-box text-start">
+                            <div class="small fw-bold" style="color: #fcd34d; font-size: 0.65rem;">DIPAKAI PEGAWAI</div>
+                            <div class="fw-bold ent-mono fs-3 text-warning" id="kpiDipakaiJabatan">0</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-lg-end flex-wrap gap-2">
+                        <button type="button" class="btn btn-light text-primary ent-btn px-3 py-2" id="btnOpenAddJabatan">
+                            <i class="bi bi-plus-circle-fill me-1"></i> Tambah Jabatan
+                        </button>
+                        <button type="button" class="btn btn-outline-light ent-btn px-3 py-2" id="btnRefreshJabatan">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </header>
 
-<!-- FILTER & TABLE SECTION -->
-<div class="containerx fs-2">
-    <div class="card ent-card mb-3">
-        <div class="card-body p-3 p-md-4">
-            <div class="row g-3 align-items-center">
-                <div class="col-md-8">
-                    <div class="search-input-wrap">
-                        <i class="fa fa-search search-icon"></i>
-                        <input type="text" id="searchInput" class="form-control ent-input fs-2" placeholder="Cari nama jabatan, divisi, atau level..." />
-                    </div>
+<div class="ent-card mb-3">
+    <div class="card-header py-3 px-3 px-md-4 border-bottom">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+                    <input type="text" id="filterKeywordJabatan" class="form-control ent-input" placeholder="Cari kode, nama jabatan, atau deskripsi...">
                 </div>
-                <div class="col-md-4 text-md-end">
-                    <span class="ent-badge fs--2" style="background: rgba(79, 70, 229, 0.1); color: #6366f1; border: 1px solid rgba(79, 70, 229, 0.2);">
-                        <i class="bi bi-layers"></i> Total: <span id="totalJabatanCount" class="ent-mono">0</span> Jabatan
-                    </span>
-                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <select id="filterLevelJabatan" class="form-select ent-select">
+                    <option value="">Semua Level</option>
+                    @foreach(($levels ?? collect()) as $lvl)
+                    <option value="{{ $lvl }}">{{ $lvl }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <select id="filterStatusJabatan" class="form-select ent-select">
+                    <option value="">Semua Status</option>
+                    <option value="Aktif">Aktif</option>
+                    <option value="Tidak Aktif">Tidak Aktif</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="button" id="btnResetFilterJabatan" class="btn btn-outline-secondary ent-btn" style="height: 42px;">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                </button>
             </div>
         </div>
     </div>
 
-    <div class="card ent-card">
-        <div class="ent-card-header">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div>
-                    <h6 class="mb-0 fw-bold fs-1">
-                        <i class="bi bi-table me-2 text-primary"></i>Daftar Jabatan
-                    </h6>
-                    <span class="opacity-75 fs--1">Informasi jabatan beserta gaji pokok, tunjangan, dan level organisasi.</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="card-body p-3 p-md-4">
-            <div class="table-responsive rounded-3" style="border: 1px solid var(--ent-grid-border);">
-                <table class="table table-hover align-middle mb-0 table-custom fs-2" id="tabelJabatan" style="width:100%;">
-                    <thead>
-                        <tr class="fs--2">
-                            <th class="text-center">#</th>
-                            <th>Nama Jabatan</th>
-                            <th>Divisi</th>
-                            <th class="text-end">Gaji Pokok</th>
-                            <th class="text-end">Tunjangan</th>
-                            <th class="text-center">Level</th>
-                            <th class="text-center">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="dataBody" class="fs--1"></tbody>
-                </table>
-            </div>
-
-            <!-- Pagination -->
-            <nav>
-                <ul class="pagination justify-content-center justify-content-md-end mt-3 mb-0 fs--1" id="pagination"></ul>
-            </nav>
+    <div class="card-body p-0">
+        <div class="table-responsive p-3">
+            <table id="tableMasterJabatan" class="table table-bordered table-hover table-jabatan w-100 mb-0">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 5%;">NO</th>
+                        <th style="width: 15%;">KODE</th>
+                        <th style="width: 22%;">NAMA JABATAN</th>
+                        <th style="width: 13%;">LEVEL</th>
+                        <th style="width: 22%;">DESKRIPSI</th>
+                        <th class="text-center" style="width: 9%;">PEGAWAI</th>
+                        <th class="text-center" style="width: 9%;">STATUS</th>
+                        <th class="text-center" style="width: 9%;">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
         </div>
     </div>
 </div>
 @endsection
 
 @section('base.js')
-<div class="modal fade" id="modalTambah" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content ent-card border-0 shadow-lg fs-2">
-            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); border-top-left-radius: 14px; border-top-right-radius: 14px;">
-                <h5 class="modal-title fw-bold fs-1 text-white" id="modalTitle">
-                    <i class="bi bi-plus-circle me-1"></i> Tambah Jabatan
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+<!-- Modal Tambah / Edit Jabatan -->
+<div class="modal fade" id="modalFormJabatan" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-ent-content">
+            <div class="modal-header px-4 py-3 border-bottom">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="modalJabatanTitle">
+                        <i class="bi bi-briefcase-fill text-primary me-2"></i>Tambah Master Jabatan
+                    </h5>
+                    <small class="text-muted">Simpan data jabatan ke tabel <code class="ent-mono">hrm_jabatan</code>.</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="formMasterJabatan" novalidate>
+                @csrf
+                <input type="hidden" name="id_hrm_jabatan" id="jabatanId">
+
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">Kode Jabatan</label>
+                            <input type="text" name="hrm_jabatan_code" id="jabatanCode" class="form-control ent-input ent-mono text-uppercase" placeholder="Otomatis jika dikosongkan">
+                            <div class="invalid-feedback" id="err_hrm_jabatan_code"></div>
+                        </div>
+
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold">Nama Jabatan <span class="text-danger">*</span></label>
+                            <input type="text" name="hrm_jabatan_name" id="jabatanName" class="form-control ent-input" placeholder="Contoh: Apoteker Penanggung Jawab" required>
+                            <div class="invalid-feedback" id="err_hrm_jabatan_name"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Level / Jenjang <span class="text-danger">*</span></label>
+                            <input type="text" name="hrm_jabatan_level" id="jabatanLevel" class="form-control ent-input" list="levelSuggestions" placeholder="Contoh: Staff, Supervisor, Manager" required>
+                            <datalist id="levelSuggestions">
+                                <option value="Staff">
+                                <option value="Senior Staff">
+                                <option value="Supervisor">
+                                <option value="Assistant Manager">
+                                <option value="Manager">
+                                <option value="Kepala Unit">
+                                <option value="Direktur">
+                            </datalist>
+                            <div class="invalid-feedback" id="err_hrm_jabatan_level"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Status</label>
+                            <select name="hrm_jabatan_status" id="jabatanStatus" class="form-select ent-select">
+                                <option value="Aktif">Aktif</option>
+                                <option value="Tidak Aktif">Tidak Aktif</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Deskripsi Tugas &amp; Tanggung Jawab</label>
+                            <textarea name="hrm_jabatan_desc" id="jabatanDesc" rows="3" class="form-control" style="border-radius: 10px;" placeholder="Ringkasan tugas, kualifikasi, atau wewenang jabatan..."></textarea>
+                            <div class="invalid-feedback" id="err_hrm_jabatan_desc"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer px-4 py-3 border-top">
+                    <button type="button" class="btn btn-outline-secondary ent-btn px-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary ent-btn px-4" id="btnSubmitJabatan">
+                        <i class="bi bi-check-lg me-1"></i> Simpan Jabatan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detail Jabatan -->
+<div class="modal fade" id="modalDetailJabatan" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+        <div class="modal-content modal-ent-content">
+            <div class="modal-header px-4 py-3 border-bottom">
+                <h5 class="modal-title fw-bold mb-0"><i class="bi bi-info-circle text-primary me-2"></i>Detail Jabatan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
-                <form id="formJabatan">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold fs--1" for="namaJabatan">Nama Jabatan</label>
-                        <input type="text" class="form-control ent-input fs-2" id="namaJabatan" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold fs--1" for="divisi">Divisi</label>
-                        <select class="form-select ent-input fs-2" id="divisi" required>
-                            <option value="">Pilih Divisi</option>
-                            <option>SDM</option>
-                            <option>Keuangan</option>
-                            <option>Farmasi</option>
-                            <option>Gudang</option>
-                            <option>IT</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold fs--1" for="gaji">Gaji Pokok</label>
-                        <input type="number" class="form-control ent-input ent-mono fs-2" id="gaji" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold fs--1" for="tunjangan">Tunjangan</label>
-                        <input type="number" class="form-control ent-input ent-mono fs-2" id="tunjangan" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold fs--1" for="level">Level Jabatan</label>
-                        <select class="form-select ent-input fs-2" id="level" required>
-                            <option value="">Pilih Level</option>
-                            <option>Staff</option>
-                            <option>Supervisor</option>
-                            <option>Manager</option>
-                            <option>Direktur</option>
-                        </select>
-                    </div>
-                    <div class="d-flex justify-content-end gap-2 pt-2">
-                        <button type="button" class="btn ent-btn btn-light border px-3 fs--1" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn ent-btn ent-btn-primary px-4 fs--1">
-                            <i class="bi bi-save me-1"></i> Simpan
-                        </button>
-                    </div>
-                </form>
+                <dl class="row mb-0 small">
+                    <dt class="col-sm-4 text-muted">Kode</dt>
+                    <dd class="col-sm-8 ent-mono fw-bold" id="detCode">-</dd>
+
+                    <dt class="col-sm-4 text-muted">Nama Jabatan</dt>
+                    <dd class="col-sm-8 fw-bold" id="detName">-</dd>
+
+                    <dt class="col-sm-4 text-muted">Level</dt>
+                    <dd class="col-sm-8" id="detLevel">-</dd>
+
+                    <dt class="col-sm-4 text-muted">Status</dt>
+                    <dd class="col-sm-8" id="detStatus">-</dd>
+
+                    <dt class="col-sm-4 text-muted">Dipakai Pegawai</dt>
+                    <dd class="col-sm-8 ent-mono" id="detUsed">0</dd>
+
+                    <dt class="col-sm-4 text-muted">Terakhir Update</dt>
+                    <dd class="col-sm-8 ent-mono" id="detUpdated">-</dd>
+
+                    <dt class="col-sm-4 text-muted">Deskripsi</dt>
+                    <dd class="col-sm-8 mb-0" id="detDesc" style="white-space: pre-line;">-</dd>
+                </dl>
+            </div>
+            <div class="modal-footer px-4 py-3 border-top">
+                <button type="button" class="btn btn-outline-secondary ent-btn px-3" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -363,37 +354,24 @@
 <script src="https://cdn.datatables.net/2.2.2/js/dataTables.bootstrap5.js"></script>
 <script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.js"></script>
 <script src="https://cdn.datatables.net/responsive/3.0.4/js/responsive.bootstrap5.js"></script>
-<script src="https://cdn.datatables.net/buttons/3.2.4/js/dataTables.buttons.js"></script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-<script src="https://cdn.datatables.net/buttons/3.2.4/js/buttons.html5.min.js"></script>
-<script src="https://cdn.datatables.net/buttons/3.2.4/js/buttons.print.min.js"></script>
-<script src="{{ asset('asset/js/flatpickr.js') }}"></script>
-<script src="{{ asset('vendors/choices/choices.min.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-    let dataJabatan = JSON.parse(localStorage.getItem("dataJabatan")) || [
-        { nama: "Manager HRD", divisi: "SDM", gaji: 8000000, tunjangan: 2000000, level: "Manager" },
-        { nama: "Staff HRD", divisi: "SDM", gaji: 5000000, tunjangan: 1000000, level: "Staff" },
-        { nama: "Apoteker", divisi: "Farmasi", gaji: 6000000, tunjangan: 1500000, level: "Supervisor" },
-        { nama: "Kepala Gudang", divisi: "Gudang", gaji: 7000000, tunjangan: 1200000, level: "Supervisor" },
-        { nama: "Programmer", divisi: "IT", gaji: 9000000, tunjangan: 2500000, level: "Manager" }
-    ];
+    let jabatanTable = null;
+    let jabatanCache = [];
+    let isEditMode = false;
 
-    const tbody = document.getElementById("dataBody");
-    const searchInput = document.getElementById("searchInput");
-    const pagination = document.getElementById("pagination");
-    const totalJabatanCount = document.getElementById("totalJabatanCount");
-    const form = document.getElementById("formJabatan");
-    let editIndex = null;
-    let currentPage = 1;
-    const itemsPerPage = 4;
+    const urlDataJabatan   = "{{ route('master_data_jabatan_data', $routeParam) }}";
+    const urlStoreJabatan  = "{{ route('master_data_jabatan_store', $routeParam) }}";
+    const urlUpdateJabatan = "{{ route('master_data_jabatan_update', $routeParam) }}";
+    const urlDeleteJabatan = "{{ route('master_data_jabatan_delete', $routeParam) }}";
+    const csrfTokenJabatan = "{{ csrf_token() }}";
 
-    function escapeHtml(text) {
-        return String(text || '')
+    const modalFormEl = document.getElementById('modalFormJabatan');
+    const modalDetailEl = document.getElementById('modalDetailJabatan');
+
+    function escapeHtml(str) {
+        return String(str ?? '')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
@@ -401,185 +379,262 @@
             .replace(/'/g, '&#039;');
     }
 
-    function formatRupiah(num) {
-        return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    function clearValidationErrors() {
+        $('#formMasterJabatan .form-control, #formMasterJabatan .form-select').removeClass('is-invalid');
+        $('#formMasterJabatan .invalid-feedback').text('');
     }
 
-    function renderTable() {
-        tbody.innerHTML = "";
-        const search = searchInput.value.toLowerCase();
-        const filtered = dataJabatan.filter(j =>
-            j.nama.toLowerCase().includes(search) ||
-            j.divisi.toLowerCase().includes(search) ||
-            j.level.toLowerCase().includes(search)
-        );
+    function syncLevelFilterOptions(rows) {
+        const $sel = $('#filterLevelJabatan');
+        const current = $sel.val();
+        const levels = [...new Set(rows.map(r => String(r.level || '').trim()).filter(Boolean))].sort();
 
-        totalJabatanCount.textContent = filtered.length;
-
-        if (filtered.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="7" class="text-center py-4 opacity-75">
-                        <i class="bi bi-inbox fs-1 d-block mb-1 text-primary"></i>
-                        Tidak ada data jabatan yang cocok.
-                    </td>
-                </tr>`;
-            pagination.innerHTML = "";
-            return;
-        }
-
-        const start = (currentPage - 1) * itemsPerPage;
-        const pageData = filtered.slice(start, start + itemsPerPage);
-
-        pageData.forEach((j, i) => {
-            const actualIndex = start + i;
-            tbody.innerHTML += `
-                <tr>
-                    <td class="text-center ent-mono fw-semibold">${actualIndex + 1}</td>
-                    <td class="fw-bold">${escapeHtml(j.nama)}</td>
-                    <td>
-                        <span class="ent-badge fs--2" style="background: rgba(79, 70, 229, 0.1); color: #6366f1; border: 1px solid rgba(79, 70, 229, 0.2);">
-                            ${escapeHtml(j.divisi)}
-                        </span>
-                    </td>
-                    <td class="text-end ent-mono fw-semibold text-success">${formatRupiah(j.gaji)}</td>
-                    <td class="text-end ent-mono fw-semibold text-primary">${formatRupiah(j.tunjangan)}</td>
-                    <td class="text-center">
-                        <span class="ent-badge fs--2" style="background: rgba(2, 132, 199, 0.12); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.22);">
-                            ${escapeHtml(j.level)}
-                        </span>
-                    </td>
-                    <td class="text-center text-nowrap">
-                        <button type="button" class="btn btn-sm ent-btn btn-outline-warning me-1" onclick="editJabatan(${actualIndex})" title="Edit">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button type="button" class="btn btn-sm ent-btn btn-outline-danger" onclick="hapusJabatan(${actualIndex})" title="Hapus">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </td>
-                </tr>`;
+        $sel.html('<option value="">Semua Level</option>');
+        levels.forEach(lvl => {
+            const opt = $('<option>').val(lvl).text(lvl);
+            if (lvl === current) opt.prop('selected', true);
+            $sel.append(opt);
         });
-
-        renderPagination(filtered.length);
     }
 
-    function renderPagination(totalItems) {
-        pagination.innerHTML = "";
-        const totalPages = Math.ceil(totalItems / itemsPerPage);
-        if (totalPages <= 1) return;
+    function loadJabatanData() {
+        $.ajax({
+            url: urlDataJabatan,
+            type: "POST",
+            data: { _token: csrfTokenJabatan },
+            success: function (res) {
+                const rows = Array.isArray(res.data) ? res.data : [];
+                jabatanCache = rows;
 
-        const prevDisabled = currentPage === 1 ? "disabled" : "";
-        const nextDisabled = currentPage === totalPages ? "disabled" : "";
+                const sum = res.summary || {};
+                $('#kpiTotalJabatan').text(sum.total ?? rows.length);
+                $('#kpiAktifJabatan').text(sum.aktif ?? 0);
+                $('#kpiDipakaiJabatan').text(sum.dipakai ?? 0);
 
-        pagination.innerHTML += `
-            <li class="page-item ${prevDisabled}">
-                <button type="button" class="page-link" onclick="goToPage(${currentPage - 1})">Sebelumnya</button>
-            </li>`;
-
-        for (let i = 1; i <= totalPages; i++) {
-            const active = i === currentPage ? "active" : "";
-            pagination.innerHTML += `
-                <li class="page-item ${active}">
-                    <button type="button" class="page-link ent-mono" onclick="goToPage(${i})">${i}</button>
-                </li>`;
-        }
-
-        pagination.innerHTML += `
-            <li class="page-item ${nextDisabled}">
-                <button type="button" class="page-link" onclick="goToPage(${currentPage + 1})">Berikutnya</button>
-            </li>`;
-    }
-
-    function goToPage(page) {
-        const totalPages = Math.ceil(dataJabatan.length / itemsPerPage);
-        if (page < 1 || page > totalPages) return;
-        currentPage = page;
-        renderTable();
-    }
-
-    document.getElementById("btnOpenTambahJabatan").addEventListener("click", () => {
-        editIndex = null;
-        form.reset();
-        document.getElementById("modalTitle").innerHTML = '<i class="bi bi-plus-circle me-1"></i> Tambah Jabatan';
-    });
-
-    searchInput.addEventListener("input", () => {
-        currentPage = 1;
-        renderTable();
-    });
-
-    form.addEventListener("submit", e => {
-        e.preventDefault();
-        const data = {
-            nama: namaJabatan.value.trim(),
-            divisi: divisi.value,
-            gaji: parseInt(gaji.value, 10) || 0,
-            tunjangan: parseInt(tunjangan.value, 10) || 0,
-            level: level.value
-        };
-
-        if (editIndex === null) {
-            dataJabatan.push(data);
-        } else {
-            dataJabatan[editIndex] = data;
-            editIndex = null;
-        }
-
-        localStorage.setItem("dataJabatan", JSON.stringify(dataJabatan));
-        form.reset();
-        const modalEl = document.getElementById("modalTambah");
-        const modalInstance = bootstrap.Modal.getInstance(modalEl);
-        if (modalInstance) modalInstance.hide();
-        renderTable();
-
-        Swal.fire({
-            icon: "success",
-            title: "Tersimpan",
-            text: "Data jabatan berhasil disimpan.",
-            timer: 1400,
-            showConfirmButton: false
-        });
-    });
-
-    function editJabatan(i) {
-        const j = dataJabatan[i];
-        if (!j) return;
-        namaJabatan.value = j.nama;
-        divisi.value = j.divisi;
-        gaji.value = j.gaji;
-        tunjangan.value = j.tunjangan;
-        level.value = j.level;
-        editIndex = i;
-        document.getElementById("modalTitle").innerHTML = '<i class="bi bi-pencil me-1"></i> Edit Jabatan';
-        new bootstrap.Modal(document.getElementById("modalTambah")).show();
-    }
-
-    function hapusJabatan(i) {
-        Swal.fire({
-            title: "Hapus Jabatan?",
-            text: "Data jabatan yang dihapus tidak dapat dikembalikan.",
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#e11d48",
-            cancelButtonColor: "#64748b",
-            confirmButtonText: "Ya, Hapus",
-            cancelButtonText: "Batal"
-        }).then((result) => {
-            if (result.isConfirmed) {
-                dataJabatan.splice(i, 1);
-                localStorage.setItem("dataJabatan", JSON.stringify(dataJabatan));
-                renderTable();
-                Swal.fire({
-                    icon: "success",
-                    title: "Terhapus",
-                    text: "Data jabatan telah dihapus.",
-                    timer: 1300,
-                    showConfirmButton: false
-                });
+                syncLevelFilterOptions(rows);
+                renderJabatanTable(rows);
+            },
+            error: function () {
+                Swal.fire('Gagal', 'Tidak dapat memuat data master jabatan.', 'error');
             }
         });
     }
 
-    renderTable();
+    function renderJabatanTable(rows) {
+        if (!jabatanTable) {
+            jabatanTable = $('#tableMasterJabatan').DataTable({
+                responsive: true,
+                pageLength: 10,
+                order: [[2, 'asc']],
+                language: {
+                    search: "Cari:",
+                    lengthMenu: "Tampilkan _MENU_ data",
+                    info: "Menampilkan _START_ - _END_ dari _TOTAL_ jabatan",
+                    emptyTable: "Belum ada data master jabatan.",
+                    zeroRecords: "Tidak ada jabatan yang cocok dengan filter.",
+                    paginate: {
+                        first: "Awal",
+                        last: "Akhir",
+                        next: "<i class='bi bi-chevron-right'></i>",
+                        previous: "<i class='bi bi-chevron-left'></i>"
+                    }
+                },
+                columns: [
+                    { data: null, className: 'text-center ent-mono', render: (d, t, r, m) => m.row + 1 },
+                    { data: 'code', className: 'ent-mono fw-bold text-primary', render: d => escapeHtml(d) },
+                    { data: 'name', className: 'fw-semibold', render: d => escapeHtml(d) },
+                    {
+                        data: 'level',
+                        render: d => `<span class="ent-badge" style="background: rgba(79,70,229,0.12); color:#4f46e5;">${escapeHtml(d || '-')}</span>`
+                    },
+                    {
+                        data: 'desc',
+                        render: d => `<span class="text-muted small d-inline-block text-truncate" style="max-width:260px;" title="${escapeHtml(d)}">${escapeHtml(d || '-')}</span>`
+                    },
+                    {
+                        data: 'used_count',
+                        className: 'text-center ent-mono',
+                        render: d => `<span class="badge bg-light text-dark border">${Number(d || 0)}</span>`
+                    },
+                    {
+                        data: 'status',
+                        className: 'text-center',
+                        render: d => {
+                            const aktif = String(d).toLowerCase() === 'aktif' || String(d) === '1';
+                            return aktif
+                                ? `<span class="ent-badge badge-aktif"><i class="bi bi-check-circle"></i>Aktif</span>`
+                                : `<span class="ent-badge badge-nonaktif"><i class="bi bi-x-circle"></i>Tidak Aktif</span>`;
+                        }
+                    },
+                    {
+                        data: 'id',
+                        orderable: false,
+                        className: 'text-center',
+                        render: (id, t, row) => `
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-info btn-detail-jabatan" data-id="${id}" title="Detail">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-warning btn-edit-jabatan" data-id="${id}" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-delete-jabatan" data-id="${id}" data-name="${escapeHtml(row.name)}" title="Hapus">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>`
+                    }
+                ]
+            });
+        }
+
+        jabatanTable.clear();
+        jabatanTable.rows.add(rows);
+        jabatanTable.draw();
+    }
+
+    function applyClientFilter() {
+        const kw = String($('#filterKeywordJabatan').val() || '').trim().toLowerCase();
+        const lvl = String($('#filterLevelJabatan').val() || '').trim();
+        const st = String($('#filterStatusJabatan').val() || '').trim();
+
+        const filtered = jabatanCache.filter(r => {
+            const matchKw = !kw || `${r.code} ${r.name} ${r.level} ${r.desc}`.toLowerCase().includes(kw);
+            const matchLvl = !lvl || r.level === lvl;
+            const matchSt = !st || String(r.status).toLowerCase() === st.toLowerCase();
+            return matchKw && matchLvl && matchSt;
+        });
+
+        renderJabatanTable(filtered);
+    }
+
+    $(document).ready(function () {
+        loadJabatanData();
+
+        $('#btnRefreshJabatan').on('click', loadJabatanData);
+        $('#filterKeywordJabatan').on('keyup', applyClientFilter);
+        $('#filterLevelJabatan, #filterStatusJabatan').on('change', applyClientFilter);
+
+        $('#btnResetFilterJabatan').on('click', function () {
+            $('#filterKeywordJabatan').val('');
+            $('#filterLevelJabatan').val('');
+            $('#filterStatusJabatan').val('');
+            renderJabatanTable(jabatanCache);
+        });
+
+        $('#btnOpenAddJabatan').on('click', function () {
+            isEditMode = false;
+            clearValidationErrors();
+            $('#formMasterJabatan')[0].reset();
+            $('#jabatanId').val('');
+            $('#jabatanStatus').val('Aktif');
+            $('#modalJabatanTitle').html('<i class="bi bi-briefcase-fill text-primary me-2"></i>Tambah Master Jabatan');
+            $('#btnSubmitJabatan').html('<i class="bi bi-check-lg me-1"></i> Simpan Jabatan');
+            bootstrap.Modal.getOrCreateInstance(modalFormEl).show();
+        });
+
+        $(document).on('click', '.btn-edit-jabatan', function () {
+            const id = Number($(this).data('id'));
+            const row = jabatanCache.find(r => Number(r.id) === id);
+            if (!row) return;
+
+            isEditMode = true;
+            clearValidationErrors();
+            $('#jabatanId').val(row.id);
+            $('#jabatanCode').val(row.code);
+            $('#jabatanName').val(row.name);
+            $('#jabatanLevel').val(row.level);
+            $('#jabatanStatus').val(row.status || 'Aktif');
+            $('#jabatanDesc').val(row.desc === '-' ? '' : row.desc);
+
+            $('#modalJabatanTitle').html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Master Jabatan');
+            $('#btnSubmitJabatan').html('<i class="bi bi-check-lg me-1"></i> Perbarui Jabatan');
+            bootstrap.Modal.getOrCreateInstance(modalFormEl).show();
+        });
+
+        $(document).on('click', '.btn-detail-jabatan', function () {
+            const id = Number($(this).data('id'));
+            const row = jabatanCache.find(r => Number(r.id) === id);
+            if (!row) return;
+
+            $('#detCode').text(row.code || '-');
+            $('#detName').text(row.name || '-');
+            $('#detLevel').text(row.level || '-');
+            $('#detStatus').text(row.status || 'Aktif');
+            $('#detUsed').text(`${Number(row.used_count || 0)} pegawai`);
+            $('#detUpdated').text(row.updated_at || '-');
+            $('#detDesc').text(row.desc || '-');
+
+            bootstrap.Modal.getOrCreateInstance(modalDetailEl).show();
+        });
+
+        $('#formMasterJabatan').on('submit', function (e) {
+            e.preventDefault();
+            clearValidationErrors();
+
+            const url = isEditMode ? urlUpdateJabatan : urlStoreJabatan;
+            const $btn = $('#btnSubmitJabatan').prop('disabled', true);
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: $(this).serialize(),
+                success: function (res) {
+                    bootstrap.Modal.getOrCreateInstance(modalFormEl).hide();
+                    Swal.fire('Berhasil', res.message || 'Data tersimpan.', 'success');
+                    loadJabatanData();
+                },
+                error: function (xhr) {
+                    if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                        const errors = xhr.responseJSON.errors;
+                        Object.keys(errors).forEach(field => {
+                            $(`[name="${field}"]`).addClass('is-invalid');
+                            $(`#err_${field}`).text(errors[field][0]);
+                        });
+                    } else {
+                        const msg = xhr.responseJSON?.message || 'Gagal menyimpan data jabatan.';
+                        Swal.fire('Error', msg, 'error');
+                    }
+                },
+                complete: function () {
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
+
+        $(document).on('click', '.btn-delete-jabatan', function () {
+            const id = Number($(this).data('id'));
+            const name = String($(this).data('name') || '');
+
+            Swal.fire({
+                title: 'Hapus Jabatan?',
+                html: `Jabatan <strong>${escapeHtml(name)}</strong> akan dihapus permanen.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#dc2626'
+            }).then(result => {
+                if (!result.isConfirmed) return;
+
+                $.ajax({
+                    url: urlDeleteJabatan,
+                    type: "POST",
+                    data: {
+                        _token: csrfTokenJabatan,
+                        id_hrm_jabatan: id
+                    },
+                    success: function (res) {
+                        Swal.fire('Terhapus', res.message || 'Jabatan dihapus.', 'success');
+                        loadJabatanData();
+                    },
+                    error: function (xhr) {
+                        const msg = xhr.responseJSON?.message || 'Tidak dapat menghapus jabatan.';
+                        const icon = xhr.status === 409 ? 'warning' : 'error';
+                        Swal.fire('Informasi', msg, icon);
+                    }
+                });
+            });
+        });
+    });
 </script>
 @endsection

@@ -641,12 +641,13 @@
                                     <select id="input_obat" class="form-select">
                                         <option value="" disabled selected>Pilih Obat...</option>
                                         @foreach($daftar_obat ?? [] as $obat)
+                                        @php $stokAktif = (int) ($obat->farm_data_obat_stok ?? 0); @endphp
                                         <option value="{{ $obat->farm_data_obat_code }}"
                                             data-nama="{{ $obat->farm_data_obat_name }}"
                                             data-satuan="{{ $obat->farm_data_obat_satuan }}"
                                             data-harga="{{ $obat->harga_jual }}"
-                                            data-stok="{{ $obat->farm_data_obat_stok }}">
-                                            {{ $obat->farm_data_obat_name }} (Stok: {{ $obat->farm_data_obat_stok }}) - Rp {{ number_format($obat->harga_jual, 0, ',', '.') }}
+                                            data-stok="{{ $stokAktif }}">
+                                            {{ $obat->farm_data_obat_name }} (Stok Gudang: {{ $stokAktif }} {{ $obat->farm_data_obat_satuan }}) - Rp {{ number_format($obat->harga_jual, 0, ',', '.') }}
                                         </option>
                                         @endforeach
                                     </select>
@@ -866,12 +867,12 @@
         let kodeObat = select.val();
         let nama = select.data('nama');
         let satuan = select.data('satuan');
-        let harga = select.data('harga');
-        let stok = parseInt(select.data('stok') || 0);
-        let jumlah = parseInt($('#input_jumlah_obat').val());
-        let signa = $('#input_signa_obat').val();
+        let harga = parseFloat(select.data('harga') || 0);
+        let stok = parseInt(select.data('stok') || 0, 10);
+        let jumlah = parseInt($('#input_jumlah_obat').val() || 0, 10);
+        let signa = $('#input_signa_obat').val().trim();
 
-        if (!kodeObat || !jumlah || !signa) {
+        if (!kodeObat || !jumlah || jumlah < 1 || !signa) {
             return Swal.fire({
                 icon: 'warning',
                 title: 'Perhatian',
@@ -879,11 +880,22 @@
             });
         }
 
-        if (jumlah > stok) {
+        // Hitung total jumlah obat yang sudah masuk ke tabel resep untuk kode obat yang sama
+        let jumlahSudahDiTabel = 0;
+        $('#tabel-resep-obat tbody tr').each(function() {
+            let rowKode = $(this).find('input[name="resep_obat_code[]"]').val();
+            if (rowKode === kodeObat) {
+                jumlahSudahDiTabel += parseInt($(this).find('input[name="resep_jumlah[]"]').val() || 0, 10);
+            }
+        });
+
+        let sisaStokTersedia = stok - jumlahSudahDiTabel;
+
+        if (jumlah > sisaStokTersedia) {
             return Swal.fire({
                 icon: 'error',
                 title: 'Stok Tidak Cukup',
-                text: `Stok obat saat ini tersisa ${stok} ${satuan}.`
+                text: `Stok gudang tersisa ${sisaStokTersedia} ${satuan} (total stok: ${stok} ${satuan}).`
             });
         }
 

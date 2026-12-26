@@ -22,6 +22,7 @@ use Session;
 use Svg\Tag\Rect;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 
 class PelayananController extends Controller
 {
@@ -1570,6 +1571,16 @@ class PelayananController extends Controller
             $pemeriksaanData[$transId] = $htmlOutput;
         }
 
+        // Ambil status data di ss_encounter untuk no_registrasi yang tampil di halaman ini
+        $noRegsPage = $data->pluck('no_registrasi')->filter()->unique()->values();
+        $existingEncounters = Schema::hasTable('ss_encounter') && $noRegsPage->isNotEmpty()
+            ? DB::table('ss_encounter')
+            ->whereIn('no_registrasi', $noRegsPage)
+            ->select('no_registrasi', 'sync_status', 'ihs_encounter_id')
+            ->get()
+            ->keyBy('no_registrasi')
+            : collect();
+
         // 4. Formatting Output JSON
         $formattedData = [];
         $no = $start + 1;
@@ -1636,24 +1647,49 @@ class PelayananController extends Controller
             $pemeriksaanHtml .= '</div>';
 
             $pengirimanHtml = '<div class="d-flex flex-column gap-1 align-items-start">';
+            $hasSatuSehat = false;
+
             if (!empty($item->metode_pengiriman)) {
                 $metodeArray = json_decode($item->metode_pengiriman, true);
-                if (is_array($metodeArray)) {
-                    foreach ($metodeArray as $metode) {
-                        if ($metode == 'whatsapp') {
-                            $pengirimanHtml .= '<button class="btn btn-sm text-white fw-bold py-1 px-2 w-100 text-start" style="font-size: 0.7rem; background-color: #25D366; border:none;"><i class="fab fa-whatsapp me-1"></i> WHATSAPP</button>';
-                        } elseif ($metode == 'email') {
-                            $pengirimanHtml .= '<button class="btn btn-sm text-white fw-bold py-1 px-2 w-100 text-start" style="font-size: 0.7rem; background-color: #EA4335; border:none;"><i class="fas fa-envelope me-1"></i> EMAIL</button>';
-                        } elseif ($metode == 'satusehat') {
-                            $pengirimanHtml .= '<button class="btn btn-sm text-white fw-bold py-1 px-2 w-100 text-start" style="font-size: 0.7rem; background-color: #00BFA6; border:none;"><i class="fas fa-heartbeat me-1"></i> SATU SEHAT</button>';
-                        } elseif ($metode == 'cetak_fisik') {
-                            $pengirimanHtml .= '<button class="btn btn-sm text-white fw-bold py-1 px-2 w-100 text-start" style="font-size: 0.7rem; background-color: #6c757d; border:none;"><i class="fas fa-print me-1"></i> CETAK FISIK</button>';
-                        }
+                if (!is_array($metodeArray)) {
+                    $metodeArray = [$item->metode_pengiriman];
+                }
+
+                foreach ($metodeArray as $metode) {
+                    $metodeKey = strtolower(trim((string)$metode));
+                    if ($metodeKey === 'whatsapp') {
+                        $pengirimanHtml .= '<span class="badge text-white fw-bold py-1 px-2 w-100 text-start" style="font-size: 0.7rem; background-color: #25D366;"><i class="fab fa-whatsapp me-1"></i> WHATSAPP</span>';
+                    } elseif ($metodeKey === 'email') {
+                        $pengirimanHtml .= '<span class="badge text-white fw-bold py-1 px-2 w-100 text-start" style="font-size: 0.7rem; background-color: #EA4335;"><i class="fas fa-envelope me-1"></i> EMAIL</span>';
+                    } elseif ($metodeKey === 'satusehat') {
+                        $hasSatuSehat = true;
+                        $pengirimanHtml .= '<span class="badge text-white fw-bold py-1 px-2 w-100 text-start" style="font-size: 0.7rem; background-color: #00BFA6;"><i class="fas fa-heartbeat me-1"></i> SATU SEHAT</span>';
+                    } elseif ($metodeKey === 'cetak_fisik') {
+                        $pengirimanHtml .= '<span class="badge text-white fw-bold py-1 px-2 w-100 text-start" style="font-size: 0.7rem; background-color: #6c757d;"><i class="fas fa-print me-1"></i> CETAK FISIK</span>';
                     }
                 }
             } else {
-                $pengirimanHtml .= '<button class="btn btn-info btn-sm text-white fw-bold py-1 px-2" style="font-size: 0.7rem; background-color: #00a8ff; border:none;">AMBIL SENDIRI</button>';
+                $pengirimanHtml .= '<span class="badge text-white fw-bold py-1 px-2" style="font-size: 0.7rem; background-color: #00a8ff;">AMBIL SENDIRI</span>';
             }
+
+            if ($hasSatuSehat) {
+                $encRow = $existingEncounters->get($item->no_registrasi);
+                $labelBtn = $encRow ? 'Kirim Ulang SS' : 'Proses Kirim';
+
+                $pengirimanHtml .= '<button type="button" class="btn btn-sm text-white fw-bold py-1 px-2 w-100 text-start btn-kirim-satusehat" '
+                    . 'style="font-size: 0.68rem; background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); border: none;" '
+                    . 'data-no-reg="' . e($item->no_registrasi) . '" '
+                    . 'data-nama-pasien="' . e($item->nama_pasien) . '">'
+                    . '<i class="fas fa-paper-plane me-1"></i> ' . e($labelBtn)
+                    . '</button>';
+
+                if ($encRow) {
+                    $stText = strtoupper($encRow->sync_status ?: 'pending');
+                    $stClass = $encRow->sync_status === 'success' ? 'bg-success' : ($encRow->sync_status === 'failed' ? 'bg-danger' : 'bg-warning text-dark');
+                    $pengirimanHtml .= '<span class="badge ' . $stClass . ' w-100 text-start" style="font-size: 0.62rem;">SS: ' . e($stText) . '</span>';
+                }
+            }
+
             $pengirimanHtml .= '</div>';
 
             $statusBayar = strtoupper($item->status_pembayaran ?? 'LUNAS');
@@ -1697,6 +1733,294 @@ class PelayananController extends Controller
             "recordsTotal"    => intval($totalData),
             "recordsFiltered" => intval($totalFiltered),
             "data"            => $formattedData
+        ]);
+    }
+    public function data_registrasi_kirim_satu_sehat(Request $request)
+    {
+        $noRegistrasi = trim((string) $request->input('no_registrasi'));
+        if ($noRegistrasi === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'No. Registrasi tidak valid.'
+            ], 422);
+        }
+
+        if (!Schema::hasTable('ss_encounter')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tabel ss_encounter tidak ditemukan.'
+            ], 500);
+        }
+
+        $nikPasienSelect = Schema::hasColumn('medical_patient', 'no_id')
+            ? DB::raw('p.no_id as nik_pasien')
+            : (Schema::hasColumn('medical_patient', 'nik')
+                ? DB::raw('p.nik as nik_pasien')
+                : DB::raw('NULL as nik_pasien'));
+
+        $nikDokPoliSelect = Schema::hasColumn('medical_master_doctor', 'nik')
+            ? DB::raw('doc_poli.nik as nik_dokter_poli')
+            : (Schema::hasColumn('medical_master_doctor', 'no_id')
+                ? DB::raw('doc_poli.no_id as nik_dokter_poli')
+                : DB::raw('NULL as nik_dokter_poli'));
+
+        $nikDokPengirimSelect = Schema::hasColumn('medical_master_doctor', 'nik')
+            ? DB::raw('doc_pengirim.nik as nik_dokter_pengirim')
+            : (Schema::hasColumn('medical_master_doctor', 'no_id')
+                ? DB::raw('doc_pengirim.no_id as nik_dokter_pengirim')
+                : DB::raw('NULL as nik_dokter_pengirim'));
+
+        $namaDokPoliSelect = Schema::hasColumn('medical_master_doctor', 'nama_lengkap')
+            ? DB::raw('doc_poli.nama_lengkap as nama_dokter_poli')
+            : (Schema::hasColumn('medical_master_doctor', 'nama')
+                ? DB::raw('doc_poli.nama as nama_dokter_poli')
+                : DB::raw('NULL as nama_dokter_poli'));
+
+        $namaDokPengirimSelect = Schema::hasColumn('medical_master_doctor', 'nama_lengkap')
+            ? DB::raw('doc_pengirim.nama_lengkap as nama_dokter_pengirim')
+            : (Schema::hasColumn('medical_master_doctor', 'nama')
+                ? DB::raw('doc_pengirim.nama as nama_dokter_pengirim')
+                : DB::raw('NULL as nama_dokter_pengirim'));
+
+        $reg = DB::table('medical_registrasi as reg')
+            ->join('medical_patient as p', 'p.id', '=', 'reg.pasien_id')
+            ->leftJoin('medical_master_doctor as doc_poli', 'doc_poli.id', '=', 'reg.doctor_poli_id')
+            ->leftJoin('medical_master_doctor as doc_pengirim', 'doc_pengirim.id', '=', 'reg.doctor_id')
+            ->leftJoin('medical_master_poli as mmp', 'mmp.id', '=', 'reg.poli_id')
+            ->leftJoin('medical_master_ruangan as mmr', 'mmr.id', '=', 'reg.ruangan_id')
+            ->where('reg.no_registrasi', $noRegistrasi)
+            ->select([
+                'reg.*',
+                'p.pid as no_rm',
+                'p.nama as nama_pasien',
+                $nikPasienSelect,
+                $nikDokPoliSelect,
+                $nikDokPengirimSelect,
+                $namaDokPoliSelect,
+                $namaDokPengirimSelect,
+                'mmp.kode_poli',
+                'mmp.nama_poli',
+                'mmr.nama_ruangan',
+                'mmr.kelas as kelas_ruangan',
+            ])
+            ->first();
+
+        if (!$reg) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data registrasi tidak ditemukan.'
+            ], 404);
+        }
+
+        $cfg = Schema::hasTable('ss_config')
+            ? DB::table('ss_config')->where('ss_status', 1)->orderBy('id_ss_config')->first()
+            : null;
+
+        $faskesCode = $cfg->ss_faskes_code ?? 'INNOVENTRA MEDICAL HEALTH';
+        $ssService  = app(\App\Services\SatuSehatService::class);
+
+        // 1. Cari IHS Patient ID dari ss_patient dulu, lalu otomatis lookup via API SATUSEHAT jika kosong
+        $ihsPatientId = null;
+        $nikPasien    = preg_replace('/\D+/', '', (string) ($reg->nik_pasien ?? ''));
+
+        if (Schema::hasTable('ss_patient')) {
+            $ptNikCol = Schema::hasColumn('ss_patient', 'nik')
+                ? 'nik'
+                : (Schema::hasColumn('ss_patient', 'no_id') ? 'no_id' : null);
+
+            $ptMap = DB::table('ss_patient')
+                ->where(function ($q) use ($reg, $ptNikCol, $nikPasien) {
+                    $q->where('no_rm', $reg->no_rm);
+                    if ($ptNikCol && $nikPasien !== '') {
+                        $q->orWhere($ptNikCol, $nikPasien);
+                    }
+                })
+                ->first();
+
+            $ihsPatientId = !empty($ptMap->ihs_patient_id ?? '') ? trim($ptMap->ihs_patient_id) : null;
+
+            if (!$ihsPatientId && strlen($nikPasien) === 16) {
+                $lookupPat = $ssService->lookupPatientByNik($faskesCode, $nikPasien);
+                if (!empty($lookupPat)) {
+                    $ihsPatientId = trim($lookupPat);
+                    $ptData = [
+                        'no_rm'          => $reg->no_rm,
+                        'ihs_patient_id' => $ihsPatientId,
+                        'updated_at'     => Carbon::now(),
+                    ];
+                    if (Schema::hasColumn('ss_patient', 'patient_name')) {
+                        $ptData['patient_name'] = $reg->nama_pasien;
+                    }
+                    if ($ptNikCol) {
+                        $ptData[$ptNikCol] = $nikPasien;
+                    }
+                    if (Schema::hasColumn('ss_patient', 'sync_status')) {
+                        $ptData['sync_status'] = 1;
+                    }
+                    if (Schema::hasColumn('ss_patient', 'last_synced_at')) {
+                        $ptData['last_synced_at'] = Carbon::now();
+                    }
+
+                    if ($ptMap) {
+                        DB::table('ss_patient')
+                            ->where($ptMap->id_ss_patient ? 'id_ss_patient' : 'no_rm', $ptMap->id_ss_patient ?? $reg->no_rm)
+                            ->update($ptData);
+                    } else {
+                        $ptData['created_at'] = Carbon::now();
+                        DB::table('ss_patient')->insert($ptData);
+                    }
+                }
+            }
+        }
+
+        // 2. Cari IHS Practitioner ID dari ss_practitioner dulu, lalu otomatis lookup via API SATUSEHAT jika kosong
+        $ihsPractitionerId = null;
+        $nikDokter         = preg_replace('/\D+/', '', (string) ($reg->nik_dokter_poli ?: $reg->nik_dokter_pengirim ?: ''));
+        $namaDokter        = $reg->nama_dokter_poli ?: ($reg->nama_dokter_pengirim ?: 'Practitioner');
+
+        if (Schema::hasTable('ss_practitioner')) {
+            $prNikCol = Schema::hasColumn('ss_practitioner', 'nik')
+                ? 'nik'
+                : (Schema::hasColumn('ss_practitioner', 'no_id') ? 'no_id' : null);
+
+            $prMap = null;
+            if ($prNikCol && $nikDokter !== '') {
+                $prMap = DB::table('ss_practitioner')->where($prNikCol, $nikDokter)->first();
+                $ihsPractitionerId = !empty($prMap->ihs_practitioner_id ?? '') ? trim($prMap->ihs_practitioner_id) : null;
+            }
+
+            if (!$ihsPractitionerId && strlen($nikDokter) === 16) {
+                $lookupPrac = $ssService->lookupPractitionerByNik($faskesCode, $nikDokter);
+                if (!empty($lookupPrac)) {
+                    $ihsPractitionerId = trim($lookupPrac);
+                    $prData = [
+                        'ihs_practitioner_id' => $ihsPractitionerId,
+                        'updated_at'          => Carbon::now(),
+                    ];
+                    if ($prNikCol) {
+                        $prData[$prNikCol] = $nikDokter;
+                    }
+                    if (Schema::hasColumn('ss_practitioner', 'doctor_name')) {
+                        $prData['doctor_name'] = $namaDokter;
+                    }
+                    if (Schema::hasColumn('ss_practitioner', 'sync_status')) {
+                        $prData['sync_status'] = 1;
+                    }
+                    if (Schema::hasColumn('ss_practitioner', 'last_synced_at')) {
+                        $prData['last_synced_at'] = Carbon::now();
+                    }
+
+                    if ($prMap && isset($prMap->id_ss_practitioner)) {
+                        DB::table('ss_practitioner')
+                            ->where('id_ss_practitioner', $prMap->id_ss_practitioner)
+                            ->update($prData);
+                    } elseif ($prNikCol) {
+                        $prData['created_at'] = Carbon::now();
+                        DB::table('ss_practitioner')->insert($prData);
+                    }
+                }
+            }
+        }
+
+        // 3. Cari IHS Location ID dari ss_location
+        $ihsLocationId = null;
+        if (Schema::hasTable('ss_location')) {
+            $locQuery = DB::table('ss_location')
+                ->whereNotNull('ihs_location_id')
+                ->where('ihs_location_id', '!=', '');
+
+            $locMap = null;
+            if (!empty($reg->kode_poli) && Schema::hasColumn('ss_location', 'internal_room_code')) {
+                $locMap = (clone $locQuery)->where('internal_room_code', $reg->kode_poli)->first();
+            }
+
+            $locNameCol = Schema::hasColumn('ss_location', 'internal_room_name')
+                ? 'internal_room_name'
+                : (Schema::hasColumn('ss_location', 'nama_lokasi')
+                    ? 'nama_lokasi'
+                    : (Schema::hasColumn('ss_location', 'ss_location_name')
+                        ? 'ss_location_name'
+                        : (Schema::hasColumn('ss_location', 'name') ? 'name' : null)));
+
+            if (!$locMap && $locNameCol && !empty($reg->nama_poli)) {
+                $locMap = (clone $locQuery)->where($locNameCol, 'like', '%' . $reg->nama_poli . '%')->first();
+            }
+            if (!$locMap && $locNameCol && !empty($reg->nama_ruangan)) {
+                $locMap = (clone $locQuery)->where($locNameCol, 'like', '%' . $reg->nama_ruangan . '%')->first();
+            }
+            if (!$locMap) {
+                $locMap = $locQuery->orderByDesc('id_ss_location')->first();
+            }
+            $ihsLocationId = !empty($locMap->ihs_location_id ?? '') ? trim($locMap->ihs_location_id) : null;
+        }
+
+        switch (strtoupper((string) ($reg->jenis_layanan ?? 'RAWAT_JALAN'))) {
+            case 'RAWAT_INAP':
+                $encounterClass = 'IMP';
+                break;
+            case 'IGD':
+                $encounterClass = 'EMER';
+                break;
+            default:
+                $encounterClass = 'AMB';
+                break;
+        }
+
+        $existingEnc = DB::table('ss_encounter')
+            ->where('no_registrasi', $reg->no_registrasi)
+            ->first();
+
+        $payloadEncounter = [
+            'ss_faskes_code'      => $faskesCode,
+            'no_rm'               => $reg->no_rm,
+            'ihs_patient_id'      => $ihsPatientId ?: ($existingEnc->ihs_patient_id ?? null),
+            'ihs_practitioner_id' => $ihsPractitionerId ?: ($existingEnc->ihs_practitioner_id ?? null),
+            'ihs_location_id'     => $ihsLocationId ?: ($existingEnc->ihs_location_id ?? null),
+            'encounter_class'     => $encounterClass,
+            'encounter_status'    => $existingEnc->encounter_status ?? 'arrived',
+            'period_start'        => !empty($reg->tanggal_registrasi)
+                ? Carbon::parse($reg->tanggal_registrasi)
+                : Carbon::now(),
+            'sync_status'         => 'pending',
+            'last_error_message'  => null,
+            'updated_at'          => Carbon::now(),
+        ];
+
+        if ($existingEnc) {
+            DB::table('ss_encounter')
+                ->where('id_ss_encounter', $existingEnc->id_ss_encounter)
+                ->update($payloadEncounter);
+            $idEnc = (int) $existingEnc->id_ss_encounter;
+        } else {
+            $payloadEncounter['no_registrasi'] = $reg->no_registrasi;
+            $payloadEncounter['retry_count']   = 0;
+            $payloadEncounter['created_at']    = Carbon::now();
+            $idEnc = (int) DB::table('ss_encounter')->insertGetId($payloadEncounter);
+        }
+
+        // 4. Jika semua referensi sudah lengkap dan diminta kirim langsung ke FHIR SATUSEHAT
+        $ihsEncounterId = $existingEnc->ihs_encounter_id ?? null;
+        $fhirStatusText = 'Masuk antrean (pending)';
+
+        if ($request->boolean('kirim_langsung_fhir') && $ihsPatientId && $ihsPractitionerId && $ihsLocationId) {
+            $sendRes = $ssService->sendEncounter($idEnc);
+            if (!empty($sendRes['ok'])) {
+                $ihsEncounterId = $sendRes['ihs_encounter_id'] ?? $ihsEncounterId;
+                $fhirStatusText = 'Terkirim ke SATUSEHAT (UUID: ' . $ihsEncounterId . ')';
+            } else {
+                $fhirStatusText = 'Tersimpan di antrean, gagal kirim FHIR: ' . ($sendRes['message'] ?? 'Error');
+            }
+        }
+
+        return response()->json([
+            'success'             => true,
+            'id_ss_encounter'     => $idEnc,
+            'no_registrasi'       => $reg->no_registrasi,
+            'ihs_patient_id'      => $ihsPatientId,
+            'ihs_practitioner_id' => $ihsPractitionerId,
+            'ihs_location_id'     => $ihsLocationId,
+            'ihs_encounter_id'    => $ihsEncounterId,
+            'message'             => 'Registrasi ' . $reg->no_registrasi . ' diproses. ' . $fhirStatusText
         ]);
     }
     public function data_registrasi_data_table_old2(Request $request)
@@ -2495,23 +2819,377 @@ class PelayananController extends Controller
     // SUPERVISIOR PELAYANAN
     public function menu_pelayanan_supervisior($akses, $id)
     {
-        if ($this->url_akses_sub($akses, $id) == true) {
-            // Ambil daftar Kelompok Pelanggan / Penjamin
-            $kategori = DB::table('medical_sub_penjamin')->get();
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return Redirect::to('dashboard/home');
+        }
 
-            // Ambil daftar Layanan Pemeriksaan (bisa di-group jika terlalu banyak)
-            $layanan = DB::table('medical_master_pemeriksaan')
-                ->where('is_active', 1) // Asumsi ada flag aktif, jika tidak, hapus baris ini
+        $penjaminList = Schema::hasTable('medical_penjamin')
+            ? DB::table('medical_penjamin')->orderBy('nama_penjamin')->get()
+            : collect();
+
+        $kategori = (Schema::hasTable('medical_sub_penjamin') && Schema::hasTable('medical_penjamin'))
+            ? DB::table('medical_sub_penjamin as sp')
+            ->leftJoin('medical_penjamin as p', 'sp.penjamin_id', '=', 'p.id')
+            ->where('sp.status_aktif', 1)
+            ->select(
+                'sp.id',
+                'sp.penjamin_id',
+                'sp.nama_sub_penjamin',
+                'sp.tipe_pembayaran',
+                'sp.pola_tanggungan',
+                'p.nama_penjamin',
+                'p.jenis_kategori'
+            )
+            ->orderBy('p.nama_penjamin')
+            ->orderBy('sp.nama_sub_penjamin')
+            ->get()
+            : collect();
+
+        $layanan = collect();
+        if (Schema::hasTable('medical_master_pemeriksaan')) {
+            $query = DB::table('medical_master_pemeriksaan');
+            if (Schema::hasColumn('medical_master_pemeriksaan', 'is_active')) {
+                $query->where('is_active', 1);
+            }
+            $layanan = $query->get();
+        }
+
+        return view('application.pelayanan.menu-supervisior-pelayanan', [
+            'akses'        => $akses,
+            'code'         => $id,
+            'penjaminList' => $penjaminList,
+            'kategori'     => $kategori,
+            'layanan'      => $layanan,
+        ]);
+    }
+    private function transaksiHasNoReferensi(): bool
+    {
+        return Schema::hasTable('medical_transaksi')
+            && Schema::hasColumn('medical_transaksi', 'no_referensi');
+    }
+    private function normalizeJenisLayanan($raw)
+    {
+        $val = strtoupper(trim((string) $raw));
+
+        if (in_array($val, ['IGD', 'UGD', 'EMERGENCY', 'ER'], true)) {
+            return ['code' => 'IGD', 'label' => 'IGD / Gawat Darurat', 'badge' => 'bg-danger'];
+        }
+        if (in_array($val, ['RANAP', 'RAWAT INAP', 'IPD', 'INPATIENT'], true)) {
+            return ['code' => 'RANAP', 'label' => 'Rawat Inap (Ranap)', 'badge' => 'bg-primary'];
+        }
+        if (in_array($val, ['MCU', 'LAB', 'RADIOLOGI', 'PENUNJANG'], true)) {
+            return ['code' => $val, 'label' => $val, 'badge' => 'bg-secondary'];
+        }
+
+        return [
+            'code'  => $val !== '' ? $val : 'RAJAL',
+            'label' => $val !== '' ? $val : 'Poliklinik / Rajal',
+            'badge' => 'bg-info text-dark',
+        ];
+    }
+
+    public function find_pelayanan_supervisior(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $penjaminFilter = trim((string) $request->input('penjamin', ''));
+        $keyword        = trim((string) $request->input('keyword', ''));
+        $layanan        = trim((string) $request->input('layanan', 'all'));
+        $statusBayar    = trim((string) $request->input('status_pembayaran', ''));
+        $tanggalRaw     = trim((string) $request->input('tanggal', ''));
+
+        $hasNoRef = Schema::hasTable('medical_transaksi')
+            && Schema::hasColumn('medical_transaksi', 'no_referensi');
+
+        $selects = [
+            'r.id as registrasi_id',
+            'r.no_registrasi',
+            'r.tanggal_registrasi',
+            'r.jenis_layanan',
+            'r.status_kunjungan',
+            'r.nomor_asuransi',
+            DB::raw("TRIM(CONCAT_WS(' ', COALESCE(pt.awalan, ''), COALESCE(pt.nama, ''), COALESCE(pt.akhiran, ''))) as nama_pasien"),
+            'pt.pid as no_rm',
+            'sp.id as sub_penjamin_id',
+            'sp.nama_sub_penjamin',
+            'sp.tipe_pembayaran',
+            'sp.pola_tanggungan',
+            'p.id as penjamin_id',
+            'p.nama_penjamin',
+            'p.jenis_kategori',
+            't.id as transaksi_id',
+            't.total_tagihan',
+            't.tanggungan_pasien',
+            't.tanggungan_perusahaan',
+            't.total_bayar',
+            't.sisa_tagihan',
+            't.total_refund',
+            't.metode_bayar',
+            $hasNoRef
+                ? 't.no_referensi'
+                : DB::raw("(SELECT pb.no_referensi FROM medical_transaksi_pembayaran pb WHERE pb.transaksi_id = t.id AND pb.no_referensi IS NOT NULL AND pb.no_referensi != '' ORDER BY pb.id DESC LIMIT 1) as no_referensi"),
+            't.status_pembayaran',
+        ];
+
+        $query = DB::table('medical_registrasi as r')
+            ->leftJoin('medical_patient as pt', 'r.pasien_id', '=', 'pt.id')
+            ->leftJoin('medical_sub_penjamin as sp', 'r.sub_penjamin_id', '=', 'sp.id')
+            ->leftJoin('medical_penjamin as p', 'sp.penjamin_id', '=', 'p.id')
+            ->leftJoin('medical_transaksi as t', function ($join) {
+                $join->on('t.registrasi_id', '=', 'r.id')
+                    ->whereNull('t.deleted_at');
+            })
+            ->whereNull('r.deleted_at')
+            ->select($selects);
+
+        if ($penjaminFilter !== '') {
+            if (strpos($penjaminFilter, 'p:') === 0) {
+                $query->where('p.id', (int) substr($penjaminFilter, 2));
+            } elseif (strpos($penjaminFilter, 'sp:') === 0) {
+                $query->where('sp.id', (int) substr($penjaminFilter, 3));
+            } else {
+                $query->where('sp.id', (int) $penjaminFilter);
+            }
+        }
+
+        if ($keyword !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('r.no_registrasi', 'like', "%{$keyword}%")
+                    ->orWhere('r.nomor_asuransi', 'like', "%{$keyword}%")
+                    ->orWhere('pt.nama', 'like', "%{$keyword}%")
+                    ->orWhere('pt.pid', 'like', "%{$keyword}%")
+                    ->orWhere('pt.no_id', 'like', "%{$keyword}%");
+            });
+        }
+
+        if ($layanan !== '' && $layanan !== 'all' && Schema::hasTable('medical_transaksi_detail')) {
+            $layananId = (int) $layanan;
+            $query->whereExists(function ($sub) use ($layananId) {
+                $sub->select(DB::raw(1))
+                    ->from('medical_transaksi_detail as d')
+                    ->whereColumn('d.transaksi_id', 't.id')
+                    ->whereNull('d.deleted_at')
+                    ->where('d.master_pemeriksaan_id', $layananId);
+            });
+        }
+
+        if ($statusBayar !== '') {
+            $query->where('t.status_pembayaran', $statusBayar);
+        }
+
+        if ($tanggalRaw !== '') {
+            $parts    = preg_split('/\s*(?:to|s\/d|—)\s*|\s+-\s+/i', $tanggalRaw);
+            $tglAwal  = trim($parts[0] ?? '');
+            $tglAkhir = trim($parts[1] ?? $tglAwal);
+
+            if ($tglAwal !== '' && $tglAkhir !== '') {
+                $query->whereBetween(DB::raw('DATE(r.tanggal_registrasi)'), [$tglAwal, $tglAkhir]);
+            }
+        }
+
+        $rows = $query->orderByDesc('r.tanggal_registrasi')->limit(500)->get();
+
+        return view('application.pelayanan.menu-supervisior.verifikasi-transaksi-table', [
+            'akses' => $akses,
+            'code'  => $id,
+            'rows'  => $rows,
+        ]);
+    }
+    public function detail_pelayanan_supervisior(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $registrasiId = (int) ($request->input('registrasi_id') ?: $request->input('code'));
+        $hasNoRef     = Schema::hasTable('medical_transaksi')
+            && Schema::hasColumn('medical_transaksi', 'no_referensi');
+
+        $header = DB::table('medical_registrasi as r')
+            ->leftJoin('medical_patient as pt', 'r.pasien_id', '=', 'pt.id')
+            ->leftJoin('medical_sub_penjamin as sp', 'r.sub_penjamin_id', '=', 'sp.id')
+            ->leftJoin('medical_penjamin as p', 'sp.penjamin_id', '=', 'p.id')
+            ->leftJoin('medical_transaksi as t', function ($join) {
+                $join->on('t.registrasi_id', '=', 'r.id')
+                    ->whereNull('t.deleted_at');
+            })
+            ->where('r.id', $registrasiId)
+            ->select(
+                'r.*',
+                DB::raw("TRIM(CONCAT_WS(' ', COALESCE(pt.awalan, ''), COALESCE(pt.nama, ''), COALESCE(pt.akhiran, ''))) as nama_pasien"),
+                'pt.pid as no_rm',
+                'sp.nama_sub_penjamin',
+                'sp.no_ref',
+                'sp.tipe_pembayaran',
+                'sp.pola_tanggungan',
+                'sp.tanggungan_perusahaan_persen',
+                'sp.tanggungan_perusahaan_maksimal_rp',
+                'sp.wajib_surat_garansi',
+                'p.nama_penjamin',
+                'p.jenis_kategori',
+                't.id as transaksi_id',
+                't.total_tagihan',
+                't.tanggungan_pasien',
+                't.tanggungan_perusahaan',
+                't.total_bayar',
+                't.sisa_tagihan',
+                't.total_refund',
+                't.metode_bayar',
+                $hasNoRef
+                    ? 't.no_referensi'
+                    : DB::raw("(SELECT pb.no_referensi FROM medical_transaksi_pembayaran pb WHERE pb.transaksi_id = t.id AND pb.no_referensi IS NOT NULL AND pb.no_referensi != '' ORDER BY pb.id DESC LIMIT 1) as no_referensi"),
+                't.status_pembayaran',
+                't.waktu_lunas'
+            )
+            ->first();
+
+        if (!$header) {
+            return '<div class="p-4 text-center text-danger fw-semibold">Data registrasi tidak ditemukan.</div>';
+        }
+
+        $details = collect();
+        $pembayaran = collect();
+        $retur = collect();
+        $pelunasanPiutang = collect();
+
+        if ($header->transaksi_id) {
+            $details = DB::table('medical_transaksi_detail')
+                ->where('transaksi_id', $header->transaksi_id)
+                ->whereNull('deleted_at')
+                ->orderBy('id')
                 ->get();
 
-            return view('application.pelayanan.menu-supervisior-pelayanan', [
-                'akses'    => $akses,
-                'layanan'  => $layanan,
-                'kategori' => $kategori,
-                'code'     => $id,
+            $pembayaran = DB::table('medical_transaksi_pembayaran')
+                ->where('transaksi_id', $header->transaksi_id)
+                ->orderByDesc('waktu_bayar')
+                ->get();
+
+            $retur = DB::table('medical_transaksi_retur')
+                ->where('transaksi_id', $header->transaksi_id)
+                ->orderByDesc('created_at')
+                ->get();
+
+            $pelunasanPiutang = DB::table('medical_pelunasan_piutang')
+                ->where('transaksi_id', $header->transaksi_id)
+                ->orderByDesc('tanggal_pelunasan')
+                ->get();
+        }
+
+        $layananMeta = $this->normalizeJenisLayanan($header->jenis_layanan ?? null);
+        $timeline = [
+            [
+                'step'   => 'Registrasi',
+                'status' => 'SELESAI',
+                'waktu'  => $header->tanggal_registrasi ?? '-',
+                'ket'    => 'No. Reg: ' . ($header->no_registrasi ?? '-'),
+            ],
+            [
+                'step'   => 'Unit Layanan (' . $layananMeta['code'] . ')',
+                'status' => $header->status_kunjungan ?? 'AKTIF',
+                'waktu'  => $header->updated_at ?? ($header->tanggal_registrasi ?? '-'),
+                'ket'    => $layananMeta['label'],
+            ],
+            [
+                'step'   => 'Pemeriksaan / Detail',
+                'status' => $details->count() > 0 ? $details->count() . ' Item' : 'MENUNGGU',
+                'waktu'  => '-',
+                'ket'    => $details->count() > 0 ? 'Item tindakan/layanan tercatat' : 'Belum ada rincian item',
+            ],
+            [
+                'step'   => 'Kasir & Verifikasi',
+                'status' => $header->status_pembayaran ?? 'BELUM LUNAS',
+                'waktu'  => $header->waktu_lunas ?? '-',
+                'ket'    => 'Sisa: Rp ' . number_format((float) ($header->sisa_tagihan ?? 0), 0, ',', '.'),
+            ],
+        ];
+
+        return view('application.pelayanan.menu-supervisior.verifikasi-transaksi-modal', [
+            'akses'            => $akses,
+            'code'             => $id,
+            'header'           => $header,
+            'layananMeta'      => $layananMeta,
+            'timeline'         => $timeline,
+            'details'          => $details,
+            'pembayaran'       => $pembayaran,
+            'retur'            => $retur,
+            'pelunasanPiutang' => $pelunasanPiutang,
+        ]);
+    }
+    public function verify_pelayanan_supervisior(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) != true) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'transaksi_id'          => 'required|integer|exists:medical_transaksi,id',
+            'tanggungan_pasien'     => 'required|numeric|min:0',
+            'tanggungan_perusahaan' => 'required|numeric|min:0',
+            'status_pembayaran'     => 'required|in:LUNAS,BELUM LUNAS,SEBAGIAN,REFUND,BATAL',
+            'no_referensi'          => 'nullable|string|max:150',
+            'catatan_verifikasi'    => 'nullable|string|max:500',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $trx = DB::table('medical_transaksi')
+                ->where('id', $request->transaksi_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$trx) {
+                throw new \RuntimeException('Transaksi tidak ditemukan.');
+            }
+
+            $tPasien     = (float) $request->tanggungan_pasien;
+            $tPerusahaan = (float) $request->tanggungan_perusahaan;
+            $totalTag    = (float) $trx->total_tagihan;
+            $totalBayar  = (float) $trx->total_bayar;
+            $totalRefund = (float) $trx->total_refund;
+
+            $sisaTagihan = max(0, ($totalTag - $totalRefund) - $totalBayar);
+            $userLabel   = Auth::user()->fullname ?? Auth::user()->name ?? (string) Auth::id();
+
+            $updateData = [
+                'tanggungan_pasien'     => $tPasien,
+                'tanggungan_perusahaan' => $tPerusahaan,
+                'sisa_tagihan'          => $sisaTagihan,
+                'status_pembayaran'     => $request->status_pembayaran,
+                'no_referensi'          => $request->no_referensi ?: $trx->no_referensi,
+                'updated_at'            => now(),
+            ];
+
+            if ($request->status_pembayaran === 'LUNAS') {
+                $updateData['dilunasi_oleh'] = $userLabel;
+                $updateData['waktu_lunas']   = $trx->waktu_lunas ?: now();
+            }
+
+            DB::table('medical_transaksi')
+                ->where('id', $trx->id)
+                ->update($updateData);
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Verifikasi split billing & status transaksi berhasil disimpan.',
             ]);
-        } else {
-            return Redirect::to('dashboard/home');
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
         }
     }
     public function menu_pelayanan_supervisior_find(Request $request)

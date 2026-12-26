@@ -321,6 +321,115 @@ class dashboardController extends Controller
                 'trendCompliance'    => $trendCompliance,
                 'openInvestigations' => $openInvestigations,
             ]);
+        } elseif ($id == 'satu-sehat') {
+            $today = Carbon::now()->toDateString();
+
+            $activeConfig = Schema::hasTable('ss_config')
+                ? DB::table('ss_config')->where('ss_status', 1)->first()
+                : null;
+
+            $selectedFaskes = trim((string) (request('faskes_code') ?? ($activeConfig->ss_faskes_code ?? '')));
+            $filterDate     = request('tanggal') ?: $today;
+
+            $faskesList = Schema::hasTable('ss_config')
+                ? DB::table('ss_config')->where('ss_status', 1)->orderBy('ss_faskes_name')->get()
+                : collect();
+
+            $encQuery = Schema::hasTable('ss_encounter')
+                ? DB::table('ss_encounter')
+                ->whereDate('period_start', $filterDate)
+                ->when($selectedFaskes !== '', fn($q) => $q->where('ss_faskes_code', $selectedFaskes))
+                : null;
+
+            $totalEncounter   = $encQuery ? (clone $encQuery)->count() : 0;
+            $syncedEncounter  = $encQuery ? (clone $encQuery)->where('sync_status', 'success')->count() : 0;
+            $pendingEncounter = $encQuery ? (clone $encQuery)->whereIn('sync_status', ['pending', 'queued'])->count() : 0;
+            $failedEncounter  = $encQuery ? (clone $encQuery)->where('sync_status', 'failed')->count() : 0;
+
+            $resourceSummary = Schema::hasTable('ss_clinical_resource')
+                ? DB::table('ss_clinical_resource')
+                ->select(
+                    'resource_type',
+                    DB::raw('COUNT(*) as total'),
+                    DB::raw("SUM(CASE WHEN sync_status = 'success' THEN 1 ELSE 0 END) as sukses"),
+                    DB::raw("SUM(CASE WHEN sync_status = 'failed' THEN 1 ELSE 0 END) as gagal"),
+                    DB::raw("SUM(CASE WHEN sync_status = 'pending' THEN 1 ELSE 0 END) as pending")
+                )
+                ->whereDate('created_at', $filterDate)
+                ->when($selectedFaskes !== '', fn($q) => $q->where('ss_faskes_code', $selectedFaskes))
+                ->groupBy('resource_type')
+                ->orderBy('resource_type')
+                ->get()
+                : collect();
+
+            $recentEncounters = Schema::hasTable('ss_encounter')
+                ? DB::table('ss_encounter as e')
+                ->leftJoin('ss_patient as p', 'p.no_rm', '=', 'e.no_rm')
+                ->leftJoin('ss_practitioner as d', 'd.ihs_practitioner_id', '=', 'e.ihs_practitioner_id')
+                ->leftJoin('ss_location as l', 'l.ihs_location_id', '=', 'e.ihs_location_id')
+                ->select(
+                    'e.*',
+                    'p.patient_name',
+                    'd.doctor_name',
+                    'l.internal_room_name'
+                )
+                ->whereDate('e.period_start', $filterDate)
+                ->when($selectedFaskes !== '', fn($q) => $q->where('e.ss_faskes_code', $selectedFaskes))
+                ->orderByDesc('e.period_start')
+                ->limit(50)
+                ->get()
+                : collect();
+
+            $unmappedStats = [
+                'org'          => Schema::hasTable('ss_organization') ? DB::table('ss_organization')->where('sync_status', 0)->count() : 0,
+                'location'     => Schema::hasTable('ss_location') ? DB::table('ss_location')->where('sync_status', 0)->count() : 0,
+                'practitioner' => Schema::hasTable('ss_practitioner') ? DB::table('ss_practitioner')->where('sync_status', 0)->count() : 0,
+                'patient'      => Schema::hasTable('ss_patient') ? DB::table('ss_patient')->where('sync_status', 0)->count() : 0,
+            ];
+
+            $trendLabels  = [];
+            $trendSuccess = [];
+            $trendFailed  = [];
+            for ($i = 6; $i >= 0; $i--) {
+                $dt = Carbon::parse($filterDate)->subDays($i)->toDateString();
+                $trendLabels[] = Carbon::parse($dt)->format('d M');
+
+                if (Schema::hasTable('ss_encounter')) {
+                    $trendSuccess[] = DB::table('ss_encounter')
+                        ->whereDate('period_start', $dt)
+                        ->when($selectedFaskes !== '', fn($q) => $q->where('ss_faskes_code', $selectedFaskes))
+                        ->where('sync_status', 'success')
+                        ->count();
+
+                    $trendFailed[] = DB::table('ss_encounter')
+                        ->whereDate('period_start', $dt)
+                        ->when($selectedFaskes !== '', fn($q) => $q->where('ss_faskes_code', $selectedFaskes))
+                        ->where('sync_status', 'failed')
+                        ->count();
+                } else {
+                    $trendSuccess[] = 0;
+                    $trendFailed[]  = 0;
+                }
+            }
+
+            return view('app-satu-sehat.dashboard', [
+                'akses'            => $id,
+                'code'             => $id,
+                'activeConfig'     => $activeConfig,
+                'faskesList'       => $faskesList,
+                'selectedFaskes'   => $selectedFaskes,
+                'filterDate'       => $filterDate,
+                'totalEncounter'   => $totalEncounter,
+                'syncedEncounter'  => $syncedEncounter,
+                'pendingEncounter' => $pendingEncounter,
+                'failedEncounter'  => $failedEncounter,
+                'resourceSummary'  => $resourceSummary,
+                'recentEncounters' => $recentEncounters,
+                'unmappedStats'    => $unmappedStats,
+                'trendLabels'      => $trendLabels,
+                'trendSuccess'     => $trendSuccess,
+                'trendFailed'      => $trendFailed,
+            ]);
         } else {
             return Redirect::to('dashboard/home');
         }
