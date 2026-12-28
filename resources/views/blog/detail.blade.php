@@ -283,7 +283,7 @@
                         <ins class="adsbygoogle block"
                              style="display:block;min-height:70px"
                              data-ad-client="ca-pub-4154628728879232"
-                             data-ad-slot="2000000001"
+                             data-ad-slot="2371825899"
                              data-ad-format="horizontal"
                              data-full-width-responsive="true"></ins>
                     </div>
@@ -402,7 +402,7 @@
                     <ins class="adsbygoogle block"
                          style="display:block;min-height:220px"
                          data-ad-client="ca-pub-4154628728879232"
-                         data-ad-slot="2000000002"
+                         data-ad-slot="2371825899"
                          data-ad-format="auto"
                          data-full-width-responsive="true"></ins>
                 </div>

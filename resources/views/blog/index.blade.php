@@ -193,7 +193,7 @@
                 <ins class="adsbygoogle block"
                      style="display:block;min-height:70px"
                      data-ad-client="ca-pub-4154628728879232"
-                     data-ad-slot="1000000001"
+                     data-ad-slot="2371825899"
                      data-ad-format="horizontal"
                      data-full-width-responsive="true"></ins>
             </div>
@@ -382,7 +382,7 @@
                              data-ad-format="fluid"
                              data-ad-layout-key="-fb+5w+4e-db+86"
                              data-ad-client="ca-pub-4154628728879232"
-                             data-ad-slot="1000000002"></ins>
+                             data-ad-slot="2371825899"></ins>
                     </div>
 
                     <!-- 3. Fokus Sistem & Teknologi -->
@@ -495,7 +495,7 @@
                         <ins class="adsbygoogle block"
                              style="display:block;min-height:180px"
                              data-ad-client="ca-pub-4154628728879232"
-                             data-ad-slot="1000000003"
+                             data-ad-slot="2371825899"
                              data-ad-format="auto"
                              data-full-width-responsive="true"></ins>
                     </div>
