@@ -128,96 +128,92 @@ class ForumController extends Controller
     {
         $validated = $request->validate([
             'display_name' => ['required', 'string', 'min:2', 'max:60'],
-            'access_code'  => ['required', 'string', 'max:64'],
-            'mac_address'  => [
-                'nullable',
-                'string',
-                'max:32',
-                'regex:/^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^([0-9A-Fa-f]{12})$/',
-            ],
-        ], [
-            'access_code.required' => 'Kode masuk forum wajib diisi.',
-            'mac_address.regex'    => 'Format MAC address tidak valid (contoh: AA:BB:CC:DD:EE:FF).',
+            'access_code'  => ['required', 'string', 'max:100'],
+            'mac_address'  => ['nullable', 'string', 'max:32'],
         ]);
 
-        $providedCode = trim($validated['access_code']);
+        $rawCode        = trim($validated['access_code']);
+        $normalizedCode = strtoupper($rawCode);
+        $shaRaw         = hash('sha256', $rawCode);
+        $shaUpper       = hash('sha256', $normalizedCode);
 
-        $validAccessCode = DB::table('forum_access_codes')
+        // Ambil semua kode akses yang aktif dan belum kedaluwarsa
+        $activeCodes = DB::table('forum_access_codes')
             ->where('is_active', 1)
             ->where(function ($q) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                $q->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
             })
-            ->get()
-            ->first(function ($row) use ($providedCode) {
-                return Hash::check($providedCode, $row->code_hash);
-            });
+            ->get();
 
-        if (!$validAccessCode) {
+        if ($activeCodes->isEmpty()) {
             return back()
                 ->withInput($request->except('access_code'))
-                ->withErrors(['access_code' => 'Kode masuk forum tidak valid atau sudah kedaluwarsa.']);
+                ->with('error', 'Belum ada kode akses forum yang aktif di sistem.');
         }
 
-        $detectedIp = $request->ip() ?? '0.0.0.0';
-        $displayName = trim($validated['display_name']);
-        $normalizedMac = null;
+        $matchedCode = null;
 
-        if (!empty($validated['mac_address'])) {
-            $hex = strtoupper(preg_replace('/[^0-9A-Fa-f]/', '', $validated['mac_address']));
-            $normalizedMac = implode(':', str_split($hex, 2));
-        }
+        foreach ($activeCodes as $row) {
+            $storedHash = (string) $row->code_hash;
 
-        $token = $request->cookie('forum_device_token') ?: hash('sha256', Str::uuid() . '|' . $detectedIp);
-        $uaHash = hash('sha256', (string) $request->userAgent());
-
-        $device = ForumDevice::where('device_token', $token)
-            ->when($normalizedMac, function ($q) use ($normalizedMac) {
-                $q->orWhere('mac_address', $normalizedMac);
-            })
-            ->first();
-
-        if ($device) {
-            $device->update([
-                'display_name'    => $displayName,
-                'ip_address'      => $detectedIp,
-                'mac_address'     => $normalizedMac ? $normalizedMac : $device->mac_address,
-                'user_agent_hash' => $uaHash,
-                'is_online'       => true,
-                'last_seen_at'    => now(),
-            ]);
-        } else {
-            $device = ForumDevice::create([
-                'display_name'    => $displayName,
-                'ip_address'      => $detectedIp,
-                'mac_address'     => $normalizedMac,
-                'device_token'    => $token,
-                'user_agent_hash' => $uaHash,
-                'is_online'       => true,
-                'last_seen_at'    => now(),
-            ]);
-        }
-
-        // Set perangkat lama milik user/perangkat yang sama menjadi offline
-        ForumDevice::where('id', '!=', $device->id)
-            ->where(function ($q) use ($token, $normalizedMac, $displayName) {
-                $q->where('device_token', $token)
-                    ->orWhere('display_name', $displayName);
-
-                if ($normalizedMac) {
-                    $q->orWhere('mac_address', $normalizedMac);
+            // 1. Cek jika hash di DB format bcrypt / argon ($2y$, $2a$, $argon2...)
+            if (
+                str_starts_with($storedHash, '$2y$')
+                || str_starts_with($storedHash, '$2a$')
+                || str_starts_with($storedHash, '$argon2')
+            ) {
+                if (Hash::check($rawCode, $storedHash) || Hash::check($normalizedCode, $storedHash)) {
+                    $matchedCode = $row;
+                    break;
                 }
-            })
-            ->update(['is_online' => false]);
+            }
 
-        $request->session()->put('forum_verified_device_id', $device->id);
-        $request->session()->put('forum_access_code_id', (int) $validAccessCode->id);
+            // 2. Cek jika hash di DB format SHA-256 (64 karakter hex)
+            if (strlen($storedHash) === 64 && ctype_xdigit($storedHash)) {
+                $lowerStored = strtolower($storedHash);
+                if (hash_equals($lowerStored, $shaRaw) || hash_equals($lowerStored, $shaUpper)) {
+                    $matchedCode = $row;
+                    break;
+                }
+            }
+        }
 
-        $slug = trim((string) ($validAccessCode->channel ?: 'code_' . $validAccessCode->id));
-        $request->session()->put('forum_locked_channel', $slug);
+        if (!$matchedCode) {
+            return back()
+                ->withInput($request->except('access_code'))
+                ->with('error', 'Kode masuk forum salah, nonaktif, atau sudah kedaluwarsa.');
+        }
+
+        // Simpan / perbarui perangkat
+        $token = $request->cookie('forum_device_token') ?: Str::random(64);
+        $ip    = $request->ip() ?? '0.0.0.0';
+        $mac   = !empty($validated['mac_address']) ? strtoupper(trim($validated['mac_address'])) : null;
+
+        $device = ForumDevice::updateOrCreate(
+            ['device_token' => $token],
+            [
+                'display_name'    => trim($validated['display_name']),
+                'ip_address'      => $ip,
+                'mac_address'     => $mac,
+                'user_agent_hash' => hash('sha256', (string) $request->userAgent()),
+                'last_seen_at'    => now(),
+                'is_online'       => true,
+            ]
+        );
+
+        // Kunci channel jika kode akses punya kolom channel terisi (misal 'web' / 'umum')
+        if (!empty($matchedCode->channel)) {
+            $request->session()->put('forum_locked_channel', $matchedCode->channel);
+        } else {
+            $request->session()->forget('forum_locked_channel');
+        }
+
+        $request->session()->put('forum_device_id', $device->id);
 
         return redirect()
             ->route('forum.index')
-            ->cookie('forum_device_token', $device->device_token, 60 * 24 * 30, null, null, request()->isSecure(), true);
+            ->withCookie(cookie('forum_device_token', $token, 60 * 24 * 30)); // 30 hari
     }
 
     public function storeMessage(Request $request)
@@ -292,20 +288,44 @@ class ForumController extends Controller
 
     public function leave(Request $request)
     {
-        $device = $this->resolveCurrentDevice($request);
-        if ($device) {
-            $device->update(['is_online' => false]);
+        $sessionDeviceId = $request->session()->get('forum_device_id');
+        $cookieToken     = (string) ($request->cookie('forum_device_token') ?: $request->session()->get('forum_device_token', ''));
+
+        if ($sessionDeviceId) {
+            ForumDevice::where('id', $sessionDeviceId)->update([
+                'is_online'    => false,
+                'last_seen_at' => now(),
+            ]);
+        } elseif ($cookieToken !== '') {
+            ForumDevice::where('device_token', $cookieToken)->update([
+                'is_online'    => false,
+                'last_seen_at' => now(),
+            ]);
         }
 
         $request->session()->forget([
-            'forum_verified_device_id',
-            'forum_access_code_id',
+            'forum_device_id',
+            'forum_device_token',
             'forum_locked_channel',
         ]);
+        $request->session()->regenerateToken();
+
+        $cookieConfig = config('session');
+        $expiredCookie = cookie(
+            'forum_device_token',
+            '',
+            -2628000,
+            $cookieConfig['path'] ?? '/',
+            $cookieConfig['domain'] ?? null,
+            (bool) ($cookieConfig['secure'] ?? false),
+            true,
+            false,
+            $cookieConfig['same_site'] ?? 'lax'
+        );
 
         return redirect()
             ->route('forum.index')
-            ->withoutCookie('forum_device_token');
+            ->withCookie($expiredCookie);
     }
 
     private function formatMessage(ForumMessage $m): array
@@ -347,18 +367,26 @@ class ForumController extends Controller
         ];
     }
 
-    private function resolveCurrentDevice(Request $request): ?ForumDevice
+    protected function resolveCurrentDevice(Request $request): ?ForumDevice
     {
-        $token = $request->cookie('forum_device_token');
-        $verifiedId = (int) $request->session()->get('forum_verified_device_id', 0);
-
-        if (!$token || $verifiedId <= 0) {
-            return null;
+        $sessionDeviceId = $request->session()->get('forum_device_id');
+        if ($sessionDeviceId) {
+            $device = ForumDevice::find($sessionDeviceId);
+            if ($device) {
+                return $device;
+            }
         }
 
-        return ForumDevice::where('id', $verifiedId)
-            ->where('device_token', $token)
-            ->first();
+        $token = (string) ($request->cookie('forum_device_token') ?: $request->session()->get('forum_device_token', ''));
+        if ($token !== '') {
+            $device = ForumDevice::where('device_token', $token)->first();
+            if ($device) {
+                $request->session()->put('forum_device_id', $device->id);
+                return $device;
+            }
+        }
+
+        return null;
     }
 
     private function getOnlineDevices()
