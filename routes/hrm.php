@@ -66,6 +66,22 @@ Route::prefix('{akses}/{id}')->group(function (): void {
     Route::get('master-kpi/master-kpi-rekap', [HrmController::class, 'master_data_kpi_rekap'])->name('master_data_kpi_rekap');
     Route::get('accounting-hrm/payroll-payment', [HrmController::class, 'accounting_hrm_payroll_payment'])->name('accounting_hrm_payroll_payment');
 });
+Route::prefix('{akses}/{id}')->group(function (): void {
+
+    Route::get('setting-jadwal/request-jadwal', [HrmController::class, 'setting_jadwal_request'])->name('setting_jadwal_request');
+    Route::get('setting-jadwal/request-jadwal/export-excel', [HrmController::class, 'setting_jadwal_request_export_excel'])->name('setting_jadwal_request.export_excel');
+    Route::post('setting-jadwal/request-jadwal/setting', [HrmController::class, 'setting_jadwal_request_save_setting'])->name('setting_jadwal_request.setting');
+    Route::post('setting-jadwal/request-jadwal/submit', [HrmController::class, 'setting_jadwal_request_submit'])->name('setting_jadwal_request.submit');
+    Route::post('setting-jadwal/request-jadwal/{requestId}/review', [HrmController::class, 'setting_jadwal_request_review'])->name('setting_jadwal_request.review');
+    Route::post('setting-jadwal/request-jadwal/apply', [HrmController::class, 'setting_jadwal_request_apply'])->name('setting_jadwal_request.apply');
+    Route::post('setting-jadwal/request-jadwal/auto-fill', [HrmController::class, 'setting_jadwal_request_auto_fill'])->name('setting_jadwal_request.auto_fill');
+    Route::post('setting-jadwal/request-jadwal/quick-update', [HrmController::class, 'setting_jadwal_request_quick_update'])->name('setting_jadwal_request.quick_update');
+
+    Route::get('setting-jadwal/setting-jam', [HrmController::class, 'setting_jadwal_jam'])->name('setting_jadwal_jam');
+    Route::post('setting-jadwal/setting-jam/store', [HrmController::class, 'setting_jadwal_jam_store'])->name('setting_jadwal_jam.store');
+    Route::post('setting-jadwal/setting-jam/{shiftId}/update', [HrmController::class, 'setting_jadwal_jam_update'])->name('setting_jadwal_jam.update');
+    Route::delete('setting-jadwal/setting-jam/{shiftId}', [HrmController::class, 'setting_jadwal_jam_destroy'])->name('setting_jadwal_jam.destroy');
+});
 Route::prefix('hrm/')->group(function (): void {
     Route::get('manajemen/kpi-dan-target/getKpiByDept/{deptCode}', [HrmController::class, 'getKpiByDept'])->name('getKpiByDept');
     Route::post('manajemen/kpi-dan-target/store', [HrmController::class, 'store'])->name('kpi.penilaian.store');

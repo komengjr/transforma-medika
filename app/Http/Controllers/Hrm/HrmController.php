@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Hrm;
 
 use App\Exports\GajiPegawaiExport;
+use App\Exports\JadwalKehadiranExport;
 use App\Http\Controllers\Controller;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonPeriod;
@@ -19,6 +20,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Code;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpParser\Node\Stmt\TryCatch;
 use Pion\Laravel\ChunkUpload\Handler\HandlerFactory;
 use Pion\Laravel\ChunkUpload\Receiver\FileReceiver;
@@ -1869,7 +1873,6 @@ class HrmController extends Controller
             ],
         ]);
     }
-
     public function hrm_adjustment_absensi_store($akses, $id, Request $request)
     {
         if ($this->url_akses_sub($akses, $id) !== true) {
@@ -1991,7 +1994,6 @@ class HrmController extends Controller
             'id'      => $newId,
         ]);
     }
-
     public function hrm_adjustment_absensi_detail($akses, $id, Request $request)
     {
         if ($this->url_akses_sub($akses, $id) !== true) {
@@ -2015,7 +2017,6 @@ class HrmController extends Controller
             'foto_url' => $this->resolveAdjFotoUrl($row->hrm_m_pegawai_img ?? null),
         ]);
     }
-
     public function hrm_adjustment_absensi_approve($akses, $id, Request $request)
     {
         if ($this->url_akses_sub($akses, $id) !== true) {
@@ -2115,7 +2116,6 @@ class HrmController extends Controller
                 : 'Adjustment telah ditolak.',
         ]);
     }
-
     public function hrm_adjustment_absensi_cancel($akses, $id, Request $request)
     {
         if ($this->url_akses_sub($akses, $id) !== true) {
@@ -2147,7 +2147,6 @@ class HrmController extends Controller
 
         return response()->json(['success' => true, 'message' => 'Pengajuan adjustment dibatalkan.']);
     }
-
     private function adjHasColumn($table, $column)
     {
         static $cache = array();
@@ -2157,7 +2156,6 @@ class HrmController extends Controller
         }
         return $cache[$key];
     }
-
     private function resolveAdjFotoUrl($rawImg)
     {
         $raw = trim((string) ($rawImg ?? ''));
@@ -2181,6 +2179,1391 @@ class HrmController extends Controller
 
         $segments = array_map('rawurlencode', explode('/', $rel));
         return asset('storage/' . implode('/', $segments));
+    }
+    // REQUEST JADWAL KARYAWAN
+    private array $fallbackShiftOptions = [
+        'P'   => 'Pagi (07:00 - 14:00)',
+        'S'   => 'Siang (14:00 - 21:00)',
+        'M'   => 'Malam (21:00 - 07:00)',
+        'LR'  => 'Lembur (09:00 - 17:00)',
+        'OC'  => 'On Call (17:00 - 07:00)',
+        'OFF' => 'Libur / Off',
+        'CT'  => 'Cuti Tahunan',
+    ];
+
+    private array $fallbackShiftTimes = [
+        'P'   => ['start' => '07:00:00', 'end' => '14:00:00', 'is_off' => 0],
+        'S'   => ['start' => '14:00:00', 'end' => '21:00:00', 'is_off' => 0],
+        'M'   => ['start' => '21:00:00', 'end' => '07:00:00', 'is_off' => 0],
+        'LR'  => ['start' => '09:00:00', 'end' => '17:00:00', 'is_off' => 0],
+        'OC'  => ['start' => '17:00:00', 'end' => '07:00:00', 'is_off' => 0],
+        'OFF' => ['start' => null,       'end' => null,       'is_off' => 1],
+        'CT'  => ['start' => null,       'end' => null,       'is_off' => 1],
+    ];
+    protected function getShiftRowsFromDb()
+    {
+        if (!Schema::hasTable('hrm_shift_codes')) {
+            return collect();
+        }
+
+        return DB::table('hrm_shift_codes')
+            ->where('is_active', 1)
+            ->orderBy('sort_order')
+            ->orderBy('shift_code')
+            ->get();
+    }
+    protected function getShiftOptionsFromDb(): array
+    {
+        $rows = $this->getShiftRowsFromDb();
+        if ($rows->isEmpty()) {
+            return $this->fallbackShiftOptions;
+        }
+
+        $options = [];
+        foreach ($rows as $row) {
+            $code  = strtoupper(trim((string) $row->shift_code));
+            $label = (string) $row->shift_name;
+            if (!empty($row->start_time) && !empty($row->end_time)) {
+                $label .= ' (' . substr($row->start_time, 0, 5) . ' - ' . substr($row->end_time, 0, 5) . ')';
+            }
+            $options[$code] = $label;
+        }
+
+        return $options;
+    }
+    protected function getShiftStylesFromDb(): array
+    {
+        $rows = $this->getShiftRowsFromDb();
+        if ($rows->isEmpty()) {
+            return [
+                'OFF' => ['color_bg' => '#e11d48', 'color_text' => '#ffffff', 'is_off' => 1, 'label' => 'Libur / Off'],
+                'L'   => ['color_bg' => '#e11d48', 'color_text' => '#ffffff', 'is_off' => 1, 'label' => 'Libur'],
+                'CT'  => ['color_bg' => '#0284c7', 'color_text' => '#ffffff', 'is_off' => 1, 'label' => 'Cuti'],
+                'I'   => ['color_bg' => '#7c3aed', 'color_text' => '#ffffff', 'is_off' => 1, 'label' => 'Izin'],
+                'M'   => ['color_bg' => '#86efac', 'color_text' => '#052e16', 'is_off' => 0, 'label' => 'Malam'],
+                'LR'  => ['color_bg' => '#fed7aa', 'color_text' => '#431407', 'is_off' => 0, 'label' => 'Lembur'],
+                'OC'  => ['color_bg' => '#fef08a', 'color_text' => '#422006', 'is_off' => 0, 'label' => 'On Call'],
+            ];
+        }
+
+        $styles = [];
+        foreach ($rows as $row) {
+            $code = strtoupper(trim((string) $row->shift_code));
+            $jam  = (!empty($row->start_time) && !empty($row->end_time))
+                ? ' (' . substr($row->start_time, 0, 5) . '-' . substr($row->end_time, 0, 5) . ')'
+                : '';
+
+            $styles[$code] = [
+                'color_bg'       => $row->color_bg ?: '#ffffff',
+                'color_text'     => $row->color_text ?: '#0f172a',
+                'is_off'         => (int) $row->is_off,
+                'cross_midnight' => (int) $row->cross_midnight,
+                'start_time'     => $row->start_time,
+                'end_time'       => $row->end_time,
+                'label'          => $row->shift_name . $jam,
+            ];
+        }
+
+        return $styles;
+    }
+    protected function resolveShiftMeta(string $shiftCode): array
+    {
+        $code = strtoupper(trim($shiftCode));
+
+        if (Schema::hasTable('hrm_shift_codes')) {
+            $row = DB::table('hrm_shift_codes')
+                ->where('shift_code', $code)
+                ->where('is_active', 1)
+                ->first(['start_time', 'end_time', 'is_off']);
+
+            if ($row) {
+                $isOff = (int) $row->is_off === 1 ? 1 : 0;
+                return [
+                    'start'  => $isOff ? null : $row->start_time,
+                    'end'    => $isOff ? null : $row->end_time,
+                    'is_off' => $isOff,
+                ];
+            }
+        }
+
+        return $this->fallbackShiftTimes[$code] ?? ['start' => null, 'end' => null, 'is_off' => 0];
+    }
+    protected function isOffShiftCode(string $shiftCode): bool
+    {
+        $code = strtoupper(trim($shiftCode));
+        if (Schema::hasTable('hrm_shift_codes')) {
+            $row = DB::table('hrm_shift_codes')
+                ->where('shift_code', $code)
+                ->first(['is_off']);
+            if ($row) {
+                return (int) $row->is_off === 1;
+            }
+        }
+
+        return in_array($code, ['OFF', 'L', 'CT', 'I'], true);
+    }
+    public function setting_jadwal_request(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $now          = Carbon::now();
+        $currentMonth = $now->format('Y-m');
+        $nextMonth    = $now->copy()->addMonth()->format('Y-m');
+
+        $allowedPeriods = [];
+        $cursor         = $now->copy()->addMonth()->startOfMonth();
+        $endOfYear      = $now->copy()->endOfYear()->startOfMonth();
+
+        if ($cursor->gt($endOfYear)) {
+            $allowedPeriods[] = $cursor->format('Y-m');
+        } else {
+            while ($cursor->lte($endOfYear)) {
+                $allowedPeriods[] = $cursor->format('Y-m');
+                $cursor->addMonth();
+            }
+        }
+
+        $requestedPeriod = (string) $request->get('period', $allowedPeriods[0]);
+        $period          = in_array($requestedPeriod, $allowedPeriods, true)
+            ? $requestedPeriod
+            : $allowedPeriods[0];
+
+        $statusFilter = (string) $request->get('status', '');
+        $deptFilter   = (string) $request->get('departemen', '');
+
+        $departemens = DB::table('hrm_departemen')
+            ->select('hrm_departemen_code', 'hrm_departemen_name', 'hrm_departemen_lokasi')
+            ->orderBy('hrm_departemen_name')
+            ->get();
+
+        $pegawaiQuery = DB::table('hrm_master_pegawai as p')
+            ->leftJoin('hrm_departemen as d', 'd.hrm_departemen_code', '=', 'p.hrm_departemen_code')
+            ->select(
+                'p.id_hrm_m_pegawai',
+                'p.hrm_m_pegawai_code',
+                'p.hrm_m_pegawai_nip',
+                'p.hrm_m_pegawai_name',
+                'p.hrm_departemen_code',
+                'p.hrm_m_jam_kerja_code',
+                'p.hrm_m_pegawai_status',
+                'd.hrm_departemen_name'
+            )
+            ->where(function ($q) {
+                $q->whereNull('p.hrm_m_pegawai_status')
+                    ->orWhereRaw('LOWER(p.hrm_m_pegawai_status) IN (?, ?)', ['aktif', 'active']);
+            });
+
+        if ($deptFilter !== '') {
+            $pegawaiQuery->where('p.hrm_departemen_code', $deptFilter);
+        }
+
+        $employees = $pegawaiQuery->orderBy('p.hrm_m_pegawai_name')->get();
+
+        $reqQuery = DB::table('hrm_schedule_requests as r')
+            ->leftJoin('hrm_master_pegawai as p', 'p.hrm_m_pegawai_code', '=', 'r.hrm_m_pegawai_code')
+            ->leftJoin('hrm_departemen as d', 'd.hrm_departemen_code', '=', 'p.hrm_departemen_code')
+            ->select(
+                'r.*',
+                'p.hrm_m_pegawai_name as employee_name',
+                'p.hrm_m_pegawai_nip as employee_nip',
+                'p.hrm_departemen_code',
+                'd.hrm_departemen_name as employee_divisi'
+            )
+            ->where('r.target_period', $period);
+
+        if ($deptFilter !== '') {
+            $reqQuery->where('p.hrm_departemen_code', $deptFilter);
+        }
+
+        if (in_array($statusFilter, ['draft', 'submitted', 'approved', 'rejected', 'cancelled'], true)) {
+            $reqQuery->where('r.status', $statusFilter);
+        }
+
+        $requests = $reqQuery->orderByDesc('r.work_date')->orderBy('p.hrm_m_pegawai_name')->get();
+
+        $periodCarbon = Carbon::createFromFormat('Y-m', $period);
+        $startDate    = $periodCarbon->copy()->startOfMonth();
+        $endDate      = $periodCarbon->copy()->endOfMonth();
+        $daysInMonth  = $periodCarbon->daysInMonth;
+
+        $periodDates = [];
+        foreach (CarbonPeriod::create($startDate, $endDate) as $d) {
+            $periodDates[] = $d->format('Y-m-d');
+        }
+
+        $existingSchedules = DB::table('hrm_schedules')
+            ->where('schedule_period', $period)
+            ->when($deptFilter !== '', function ($q) use ($deptFilter) {
+                $q->where('hrm_departemen_code', $deptFilter);
+            })
+            ->get()
+            ->groupBy('hrm_m_pegawai_code');
+
+        $requestsByPegawai = $requests->groupBy('hrm_m_pegawai_code');
+
+        $matrixRows = $employees->map(function ($emp) use ($existingSchedules, $requestsByPegawai, $period, $daysInMonth) {
+            $code     = (string) $emp->hrm_m_pegawai_code;
+            $schedMap = [];
+
+            foreach (($existingSchedules->get($code) ?? collect()) as $sc) {
+                $day = (int) Carbon::parse($sc->schedule_date)->format('j');
+                $schedMap[$day] = [
+                    'code'   => strtoupper((string) $sc->shift_code),
+                    'source' => 'schedule',
+                    'status' => 'applied',
+                    'notes'  => $sc->notes,
+                ];
+            }
+
+            foreach (($requestsByPegawai->get($code) ?? collect()) as $req) {
+                if ($req->status === 'cancelled' || $req->status === 'rejected') {
+                    continue;
+                }
+                $day = (int) Carbon::parse($req->work_date)->format('j');
+                if ((int) $req->applied_to_schedule === 0) {
+                    $schedMap[$day] = [
+                        'code'   => strtoupper((string) $req->shift_code),
+                        'source' => 'request',
+                        'status' => $req->status,
+                        'notes'  => $req->reason,
+                    ];
+                }
+            }
+
+            $rekap = ['P' => 0, 'S' => 0, 'M' => 0, 'LR' => 0, 'OC' => 0];
+            for ($d = 1; $d <= $daysInMonth; $d++) {
+                $cellCode = $schedMap[$d]['code'] ?? '';
+                if ($cellCode === '') {
+                    continue;
+                }
+                foreach (array_keys($rekap) as $key) {
+                    if (strpos($cellCode, $key) !== false) {
+                        $rekap[$key]++;
+                    }
+                }
+            }
+
+            return (object) [
+                'id'          => $emp->id_hrm_m_pegawai,
+                'employee_id' => $emp->id_hrm_m_pegawai,
+                'code'        => $code,
+                'name'        => $emp->hrm_m_pegawai_name,
+                'dept'        => $emp->hrm_departemen_name ?? '-',
+                'days'        => $schedMap,
+                'rekap'       => $rekap,
+                'period'      => $period,
+            ];
+        });
+
+        $summary = [
+            'total'     => $requests->count(),
+            'submitted' => $requests->where('status', 'submitted')->count(),
+            'approved'  => $requests->where('status', 'approved')->count(),
+            'rejected'  => $requests->where('status', 'rejected')->count(),
+            'applied'   => $requests->where('applied_to_schedule', 1)->count(),
+        ];
+
+        $shiftOptions = $this->getShiftOptionsFromDb();
+        $shiftStyles  = $this->getShiftStylesFromDb();
+
+        return view('app-hrm.data-kehadiran.setting-jadwal.request-jadwal', [
+            'akses'               => $akses,
+            'code'                => $id,
+            'period'              => $period,
+            'currentMonth'        => $currentMonth,
+            'nextMonth'           => $nextMonth,
+            'allowedPeriods'      => $allowedPeriods,
+            'statusFilter'        => $statusFilter,
+            'deptFilter'          => $deptFilter,
+            'departemens'         => $departemens,
+            'employees'           => $employees,
+            'requests'            => $requests,
+            'periodDates'         => $periodDates,
+            'daysInMonth'         => $daysInMonth,
+            'matrixRows'          => $matrixRows,
+            'shiftOptions'        => $shiftOptions,
+            'shiftStyles'         => $shiftStyles,
+            'isSubmissionAllowed' => true,
+            'summary'             => $summary,
+        ]);
+    }
+    public function setting_jadwal_request_save_setting(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $validated = $request->validate([
+            'target_period'          => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'cutoff_at'              => ['required', 'date'],
+            'max_off_days'           => ['required', 'integer', 'min:0', 'max:20'],
+            'allow_overtime_request' => ['nullable', 'boolean'],
+            'is_open'                => ['nullable', 'boolean'],
+            'notes'                  => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $userId = Auth::id();
+        $cutoffFormatted = Carbon::parse($validated['cutoff_at'])->format('Y-m-d H:i:s');
+
+        $existing = DB::table('hrm_schedule_request_settings')
+            ->where('target_period', $validated['target_period'])
+            ->first();
+
+        DB::table('hrm_schedule_request_settings')->updateOrInsert(
+            ['target_period' => $validated['target_period']],
+            [
+                'cutoff_at'              => $cutoffFormatted,
+                'max_off_days'           => (int) $validated['max_off_days'],
+                'allow_overtime_request' => !empty($validated['allow_overtime_request']) ? 1 : 0,
+                'is_open'                => !empty($validated['is_open']) ? 1 : 0,
+                'notes'                  => $validated['notes'] ?? null,
+                'updated_by'             => $userId,
+                'updated_at'             => now(),
+                'created_at'             => $existing ? $existing->created_at : now(),
+            ]
+        );
+
+        return redirect()
+            ->route('setting_jadwal_request', ['akses' => $akses, 'id' => $id, 'period' => $validated['target_period']])
+            ->with('success', 'Pengaturan periode request jadwal ' . $validated['target_period'] . ' berhasil disimpan.');
+    }
+    public function setting_jadwal_request_submit(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $validated = $request->validate([
+            'hrm_m_pegawai_code' => ['required', 'string', 'max:50', 'exists:hrm_master_pegawai,hrm_m_pegawai_code'],
+            'target_period'      => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'work_date'          => ['required', 'date'],
+            'shift_code'         => ['required', 'string', 'max:20'],
+            'reason'             => ['nullable', 'string', 'max:255'],
+            'action_mode'        => ['nullable', 'in:draft,submitted'],
+        ]);
+
+        $period      = $this->normalizePeriod($validated['target_period']);
+        $workDate    = Carbon::parse($validated['work_date']);
+        $pegawaiCode = trim($validated['hrm_m_pegawai_code']);
+        $shiftCode   = strtoupper(trim($validated['shift_code']));
+
+        if ($workDate->format('Y-m') !== $period) {
+            return back()->withInput()->withErrors([
+                'work_date' => 'Tanggal harus berada dalam periode ' . $period . '.',
+            ]);
+        }
+
+        // Validasi kode shift ke tabel master hrm_shift_codes jika tersedia
+        $shiftMaster = null;
+        if (Schema::hasTable('hrm_shift_codes')) {
+            $shiftMaster = DB::table('hrm_shift_codes')
+                ->where('shift_code', $shiftCode)
+                ->first();
+
+            if (!$shiftMaster) {
+                return back()->withInput()->withErrors([
+                    'shift_code' => 'Kode shift ' . $shiftCode . ' tidak terdaftar di master jam shift.',
+                ]);
+            }
+
+            if ((int) $shiftMaster->is_active !== 1) {
+                return back()->withInput()->withErrors([
+                    'shift_code' => 'Kode shift ' . $shiftCode . ' sedang nonaktif.',
+                ]);
+            }
+        }
+
+        if (Schema::hasTable('hrm_schedule_request_settings')) {
+            $setting = DB::table('hrm_schedule_request_settings')
+                ->where('target_period', $period)
+                ->first();
+
+            if ($setting) {
+                $isOpen       = (int) $setting->is_open === 1;
+                $beforeCutoff = empty($setting->cutoff_at)
+                    || Carbon::now()->lessThanOrEqualTo(Carbon::parse($setting->cutoff_at));
+
+                if (!$isOpen || !$beforeCutoff) {
+                    return back()->withInput()->withErrors([
+                        'target_period' => 'Periode request ' . $period . ' sudah ditutup atau melewati batas cutoff.',
+                    ]);
+                }
+
+                // Cek batas hari OFF/Libur berdasarkan is_off di hrm_shift_codes (fallback ke OFF/L/CT/I)
+                $isOffShift = $shiftMaster
+                    ? ((int) $shiftMaster->is_off === 1)
+                    : in_array($shiftCode, ['OFF', 'L', 'CT', 'I'], true);
+
+                if ($isOffShift) {
+                    $existingCodes = DB::table('hrm_schedule_requests')
+                        ->where('hrm_m_pegawai_code', $pegawaiCode)
+                        ->where('target_period', $period)
+                        ->where('work_date', '!=', $workDate->format('Y-m-d'))
+                        ->whereIn('status', ['draft', 'submitted', 'approved'])
+                        ->pluck('shift_code');
+
+                    $offMap = Schema::hasTable('hrm_shift_codes')
+                        ? DB::table('hrm_shift_codes')->pluck('is_off', 'shift_code')->map(function ($v) {
+                            return (int) $v === 1;
+                        })->all()
+                        : [];
+
+                    $offCount = $existingCodes->filter(function ($code) use ($offMap) {
+                        $c = strtoupper(trim((string) $code));
+                        if (array_key_exists($c, $offMap)) {
+                            return $offMap[$c];
+                        }
+                        return in_array($c, ['OFF', 'L', 'CT', 'I'], true);
+                    })->count();
+
+                    if (($offCount + 1) > (int) $setting->max_off_days) {
+                        return back()->withInput()->withErrors([
+                            'shift_code' => 'Batas maksimal hari OFF/Libur (' . $setting->max_off_days . ' hari) untuk periode ' . $period . ' terlampaui.',
+                        ]);
+                    }
+                }
+            }
+        }
+
+        $pegawai = DB::table('hrm_master_pegawai')
+            ->where('hrm_m_pegawai_code', $pegawaiCode)
+            ->first(['id_hrm_m_pegawai', 'hrm_m_pegawai_code']);
+
+        $existing = DB::table('hrm_schedule_requests')
+            ->where('hrm_m_pegawai_code', $pegawaiCode)
+            ->where('work_date', $workDate->format('Y-m-d'))
+            ->first();
+
+        $status = $validated['action_mode'] ?? 'submitted';
+
+        DB::table('hrm_schedule_requests')->updateOrInsert(
+            [
+                'hrm_m_pegawai_code' => $pegawaiCode,
+                'work_date'          => $workDate->format('Y-m-d'),
+            ],
+            [
+                'employee_id'         => $pegawai ? $pegawai->id_hrm_m_pegawai : null,
+                'target_period'       => $period,
+                'shift_code'          => $shiftCode,
+                'reason'              => $validated['reason'] ?? null,
+                'status'              => $status,
+                'applied_to_schedule' => 0,
+                'updated_at'          => now(),
+                'created_at'          => $existing ? $existing->created_at : now(),
+            ]
+        );
+
+        return redirect()
+            ->route('setting_jadwal_request', ['akses' => $akses, 'id' => $id, 'period' => $period])
+            ->with('success', 'Request jadwal berhasil disimpan.');
+    }
+    public function setting_jadwal_request_apply(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $period = $this->normalizePeriod($request->input('target_period', Carbon::now()->addMonth()->format('Y-m')));
+        $user   = Auth::user();
+        $actor  = $user ? ($user->fullname ?? $user->name ?? (string) Auth::id()) : 'system';
+
+        $approvedRows = DB::table('hrm_schedule_requests as r')
+            ->leftJoin('hrm_master_pegawai as p', 'p.hrm_m_pegawai_code', '=', 'r.hrm_m_pegawai_code')
+            ->select('r.*', 'p.id_hrm_m_pegawai', 'p.hrm_departemen_code')
+            ->where('r.target_period', $period)
+            ->where('r.status', 'approved')
+            ->where('r.applied_to_schedule', 0)
+            ->get();
+
+        if ($approvedRows->isEmpty()) {
+            return back()->with('success', 'Tidak ada request approved baru untuk diterapkan ke jadwal ' . $period . '.');
+        }
+
+        // Ambil semua definisi jam shift sekali saja agar tidak query berulang di dalam loop
+        $shiftLookup = [];
+        if (Schema::hasTable('hrm_shift_codes')) {
+            $shiftRows = DB::table('hrm_shift_codes')
+                ->get(['shift_code', 'start_time', 'end_time', 'is_off', 'is_active']);
+
+            foreach ($shiftRows as $sRow) {
+                $code = strtoupper(trim((string) $sRow->shift_code));
+                $isOff = (int) $sRow->is_off === 1 ? 1 : 0;
+                $shiftLookup[$code] = [
+                    'start'  => $isOff ? null : $sRow->start_time,
+                    'end'    => $isOff ? null : $sRow->end_time,
+                    'is_off' => $isOff,
+                ];
+            }
+        }
+
+        $appliedCount     = 0;
+        $skippedCutiCount = 0;
+
+        DB::transaction(function () use ($approvedRows, $shiftLookup, $actor, &$appliedCount, &$skippedCutiCount) {
+            foreach ($approvedRows as $row) {
+                $pegawaiCode = (string) $row->hrm_m_pegawai_code;
+                $shiftCode   = strtoupper(trim((string) $row->shift_code));
+
+                $hasApprovedLeave = Schema::hasTable('hrm_pengajuan_cuti_izin')
+                    ? DB::table('hrm_pengajuan_cuti_izin')
+                    ->where('hrm_m_pegawai_code', $pegawaiCode)
+                    ->where('status', 'approved')
+                    ->whereDate('tanggal_mulai', '<=', $row->work_date)
+                    ->whereDate('tanggal_selesai', '>=', $row->work_date)
+                    ->exists()
+                    : false;
+
+                if ($hasApprovedLeave) {
+                    $skippedCutiCount++;
+                    continue;
+                }
+
+                if (isset($shiftLookup[$shiftCode])) {
+                    $shiftMeta = $shiftLookup[$shiftCode];
+                } elseif (method_exists($this, 'resolveShiftMeta')) {
+                    $shiftMeta = $this->resolveShiftMeta($shiftCode);
+                } else {
+                    $shiftMeta = $this->fallbackShiftTimes[$shiftCode] ?? ['start' => null, 'end' => null, 'is_off' => 0];
+                }
+
+                $existingSchedule = DB::table('hrm_schedules')
+                    ->where('hrm_m_pegawai_code', $pegawaiCode)
+                    ->where('schedule_date', $row->work_date)
+                    ->first(['created_at', 'created_by']);
+
+                $createdAt = $existingSchedule && $existingSchedule->created_at ? $existingSchedule->created_at : now();
+                $createdBy = $existingSchedule && $existingSchedule->created_by ? $existingSchedule->created_by : $actor;
+
+                DB::table('hrm_schedules')->updateOrInsert(
+                    [
+                        'hrm_m_pegawai_code' => $pegawaiCode,
+                        'schedule_date'      => $row->work_date,
+                    ],
+                    [
+                        'id_hrm_m_pegawai'    => $row->id_hrm_m_pegawai ?? $row->employee_id,
+                        'hrm_departemen_code' => $row->hrm_departemen_code,
+                        'schedule_period'     => $row->target_period,
+                        'shift_code'          => $shiftCode,
+                        'start_time'          => $shiftMeta['start'],
+                        'end_time'            => $shiftMeta['end'],
+                        'is_off'              => $shiftMeta['is_off'],
+                        'source'              => 'request_jadwal',
+                        'request_id'          => $row->id,
+                        'notes'               => $row->reason,
+                        'created_by'          => $createdBy,
+                        'updated_by'          => $actor,
+                        'created_at'          => $createdAt,
+                        'updated_at'          => now(),
+                    ]
+                );
+
+                DB::table('hrm_schedule_requests')
+                    ->where('id', $row->id)
+                    ->update([
+                        'applied_to_schedule' => 1,
+                        'updated_at'          => now(),
+                    ]);
+
+                $appliedCount++;
+            }
+        });
+
+        $msg = $appliedCount . ' request jadwal berhasil diterapkan ke hrm_schedules (' . $period . ').';
+        if ($skippedCutiCount > 0) {
+            $msg .= ' (' . $skippedCutiCount . ' dilewati karena bentrok cuti/izin approved.)';
+        }
+
+        return redirect()
+            ->route('setting_jadwal_request', ['akses' => $akses, 'id' => $id, 'period' => $period])
+            ->with('success', $msg);
+    }
+    public function setting_jadwal_request_review(Request $request, $akses, $id, $requestId)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $validated = $request->validate([
+            'decision'    => ['required', 'in:approved,rejected'],
+            'review_note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $row = DB::table('hrm_schedule_requests')->where('id', (int) $requestId)->first();
+        if (!$row) {
+            return back()->withErrors(['review' => 'Data request tidak ditemukan.']);
+        }
+
+        DB::table('hrm_schedule_requests')
+            ->where('id', (int) $requestId)
+            ->update([
+                'status'      => $validated['decision'],
+                'reviewed_by' => Auth::id(),
+                'reviewed_at' => now(),
+                'review_note' => $validated['review_note'] ?? null,
+                'updated_at'  => now(),
+            ]);
+
+        return back()->with('success', 'Status request diperbarui menjadi ' . strtoupper($validated['decision']) . '.');
+    }
+    public function setting_jadwal_request_auto_fill(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $validated = $request->validate([
+            'target_period'      => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'pattern'            => [
+                'required',
+                'in:default_pagi,rotasi_psm,block_2psm,block_2psm_off,all_pagi,all_siang,all_malam,random_psm,random_psm_off',
+            ],
+            'departemen'         => ['nullable', 'string', 'max:50'],
+            'hrm_m_pegawai_code' => ['nullable', 'string', 'max:50'],
+            'action_mode'        => ['nullable', 'in:draft,submitted,approved'],
+        ]);
+
+        $period            = $this->normalizePeriod($validated['target_period']);
+        $pattern           = $validated['pattern'];
+        $deptFilter        = trim((string) ($validated['departemen'] ?? ''));
+        $singlePegawaiCode = trim((string) ($validated['hrm_m_pegawai_code'] ?? ''));
+        $status            = $validated['action_mode'] ?? 'submitted';
+
+        $now        = Carbon::now();
+        $minAllowed = $now->copy()->addMonth()->startOfMonth();
+        $maxAllowed = $now->copy()->endOfYear()->startOfMonth();
+        if ($minAllowed->gt($maxAllowed)) {
+            $maxAllowed = $minAllowed->copy();
+        }
+        $periodCarbon = Carbon::createFromFormat('Y-m', $period)->startOfMonth();
+        if ($periodCarbon->lt($minAllowed) || $periodCarbon->gt($maxAllowed)) {
+            return back()->withErrors([
+                'target_period' => 'Generate otomatis hanya berlaku untuk bulan ke depan (' . $minAllowed->format('Y-m') . ' s/d ' . $maxAllowed->format('Y-m') . ').',
+            ]);
+        }
+
+        $pegawaiQuery = DB::table('hrm_master_pegawai')
+            ->select('id_hrm_m_pegawai', 'hrm_m_pegawai_code', 'hrm_m_pegawai_name', 'hrm_departemen_code')
+            ->where(function ($q) {
+                $q->whereNull('hrm_m_pegawai_status')
+                    ->orWhereRaw('LOWER(hrm_m_pegawai_status) IN (?, ?)', ['aktif', 'active']);
+            });
+
+        if ($singlePegawaiCode !== '') {
+            $pegawaiQuery->where('hrm_m_pegawai_code', $singlePegawaiCode);
+        } elseif ($deptFilter !== '') {
+            $pegawaiQuery->where('hrm_departemen_code', $deptFilter);
+        }
+
+        $employees = $pegawaiQuery->orderBy('hrm_m_pegawai_name')->get();
+        if ($employees->isEmpty()) {
+            return back()->withErrors(['auto_fill' => 'Tidak ada pegawai aktif yang sesuai filter untuk di-generate.']);
+        }
+
+        // Ambil kode aktif dari hrm_shift_codes (dengan fallback aman jika kosong/belum ada)
+        $activeCodes = [];
+        if (Schema::hasTable('hrm_shift_codes')) {
+            $activeCodes = DB::table('hrm_shift_codes')
+                ->where('is_active', 1)
+                ->pluck('shift_code')
+                ->map(fn($c) => strtoupper(trim((string) $c)))
+                ->flip()
+                ->all();
+        }
+
+        $pickCode = function (string $preferred, array $fallbacks) use ($activeCodes): string {
+            if (empty($activeCodes)) {
+                return $preferred;
+            }
+            if (isset($activeCodes[$preferred])) {
+                return $preferred;
+            }
+            foreach ($fallbacks as $fb) {
+                if (isset($activeCodes[$fb])) {
+                    return $fb;
+                }
+            }
+            return $preferred;
+        };
+
+        $codeP    = $pickCode('P', ['P1']);
+        $codeS    = $pickCode('S', ['S1', 'S16']);
+        $codeM    = $pickCode('M', ['M1', 'LM']);
+        $codeOff  = $pickCode('OFF', ['L']);
+        $codeCuti = $pickCode('CT', ['OFF', 'L']);
+        $codeIzin = $pickCode('I', ['CT', 'OFF', 'L']);
+
+        $startDate = $periodCarbon->copy()->startOfMonth();
+        $endDate   = $periodCarbon->copy()->endOfMonth();
+        $dates     = [];
+        foreach (CarbonPeriod::create($startDate, $endDate) as $d) {
+            $dates[] = $d->copy();
+        }
+
+        $pegawaiCodes = $employees->pluck('hrm_m_pegawai_code')->filter()->values()->all();
+        $pegawaiIds   = $employees->pluck('id_hrm_m_pegawai')->filter()->values()->all();
+
+        $existingRequests = DB::table('hrm_schedule_requests')
+            ->where('target_period', $period)
+            ->whereIn('hrm_m_pegawai_code', $pegawaiCodes)
+            ->whereNotIn('status', ['rejected', 'cancelled'])
+            ->get(['hrm_m_pegawai_code', 'work_date'])
+            ->groupBy('hrm_m_pegawai_code');
+
+        $existingSchedules = collect();
+        if (Schema::hasTable('hrm_schedules')) {
+            if (Schema::hasColumn('hrm_schedules', 'hrm_m_pegawai_code')) {
+                $existingSchedules = DB::table('hrm_schedules')
+                    ->where('schedule_period', $period)
+                    ->whereIn('hrm_m_pegawai_code', $pegawaiCodes)
+                    ->get(['hrm_m_pegawai_code', 'schedule_date'])
+                    ->groupBy('hrm_m_pegawai_code');
+            } elseif (Schema::hasColumn('hrm_schedules', 'employee_id') && !empty($pegawaiIds)) {
+                $idToCode = $employees->pluck('hrm_m_pegawai_code', 'id_hrm_m_pegawai');
+                $rows     = DB::table('hrm_schedules')
+                    ->where('schedule_period', $period)
+                    ->whereIn('employee_id', $pegawaiIds)
+                    ->get(['employee_id', 'schedule_date']);
+
+                $mapped = [];
+                foreach ($rows as $row) {
+                    $pCode = $idToCode[$row->employee_id] ?? null;
+                    if ($pCode) {
+                        $mapped[$pCode][] = (object) [
+                            'hrm_m_pegawai_code' => $pCode,
+                            'schedule_date'      => $row->schedule_date,
+                        ];
+                    }
+                }
+                $existingSchedules = collect($mapped)->map(fn($items) => collect($items));
+            }
+        }
+
+        $approvedLeaves = Schema::hasTable('hrm_pengajuan_cuti_izin')
+            ? DB::table('hrm_pengajuan_cuti_izin')
+            ->whereIn('hrm_m_pegawai_code', $pegawaiCodes)
+            ->where('status', 'approved')
+            ->whereDate('tanggal_mulai', '<=', $endDate->format('Y-m-d'))
+            ->whereDate('tanggal_selesai', '>=', $startDate->format('Y-m-d'))
+            ->get(['hrm_m_pegawai_code', 'jenis_pengajuan', 'tanggal_mulai', 'tanggal_selesai'])
+            ->groupBy('hrm_m_pegawai_code')
+            : collect();
+
+        $rotationPool  = [$codeP, $codeS, $codeM, $codeOff];
+        $block2Psm     = [$codeP, $codeP, $codeS, $codeS, $codeM, $codeM];
+        $block2PsmOff  = [$codeP, $codeP, $codeS, $codeS, $codeM, $codeM, $codeOff];
+        $randomWork    = [$codeP, $codeS, $codeM];
+        $randomWithOff = [$codeP, $codeS, $codeM, $codeOff];
+        $insertedCount = 0;
+
+        DB::transaction(function () use (
+            $employees,
+            $dates,
+            $period,
+            $pattern,
+            $status,
+            $existingRequests,
+            $existingSchedules,
+            $approvedLeaves,
+            $codeP,
+            $codeS,
+            $codeM,
+            $codeOff,
+            $codeCuti,
+            $codeIzin,
+            $rotationPool,
+            $block2Psm,
+            $block2PsmOff,
+            $randomWork,
+            $randomWithOff,
+            &$insertedCount
+        ) {
+            $nowTs       = now();
+            $batchInsert = [];
+
+            foreach ($employees as $empIndex => $emp) {
+                $pCode = (string) $emp->hrm_m_pegawai_code;
+                if ($pCode === '') {
+                    continue;
+                }
+
+                $lockedDates = [];
+                foreach (($existingRequests->get($pCode) ?? collect()) as $r) {
+                    $lockedDates[$r->work_date] = true;
+                }
+                foreach (($existingSchedules->get($pCode) ?? collect()) as $s) {
+                    $lockedDates[$s->schedule_date] = true;
+                }
+
+                $empLeaves   = $approvedLeaves->get($pCode) ?? collect();
+                $rotIdx      = $empIndex % count($rotationPool);
+                $blockIdx    = ($empIndex * 2) % count($block2Psm);
+                $blockOffIdx = ($empIndex * 2) % count($block2PsmOff);
+                $staleDates  = [];
+
+                foreach ($dates as $dateObj) {
+                    $dateStr = $dateObj->format('Y-m-d');
+
+                    if (isset($lockedDates[$dateStr])) {
+                        continue;
+                    }
+
+                    $matchedLeave = $empLeaves->first(function ($lv) use ($dateStr) {
+                        return $dateStr >= $lv->tanggal_mulai && $dateStr <= $lv->tanggal_selesai;
+                    });
+
+                    if ($matchedLeave) {
+                        $shiftCode = $matchedLeave->jenis_pengajuan === 'sakit'
+                            ? $codeS
+                            : ($matchedLeave->jenis_pengajuan === 'izin' ? $codeIzin : $codeCuti);
+                        $reason = 'Otomatis dari pengajuan ' . $matchedLeave->jenis_pengajuan . ' approved';
+                    } else {
+                        switch ($pattern) {
+                            case 'all_pagi':
+                                $shiftCode = $codeP;
+                                break;
+                            case 'all_siang':
+                                $shiftCode = $codeS;
+                                break;
+                            case 'all_malam':
+                                $shiftCode = $codeM;
+                                break;
+                            case 'block_2psm':
+                                $shiftCode = $block2Psm[$blockIdx % count($block2Psm)];
+                                $blockIdx++;
+                                break;
+                            case 'block_2psm_off':
+                                $shiftCode = $block2PsmOff[$blockOffIdx % count($block2PsmOff)];
+                                $blockOffIdx++;
+                                break;
+                            case 'rotasi_psm':
+                                $shiftCode = $rotationPool[$rotIdx % count($rotationPool)];
+                                $rotIdx++;
+                                break;
+                            case 'random_psm':
+                                $shiftCode = $randomWork[array_rand($randomWork)];
+                                break;
+                            case 'random_psm_off':
+                                $shiftCode = $randomWithOff[array_rand($randomWithOff)];
+                                break;
+                            case 'default_pagi':
+                            default:
+                                $shiftCode = $dateObj->isSunday() ? $codeOff : $codeP;
+                                break;
+                        }
+                        $reason = 'Auto-fill jadwal (' . $pattern . ')';
+                    }
+
+                    $staleDates[] = $dateStr;
+
+                    $batchInsert[] = [
+                        'employee_id'         => $emp->id_hrm_m_pegawai,
+                        'hrm_m_pegawai_code'  => $pCode,
+                        'target_period'       => $period,
+                        'work_date'           => $dateStr,
+                        'shift_code'          => $shiftCode,
+                        'reason'              => $reason,
+                        'status'              => $status,
+                        'applied_to_schedule' => 0,
+                        'created_at'          => $nowTs,
+                        'updated_at'          => $nowTs,
+                    ];
+
+                    $insertedCount++;
+
+                    if (count($batchInsert) >= 300) {
+                        DB::table('hrm_schedule_requests')->insert($batchInsert);
+                        $batchInsert = [];
+                    }
+                }
+
+                if (!empty($staleDates)) {
+                    DB::table('hrm_schedule_requests')
+                        ->where('hrm_m_pegawai_code', $pCode)
+                        ->whereIn('work_date', $staleDates)
+                        ->whereIn('status', ['rejected', 'cancelled'])
+                        ->delete();
+                }
+            }
+
+            if (!empty($batchInsert)) {
+                DB::table('hrm_schedule_requests')->insert($batchInsert);
+            }
+        });
+
+        return redirect()
+            ->route('setting_jadwal_request', [
+                'akses'      => $akses,
+                'id'         => $id,
+                'period'     => $period,
+                'departemen' => $deptFilter,
+            ])
+            ->with('success', $insertedCount . ' slot jadwal kosong pada periode ' . $period . ' berhasil diisi otomatis (request manual tetap dipertahankan).');
+    }
+    public function setting_jadwal_request_quick_update(Request $request, $akses, $id)
+    {
+        if (method_exists($this, 'url_akses_sub') && $this->url_akses_sub($akses, $id) !== true) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak.',
+            ], 403);
+        }
+
+        $data = $request->validate([
+            'target_period'      => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'employee_id'        => ['nullable', 'integer'],
+            'hrm_m_pegawai_code' => ['required', 'string', 'max:50'],
+            'work_date'          => ['required', 'date'],
+            'shift_code'         => ['nullable', 'string', 'max:20'],
+            'status'             => ['nullable', 'in:draft,submitted,approved,rejected,cancelled'],
+            'reason'             => ['nullable', 'string', 'max:255'],
+            'clear_slot'         => ['nullable', 'boolean'],
+        ]);
+
+        $period    = method_exists($this, 'normalizePeriod')
+            ? $this->normalizePeriod($data['target_period'])
+            : substr($data['target_period'], 0, 7);
+        $pCode     = trim($data['hrm_m_pegawai_code']);
+        $workDate  = $data['work_date'];
+        $clearSlot = !empty($data['clear_slot']);
+
+        if (Schema::hasTable('hrm_schedule_request_settings')) {
+            $setting = DB::table('hrm_schedule_request_settings')
+                ->where('target_period', $period)
+                ->first();
+
+            if ($setting && !(bool) $setting->is_open) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Periode {$period} sedang ditutup.",
+                ], 422);
+            }
+        }
+
+        $shiftCode = strtoupper(trim((string) ($data['shift_code'] ?? 'P')));
+        $shiftRow  = null;
+
+        if (!$clearSlot && Schema::hasTable('hrm_shift_codes')) {
+            $shiftRow = DB::table('hrm_shift_codes')
+                ->where('shift_code', $shiftCode)
+                ->first(['shift_code', 'color_bg', 'color_text', 'is_off', 'is_active']);
+
+            if (!$shiftRow) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Kode shift {$shiftCode} tidak terdaftar di master jam shift.",
+                ], 422);
+            }
+
+            if ((int) $shiftRow->is_active !== 1) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Kode shift {$shiftCode} sedang nonaktif.",
+                ], 422);
+            }
+        }
+
+        $userId    = auth()->id();
+        $nowTs     = now();
+        $requestId = null;
+
+        DB::transaction(function () use (
+            $data,
+            $period,
+            $pCode,
+            $workDate,
+            $clearSlot,
+            $shiftCode,
+            $userId,
+            $nowTs,
+            &$requestId
+        ) {
+            if (!Schema::hasTable('hrm_schedule_requests')) {
+                return;
+            }
+
+            if ($clearSlot) {
+                DB::table('hrm_schedule_requests')
+                    ->where('hrm_m_pegawai_code', $pCode)
+                    ->where('work_date', $workDate)
+                    ->where('applied_to_schedule', 0)
+                    ->delete();
+                return;
+            }
+
+            $status = $data['status'] ?? 'submitted';
+            $reason = trim((string) ($data['reason'] ?? '')) ?: 'Edit request dari matriks jadwal';
+
+            $emp = Schema::hasTable('hrm_master_pegawai')
+                ? DB::table('hrm_master_pegawai')
+                ->where('hrm_m_pegawai_code', $pCode)
+                ->first(['id_hrm_m_pegawai'])
+                : null;
+
+            $empId = $emp->id_hrm_m_pegawai ?? ($data['employee_id'] ?? null);
+
+            $existingReq = DB::table('hrm_schedule_requests')
+                ->where('hrm_m_pegawai_code', $pCode)
+                ->where('work_date', $workDate)
+                ->first(['id']);
+
+            $payloadReq = [
+                'employee_id'         => $empId,
+                'target_period'       => $period,
+                'shift_code'          => $shiftCode,
+                'reason'              => $reason,
+                'status'              => $status,
+                'reviewed_by'         => $userId,
+                'reviewed_at'         => $nowTs,
+                'review_note'         => $reason,
+                'applied_to_schedule' => 0,
+                'updated_at'          => $nowTs,
+            ];
+
+            if ($existingReq) {
+                DB::table('hrm_schedule_requests')
+                    ->where('id', $existingReq->id)
+                    ->update($payloadReq);
+                $requestId = $existingReq->id;
+            } else {
+                $payloadReq['hrm_m_pegawai_code'] = $pCode;
+                $payloadReq['work_date']          = $workDate;
+                $payloadReq['created_at']         = $nowTs;
+                $requestId = DB::table('hrm_schedule_requests')->insertGetId($payloadReq);
+            }
+        });
+
+        return response()->json([
+            'success'    => true,
+            'request_id' => $requestId,
+            'shift_code' => $clearSlot ? '' : $shiftCode,
+            'status'     => $clearSlot ? '' : ($data['status'] ?? 'submitted'),
+            'color_bg'   => $shiftRow->color_bg ?? null,
+            'color_text' => $shiftRow->color_text ?? null,
+            'is_off'     => isset($shiftRow->is_off) ? (int) $shiftRow->is_off : 0,
+            'message'    => $clearSlot
+                ? "Request {$pCode} tanggal {$workDate} dihapus (belum menyentuh hrm_schedules)."
+                : "Request {$pCode} tanggal {$workDate} tersimpan di hrm_schedule_requests (belum di-lock ke hrm_schedules).",
+        ]);
+    }
+    public function setting_jadwal_request_export_excel(Request $request, $akses, $id)
+    {
+        if (method_exists($this, 'url_akses_sub') && $this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $now        = Carbon::now();
+        $minAllowed = $now->copy()->addMonth()->startOfMonth();
+        $period     = (string) $request->get('period', $minAllowed->format('Y-m'));
+
+        if (!preg_match('/^\d{4}-\d{2}$/', $period)) {
+            $period = $minAllowed->format('Y-m');
+        }
+
+        $deptFilter   = trim((string) $request->get('departemen', ''));
+        $periodCarbon = Carbon::createFromFormat('Y-m', $period);
+        $daysInMonth  = $periodCarbon->daysInMonth;
+
+        $bulanMap = [
+            1  => 'Januari',
+            2  => 'Februari',
+            3  => 'Maret',
+            4  => 'April',
+            5  => 'Mei',
+            6  => 'Juni',
+            7  => 'Juli',
+            8  => 'Agustus',
+            9  => 'September',
+            10 => 'Oktober',
+            11 => 'November',
+            12 => 'Desember',
+        ];
+        $bulanNama = $bulanMap[(int) $periodCarbon->format('n')] ?? $periodCarbon->format('F');
+        $fileName  = 'Jadwal Kehadiran ' . $bulanNama . ' ' . $periodCarbon->format('Y') . '.xlsx';
+
+        $pegawaiQuery = DB::table('hrm_master_pegawai')
+            ->select(
+                'id_hrm_m_pegawai',
+                'hrm_m_pegawai_code',
+                'hrm_m_pegawai_nip',
+                'hrm_m_pegawai_name'
+            )
+            ->where(function ($q) {
+                $q->whereNull('hrm_m_pegawai_status')
+                    ->orWhereRaw('LOWER(hrm_m_pegawai_status) IN (?, ?)', ['aktif', 'active']);
+            });
+
+        if ($deptFilter !== '') {
+            $pegawaiQuery->where('hrm_departemen_code', $deptFilter);
+        }
+
+        $employees    = $pegawaiQuery->orderBy('hrm_m_pegawai_name')->get();
+        $pegawaiCodes = $employees->pluck('hrm_m_pegawai_code')->filter()->values()->all();
+
+        $existingSchedules = collect();
+        if (Schema::hasTable('hrm_schedules')) {
+            $qSch = DB::table('hrm_schedules')->where('schedule_period', $period);
+            if (!empty($pegawaiCodes) && Schema::hasColumn('hrm_schedules', 'hrm_m_pegawai_code')) {
+                $qSch->whereIn('hrm_m_pegawai_code', $pegawaiCodes);
+            }
+            $existingSchedules = $qSch->get()->groupBy('hrm_m_pegawai_code');
+        }
+
+        $existingRequests = collect();
+        if (Schema::hasTable('hrm_schedule_requests')) {
+            $qReq = DB::table('hrm_schedule_requests')
+                ->where('target_period', $period)
+                ->whereNotIn('status', ['rejected', 'cancelled']);
+            if (!empty($pegawaiCodes) && Schema::hasColumn('hrm_schedule_requests', 'hrm_m_pegawai_code')) {
+                $qReq->whereIn('hrm_m_pegawai_code', $pegawaiCodes);
+            }
+            $existingRequests = $qReq->get()->groupBy('hrm_m_pegawai_code');
+        }
+
+        if (!class_exists(JadwalKehadiranExport::class) || !class_exists(Excel::class)) {
+            return back()->withErrors([
+                'export' => 'Class JadwalKehadiranExport atau Maatwebsite\\Excel\\Facades\\Excel belum terbaca. Jalankan composer dump-autoload.',
+            ]);
+        }
+
+        return Excel::download(
+            new JadwalKehadiranExport(
+                $employees,
+                $existingSchedules,
+                $existingRequests,
+                $period,
+                $daysInMonth
+            ),
+            $fileName,
+            \Maatwebsite\Excel\Excel::XLSX
+        );
+    }
+    private function normalizePeriod($period): string
+    {
+        $str = (string) $period;
+        if (preg_match('/^\d{4}-\d{2}$/', $str)) {
+            return $str;
+        }
+        return Carbon::now()->addMonth()->format('Y-m');
+    }
+    // SETTING JADWAL JAM
+    public function setting_jadwal_jam(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $shifts = collect();
+        if (Schema::hasTable('hrm_shift_codes')) {
+            $shifts = DB::table('hrm_shift_codes')
+                ->orderBy('sort_order')
+                ->orderBy('shift_code')
+                ->get();
+        }
+
+        $categories = [
+            'work'     => 'Shift Kerja',
+            'overtime' => 'Lembur',
+            'oncall'   => 'On Call',
+            'leave'    => 'Cuti / Izin',
+            'off'      => 'Libur / OFF',
+        ];
+
+        return view('app-hrm.data-kehadiran.setting-jadwal.setting-jam', [
+            'akses'      => $akses,
+            'code'       => $id,
+            'shifts'     => $shifts,
+            'categories' => $categories,
+        ]);
+    }
+    public function setting_jadwal_jam_store(Request $request, $akses, $id)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        if (!Schema::hasTable('hrm_shift_codes')) {
+            return back()->withErrors(['shift' => 'Tabel hrm_shift_codes belum tersedia.']);
+        }
+
+        $data = $request->validate([
+            'shift_code'     => ['required', 'string', 'max:20', 'unique:hrm_shift_codes,shift_code'],
+            'shift_name'     => ['required', 'string', 'max:100'],
+            'category'       => ['required', 'in:work,overtime,oncall,leave,off'],
+            'start_time'     => ['nullable', 'date_format:H:i'],
+            'end_time'       => ['nullable', 'date_format:H:i'],
+            'cross_midnight' => ['nullable', 'boolean'],
+            'is_off'         => ['nullable', 'boolean'],
+            'color_bg'       => ['nullable', 'string', 'max:20'],
+            'color_text'     => ['nullable', 'string', 'max:20'],
+            'sort_order'     => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'is_active'      => ['nullable', 'boolean'],
+            'notes'          => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $user      = auth()->user();
+        $actorName = (string) ($user->fullname ?? $user->name ?? auth()->id() ?? 'system');
+        $nowTs     = now();
+        $codeShift = strtoupper(trim($data['shift_code']));
+
+        $startTime = !empty($data['start_time']) ? $data['start_time'] . ':00' : null;
+        $endTime   = !empty($data['end_time']) ? $data['end_time'] . ':00' : null;
+
+        $crossMidnight = !empty($data['cross_midnight']) ? 1 : 0;
+        if ($startTime && $endTime && $endTime < $startTime) {
+            $crossMidnight = 1;
+        }
+
+        $isOff = !empty($data['is_off']) || in_array($data['category'], ['off', 'leave'], true) ? 1 : 0;
+
+        DB::table('hrm_shift_codes')->insert([
+            'shift_code'     => $codeShift,
+            'shift_name'     => trim($data['shift_name']),
+            'category'       => $data['category'],
+            'start_time'     => $startTime,
+            'end_time'       => $endTime,
+            'cross_midnight' => $crossMidnight,
+            'is_off'         => $isOff,
+            'color_bg'       => $data['color_bg'] ?: '#e2e8f0',
+            'color_text'     => $data['color_text'] ?: '#0f172a',
+            'sort_order'     => (int) ($data['sort_order'] ?? 0),
+            'is_active'      => isset($data['is_active']) ? (int) (bool) $data['is_active'] : 1,
+            'notes'          => $data['notes'] ?? null,
+            'created_by'     => $actorName,
+            'updated_by'     => $actorName,
+            'created_at'     => $nowTs,
+            'updated_at'     => $nowTs,
+        ]);
+
+        return redirect()
+            ->route('setting_jadwal_jam', ['akses' => $akses, 'id' => $id])
+            ->with('success', "Kode shift {$codeShift} berhasil ditambahkan.");
+    }
+    public function setting_jadwal_jam_update(Request $request, $akses, $id, $shiftId)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        $existing = DB::table('hrm_shift_codes')->where('id', $shiftId)->first();
+        if (!$existing) {
+            return back()->withErrors(['shift' => 'Data kode shift tidak ditemukan.']);
+        }
+
+        $data = $request->validate([
+            'shift_code'     => ['required', 'string', 'max:20', 'unique:hrm_shift_codes,shift_code,' . $shiftId],
+            'shift_name'     => ['required', 'string', 'max:100'],
+            'category'       => ['required', 'in:work,overtime,oncall,leave,off'],
+            'start_time'     => ['nullable', 'date_format:H:i'],
+            'end_time'       => ['nullable', 'date_format:H:i'],
+            'cross_midnight' => ['nullable', 'boolean'],
+            'is_off'         => ['nullable', 'boolean'],
+            'color_bg'       => ['nullable', 'string', 'max:20'],
+            'color_text'     => ['nullable', 'string', 'max:20'],
+            'sort_order'     => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'is_active'      => ['nullable', 'boolean'],
+            'notes'          => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $user      = auth()->user();
+        $actorName = (string) ($user->fullname ?? $user->name ?? auth()->id() ?? 'system');
+        $codeShift = strtoupper(trim($data['shift_code']));
+
+        $startTime = !empty($data['start_time']) ? $data['start_time'] . ':00' : null;
+        $endTime   = !empty($data['end_time']) ? $data['end_time'] . ':00' : null;
+
+        $crossMidnight = !empty($data['cross_midnight']) ? 1 : 0;
+        if ($startTime && $endTime && $endTime < $startTime) {
+            $crossMidnight = 1;
+        }
+
+        $isOff = !empty($data['is_off']) || in_array($data['category'], ['off', 'leave'], true) ? 1 : 0;
+
+        DB::table('hrm_shift_codes')
+            ->where('id', $shiftId)
+            ->update([
+                'shift_code'     => $codeShift,
+                'shift_name'     => trim($data['shift_name']),
+                'category'       => $data['category'],
+                'start_time'     => $startTime,
+                'end_time'       => $endTime,
+                'cross_midnight' => $crossMidnight,
+                'is_off'         => $isOff,
+                'color_bg'       => $data['color_bg'] ?: '#e2e8f0',
+                'color_text'     => $data['color_text'] ?: '#0f172a',
+                'sort_order'     => (int) ($data['sort_order'] ?? 0),
+                'is_active'      => isset($data['is_active']) ? (int) (bool) $data['is_active'] : 0,
+                'notes'          => $data['notes'] ?? null,
+                'updated_by'     => $actorName,
+                'updated_at'     => now(),
+            ]);
+
+        return redirect()
+            ->route('setting_jadwal_jam', ['akses' => $akses, 'id' => $id])
+            ->with('success', "Kode shift {$codeShift} berhasil diperbarui.");
+    }
+    public function setting_jadwal_jam_destroy(Request $request, $akses, $id, $shiftId)
+    {
+        if ($this->url_akses_sub($akses, $id) !== true) {
+            return Redirect::to('dashboard/home');
+        }
+
+        DB::table('hrm_shift_codes')->where('id', $shiftId)->delete();
+
+        return redirect()
+            ->route('setting_jadwal_jam', ['akses' => $akses, 'id' => $id])
+            ->with('success', 'Kode shift berhasil dihapus.');
+    }
+
+    /**
+     * Helper terpusat: ambil jam mulai/selesai dari tabel hrm_shift_codes
+     * agar quick_update, apply, dan auto-fill selalu sinkron.
+     */
+    protected function resolveShiftTimes(string $shiftCode): array
+    {
+        $code = strtoupper(trim($shiftCode));
+
+        if (Schema::hasTable('hrm_shift_codes')) {
+            $row = DB::table('hrm_shift_codes')
+                ->where('shift_code', $code)
+                ->where('is_active', 1)
+                ->first(['start_time', 'end_time', 'is_off']);
+
+            if ($row) {
+                if ((int) $row->is_off === 1) {
+                    return [null, null];
+                }
+                return [$row->start_time, $row->end_time];
+            }
+        }
+
+        // Fallback jika tabel kosong / belum ada kode
+        switch ($code) {
+            case 'P':
+            case 'P1':
+                return ['07:00:00', '14:00:00'];
+            case 'S':
+            case 'S1':
+                return ['14:00:00', '21:00:00'];
+            case 'S16':
+                return ['16:00:00', '23:00:00'];
+            case 'M':
+            case 'M1':
+            case 'LM':
+                return ['21:00:00', '07:00:00'];
+            case 'LR':
+                return ['09:00:00', '17:00:00'];
+            case 'OC':
+                return ['17:00:00', '07:00:00'];
+            case 'OFF':
+            case 'L':
+            case 'CT':
+            case 'I':
+                return [null, null];
+            default:
+                return ['07:00:00', '14:00:00'];
+        }
     }
     // DATA GAJI
     public function payroll_data_gaji($akses, $id)

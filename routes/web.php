@@ -12,6 +12,7 @@ use App\Http\Controllers\Event\EventController;
 use App\Http\Controllers\Farmasi\FarmasiController;
 use App\Http\Controllers\FileUploadController;
 use App\Http\Controllers\Finance\ShopController;
+use App\Http\Controllers\ForumController;
 use App\Http\Controllers\Hrm\HrmController;
 use App\Http\Controllers\inventaris\MasterBarangController;
 use App\Http\Controllers\inventaris\MasterController as InventarisMasterController;
@@ -63,6 +64,17 @@ Route::controller(AuthController::class)->group(function () {
     // Route::get('dashboard', [AuthController::class, 'dashboard']);
 });
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+
+Route::prefix('forum')->name('forum.')->group(function () {
+    Route::get('/', [ForumController::class, 'index'])->name('index');
+    Route::get('/messages', [ForumController::class, 'messages'])->name('messages.index');
+    Route::post('/register', [ForumController::class, 'register'])
+        ->middleware('throttle:10,1')
+        ->name('register');
+    Route::post('/messages', [ForumController::class, 'storeMessage'])->name('messages.store');
+    Route::post('/leave', [ForumController::class, 'leave'])->name('leave');
+});
+
 // Menampilkan halaman detail artikel (otomatis menambah view)
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 // Menyimpan komentar pengunjung pada blog tertentu
