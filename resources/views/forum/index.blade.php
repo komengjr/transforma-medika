@@ -25,7 +25,7 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased overflow-hidden h-[100dvh] flex flex-col">
+<body class="bg-slate-950 text-slate-100 antialiased overflow-hidden h-[100dvh] w-screen flex flex-col">
 
     @if(!$device)
         <!-- ═══ TAMPILAN AWAL: REGISTRASI IP / MAC + KODE MASUK ═══ -->
@@ -68,7 +68,7 @@
                     </div>
                 @endif
 
-                <form action="{{ route('forum.register') }}" method="POST" class="space-y-4">
+                <form id="registerForm" action="{{ route('forum.register') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Tampilan *</label>
@@ -106,19 +106,29 @@
             (function () {
                 const btn = document.getElementById('toggleCodeBtn');
                 const inp = document.getElementById('accessCodeInput');
-                if (!btn || !inp) return;
-                btn.addEventListener('click', function () {
-                    const isPwd = inp.type === 'password';
-                    inp.type = isPwd ? 'text' : 'password';
-                    btn.textContent = isPwd ? 'Sembunyi' : 'Lihat';
-                });
+                if (btn && inp) {
+                    btn.addEventListener('click', function () {
+                        const isPwd = inp.type === 'password';
+                        inp.type = isPwd ? 'text' : 'password';
+                        btn.textContent = isPwd ? 'Sembunyi' : 'Lihat';
+                    });
+                }
+
+                const regForm = document.getElementById('registerForm');
+                if (regForm) {
+                    regForm.addEventListener('submit', function () {
+                        try {
+                            sessionStorage.setItem('forum_auto_fullscreen', '1');
+                        } catch (e) {}
+                    });
+                }
             })();
         </script>
     @else
-        <!-- ═══ TAMPILAN CHAT: WHATSAPP-LIKE ON MOBILE, SPLIT-PANE ON DESKTOP ═══ -->
-        <div class="flex-1 flex min-h-0 max-w-7xl w-full mx-auto lg:my-3 lg:px-4">
+        <!-- ═══ TAMPILAN CHAT FULLSCREEN: LAYAR PENUH 100% ═══ -->
+        <div id="chatFullscreenRoot" class="flex-1 flex min-h-0 w-full h-full bg-slate-950 overflow-hidden">
             <!-- Sidebar Desktop -->
-            <aside class="hidden lg:flex lg:w-80 xl:w-96 flex-col bg-slate-900 border border-slate-800 lg:rounded-l-3xl overflow-hidden shrink-0">
+            <aside class="hidden lg:flex lg:w-80 xl:w-96 flex-col bg-slate-900 border-r border-slate-800 overflow-hidden shrink-0">
                 <div class="px-4 py-3.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-10 h-10 rounded-full bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold flex items-center justify-center shrink-0">
@@ -129,7 +139,7 @@
                             <p class="text-[11px] font-mono text-slate-400 truncate">{{ $device->ip_address }}</p>
                         </div>
                     </div>
-                    <form action="{{ route('forum.leave') }}" method="POST">
+                    <form action="{{ route('forum.leave') }}" method="POST" class="leave-forum-form">
                         @csrf
                         <button type="submit" title="Ganti Perangkat" class="text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-700 hover:border-rose-500 hover:text-rose-300">
                             Keluar
@@ -173,8 +183,8 @@
             </aside>
 
             <!-- Ruang Chat Utama -->
-            <section class="flex-1 flex flex-col min-w-0 bg-slate-900 lg:border lg:border-l-0 lg:border-slate-800 lg:rounded-r-3xl overflow-hidden relative">
-                <!-- Chat Header (WhatsApp-style) -->
+            <section class="flex-1 flex flex-col min-w-0 bg-slate-900 overflow-hidden relative">
+                <!-- Chat Header -->
                 <header class="px-3 sm:px-5 py-2.5 sm:py-3 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0 z-10">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <button type="button" id="openDrawerBtn" class="lg:hidden w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-800 text-slate-300 shrink-0" aria-label="Menu">
@@ -192,10 +202,22 @@
                     </div>
 
                     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <!-- Tombol Suara Notifikasi -->
+                        <button type="button" id="toggleSoundBtn" title="Suara Notifikasi Aktif"
+                            class="w-9 h-9 rounded-full border border-slate-700 hover:border-emerald-500 bg-slate-800/70 text-emerald-300 flex items-center justify-center text-sm transition-colors">
+                            🔔
+                        </button>
+
+                        <!-- Tombol Layar Penuh (Browser Fullscreen) -->
+                        <button type="button" id="toggleFullscreenBtn" title="Layar Penuh"
+                            class="w-9 h-9 rounded-full border border-slate-700 hover:border-sky-500 bg-slate-800/70 text-slate-200 flex items-center justify-center text-sm transition-colors">
+                            ⛶
+                        </button>
+
                         <a href="{{ route('blog.index') }}" class="hidden sm:inline-flex text-xs px-3 py-1.5 rounded-full border border-slate-700 hover:border-sky-500 text-slate-300">
                             Blog
                         </a>
-                        <form action="{{ route('forum.leave') }}" method="POST" class="lg:hidden">
+                        <form action="{{ route('forum.leave') }}" method="POST" class="lg:hidden leave-forum-form">
                             @csrf
                             <button type="submit" class="text-[11px] px-2.5 py-1.5 rounded-full border border-slate-700 text-rose-300">
                                 Keluar
@@ -242,7 +264,7 @@
                     </div>
                 </div>
 
-                <!-- Composer Bawah (WhatsApp-style) -->
+                <!-- Composer Bawah -->
                 <form id="chatForm" class="px-2.5 sm:px-4 py-2.5 bg-slate-900 border-t border-slate-800 flex items-end gap-2 shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
                     <button type="button" id="toggleStickerBtn" title="Stiker"
                         class="w-11 h-11 rounded-full bg-slate-800 hover:bg-slate-700 text-xl flex items-center justify-center shrink-0 transition-colors">
@@ -288,6 +310,7 @@
                 let activeChannel = "{{ $activeChannel }}";
                 let lastId = 0;
                 let replyTarget = null;
+                let initialHistoryLoaded = false;
                 const renderedIds = new Set();
 
                 const chatBox = document.getElementById('chatBox');
@@ -306,6 +329,141 @@
                 const peerListMobile = document.getElementById('peerListMobile');
                 const peerCountMobile = document.getElementById('peerCountMobile');
 
+                // ═══ 1. SUARA NOTIFIKASI PESAN BARU (WEB AUDIO API) ═══
+                const toggleSoundBtn = document.getElementById('toggleSoundBtn');
+                let soundEnabled = localStorage.getItem('forum_sound_enabled') !== '0';
+                let audioCtx = null;
+
+                function ensureAudioContext() {
+                    if (!audioCtx) {
+                        const Ctx = window.AudioContext || window.webkitAudioContext;
+                        if (Ctx) audioCtx = new Ctx();
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(function () {});
+                    }
+                }
+
+                function updateSoundButtonUI() {
+                    if (!toggleSoundBtn) return;
+                    toggleSoundBtn.textContent = soundEnabled ? '🔔' : '🔕';
+                    toggleSoundBtn.title = soundEnabled ? 'Suara Notifikasi Aktif (Klik untuk bisukan)' : 'Suara Notifikasi Mati (Klik untuk aktifkan)';
+                    toggleSoundBtn.classList.toggle('text-emerald-300', soundEnabled);
+                    toggleSoundBtn.classList.toggle('text-slate-500', !soundEnabled);
+                }
+
+                function playNotificationSound() {
+                    if (!soundEnabled) return;
+                    try {
+                        ensureAudioContext();
+                        if (!audioCtx) return;
+
+                        const now = audioCtx.currentTime;
+                        // Nada 1 (E5) -> Nada 2 (A5) lembut seperti ping pesan masuk
+                        const notes = [
+                            { freq: 659.25, start: 0, duration: 0.12 },
+                            { freq: 880.00, start: 0.11, duration: 0.22 }
+                        ];
+
+                        notes.forEach(function (n) {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+                            gain.gain.setValueAtTime(0.0001, now + n.start);
+                            gain.gain.exponentialRampToValueAtTime(0.18, now + n.start + 0.02);
+                            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.duration);
+
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + n.start);
+                            osc.stop(now + n.start + n.duration + 0.02);
+                        });
+                    } catch (e) {}
+                }
+
+                updateSoundButtonUI();
+                if (toggleSoundBtn) {
+                    toggleSoundBtn.addEventListener('click', function () {
+                        soundEnabled = !soundEnabled;
+                        localStorage.setItem('forum_sound_enabled', soundEnabled ? '1' : '0');
+                        updateSoundButtonUI();
+                        if (soundEnabled) playNotificationSound();
+                    });
+                }
+
+                // ═══ 2. OTOMATIS FULLSCREEN SAAT MODE CHAT ═══
+                const toggleFullscreenBtn = document.getElementById('toggleFullscreenBtn');
+
+                function isBrowserFullscreen() {
+                    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                }
+
+                function updateFullscreenButtonUI() {
+                    if (!toggleFullscreenBtn) return;
+                    const active = isBrowserFullscreen();
+                    toggleFullscreenBtn.textContent = active ? '🗗' : '⛶';
+                    toggleFullscreenBtn.title = active ? 'Keluar Layar Penuh' : 'Layar Penuh';
+                }
+
+                function enterFullscreenSafe() {
+                    if (isBrowserFullscreen()) return;
+                    const el = document.documentElement;
+                    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+                    if (req) {
+                        Promise.resolve(req.call(el)).catch(function () {});
+                    }
+                }
+
+                function exitFullscreenSafe() {
+                    if (!isBrowserFullscreen()) return;
+                    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+                    if (exit) {
+                        Promise.resolve(exit.call(document)).catch(function () {});
+                    }
+                }
+
+                if (toggleFullscreenBtn) {
+                    toggleFullscreenBtn.addEventListener('click', function () {
+                        if (isBrowserFullscreen()) {
+                            exitFullscreenSafe();
+                        } else {
+                            enterFullscreenSafe();
+                        }
+                    });
+                }
+
+                document.addEventListener('fullscreenchange', updateFullscreenButtonUI);
+                document.addEventListener('webkitfullscreenchange', updateFullscreenButtonUI);
+                updateFullscreenButtonUI();
+
+                // Coba langsung masuk fullscreen; jika browser butuh user gesture, aktifkan otomatis pada klik/sentuhan pertama
+                enterFullscreenSafe();
+                function onFirstInteraction() {
+                    ensureAudioContext();
+                    try {
+                        if (sessionStorage.getItem('forum_auto_fullscreen') === '1' || !isBrowserFullscreen()) {
+                            enterFullscreenSafe();
+                            sessionStorage.removeItem('forum_auto_fullscreen');
+                        }
+                    } catch (e) {
+                        enterFullscreenSafe();
+                    }
+                    document.removeEventListener('pointerdown', onFirstInteraction);
+                    document.removeEventListener('keydown', onFirstInteraction);
+                }
+                document.addEventListener('pointerdown', onFirstInteraction, { once: true });
+                document.addEventListener('keydown', onFirstInteraction, { once: true });
+
+                // Keluar dari fullscreen browser saat klik tombol Keluar forum
+                document.querySelectorAll('.leave-forum-form').forEach(function (f) {
+                    f.addEventListener('submit', function () {
+                        exitFullscreenSafe();
+                    });
+                });
+
+                // ═══ 3. DRAWER & HELPER CHAT ═══
                 const drawer = document.getElementById('mobileDrawer');
                 const openDrawerBtn = document.getElementById('openDrawerBtn');
                 const closeDrawerBtn = document.getElementById('closeDrawerBtn');
@@ -345,12 +503,16 @@
                     cancelReplyBtn.addEventListener('click', clearReplyTarget);
                 }
 
-                function appendMessage(msg) {
+                function appendMessage(msg, shouldNotify) {
                     if (renderedIds.has(msg.id)) return;
                     renderedIds.add(msg.id);
                     lastId = Math.max(lastId, Number(msg.id || 0));
 
                     const isMine = Number(msg.forum_device_id) === Number(currentDeviceId);
+                    if (shouldNotify && !isMine) {
+                        playNotificationSound();
+                    }
+
                     const row = document.createElement('div');
                     row.id = 'msg-' + msg.id;
                     row.className = 'flex ' + (isMine ? 'justify-end' : 'justify-start');
@@ -366,7 +528,6 @@
                             '<span class="font-mono text-[9px] text-slate-400 font-normal">' + esc(msg.sender_ip) + '</span>' +
                           '</div>';
 
-                    // Kutipan balasan di atas isi balasan
                     const quoteHtml = msg.reply_to
                         ? '<button type="button" data-jump-id="' + esc(msg.reply_to.id) + '" ' +
                             'class="jump-reply w-[calc(100%-1rem)] text-left mx-2 mt-2 px-3 py-1.5 rounded-xl bg-black/25 border-l-4 border-sky-400 hover:bg-black/35 transition-colors">' +
@@ -434,6 +595,7 @@
                 async function poll(reset) {
                     if (reset) {
                         lastId = 0;
+                        initialHistoryLoaded = false;
                         renderedIds.clear();
                         chatBox.innerHTML = '';
                         clearReplyTarget();
@@ -449,7 +611,13 @@
                         if (!res.ok) return;
                         const data = await res.json();
                         renderPeers(data.online_devices);
-                        (data.messages || []).forEach(appendMessage);
+
+                        const shouldNotify = initialHistoryLoaded;
+                        (data.messages || []).forEach(function (msg) {
+                            appendMessage(msg, shouldNotify);
+                        });
+                        initialHistoryLoaded = true;
+
                         syncStatus.textContent = '● Live · Tersinkron';
                         syncStatus.className = 'text-[11px] text-emerald-400 truncate';
                     } catch (e) {
@@ -459,6 +627,7 @@
                 }
 
                 async function sendPayload(payload) {
+                    ensureAudioContext();
                     const body = Object.assign({
                         channel: activeChannel,
                         reply_to_id: replyTarget ? replyTarget.id : null
@@ -479,7 +648,7 @@
                     }
                     if (res.ok) {
                         const data = await res.json();
-                        if (data.message) appendMessage(data.message);
+                        if (data.message) appendMessage(data.message, false);
                         clearReplyTarget();
                     }
                 }
